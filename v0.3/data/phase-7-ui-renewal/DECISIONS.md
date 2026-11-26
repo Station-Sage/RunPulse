@@ -1302,3 +1302,13 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 근거 줄 없이 정의 문구에 "목표 기록이 없으면 현재 VDOT 의 마라톤 페이스 기준" 고정 설명만 둔다(스키마 변경 없음, 개별 값 근거는 못 보임).
 - **권고**: 1번. 구조화 필드라 문구·i18n 을 프런트에서 통제할 수 있다.
 - **상태**: 사용자 결정 대기. 정의·링크 부분만 구현 완료.
+
+## [AUD-bc11a9] 히어로 '세션 상세 ›' 링크가 raceHub 에 의존 — goal id 를 어디서 얻을까 (2026-11-26)
+- **배경**: `TodayHero.svelte:65` 가 `sessionDetail(goal?.id, briefing.session?.date)` 로 링크를 만들고 `goal` 은 `data.raceHub` 에서 온다(`today/+page.svelte:139-142`). raceHub 로딩 중·실패 시 `goal=null` 이라 플랜 홈으로 가고, 로딩 후 링크가 바뀐다. 현재 `briefing.session`(`today_hero._session`, 다음 세션 폴백 dict)에는 goal/plan id 필드가 없다. 어느 쪽이든 API 응답 형태 변경이라 임의 결정하지 않음.
+- **질문**: raceHub 와 무관하게 링크를 만들 id/href 를 어떻게 내려줄까?
+- **선택지**:
+  1. `briefing.session` 에 `goal_id`(int|null) 추가(`_session`·다음 세션 폴백 dict·`BriefingSession` 타입). 프런트는 기존 `sessionDetail(session.goal_id, session.date)` 재사용.
+  2. `briefing.session.href` 를 서버가 조립해 내려줌(프런트 단순, 라우트 규칙이 서버에 중복되어 `ctaRoutes.ts` 와 이중 관리).
+  3. `/today` 응답 최상위에 `active_goal_id` 한 필드 추가(세션이 없는 상태에도 쓸 수 있으나 session 과 분리됨).
+- **권고**: 1번. 라우트 규칙은 `ctaRoutes.ts` 한 곳에 두고, 서버는 id 만 구조화 필드로 제공한다. 세션 폴백 dict 는 `get_active_goal` 의 id 를 채운다.
+- **상태**: 사용자 결정 대기. 코드 변경 없음(검증 커맨드 미실행).
