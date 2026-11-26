@@ -1373,6 +1373,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 - **권고**: 3번 후 2번으로 점진 교체. 전역 44px 강제는 밀집 화면을 깨뜨릴 수 있다.
 - **추가 문제**: 검증 커맨드 `node scripts/audit/sweep_pw.mjs` 는 인자 없이 실행되고 `../synth_smoke/pw/node_modules/playwright` 가 이 워크트리에 설치돼 있지 않아 `Cannot find module` 로 실패한다(환경 문제, 코드로 해결 불가).
 - **상태**: 사용자 결정 대기. 코드 변경 없음(scope 파일 전부 미수정).
+- **재실행 메모 (2026-11-27)**: 재시도에서도 코드 변경 없음(결정 대기). test:unit 886 pass, a11yLayout·backNavB1 16 pass 확인. `node scripts/audit/sweep_pw.mjs` 는 `<jobs.json>` 인자가 필수인 감사 도구라 인자 없이는 `readFileSync(undefined)` 로 실패한다(playwright 미설치와 별개). verify 에서 이 커맨드를 빼거나 jobs 파일 인자를 주도록 정정해야 통과 가능하다.
 
 ## [AUD-1e9898] 훈련 이야기 칩의 근거 링크 — 칩 응답 필드 추가 방식 (2026-11-27)
 - **배경**: `story_service.build_story` 의 칩은 `{label, value, drill}` 이고 프런트(`+page.svelte`)는 전부 `<span>` 으로만 그린다. CTL 칩은 이미 `drill: {scope_type:'daily', scope_id, metric:'ctl'}` 를 갖지만 링크로 쓰지 않고, '최장 N km' 칩은 `drill: None` 이며 `story_stats` 가 `longest_km` 값만 집계하고 해당 활동 id 를 내려주지 않는다. 최장 칩을 활동으로 연결하려면 응답에 활동 id 가 새로 필요해 API 응답 형태 변경이다. 또 `frontend/src/lib/storyChip.ts`·`frontend/tests/storyChip.test.mjs` 는 아직 없어(검증 실패 원인) 신규 모듈의 형태도 함께 정해야 한다.
