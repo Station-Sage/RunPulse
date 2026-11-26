@@ -1402,3 +1402,12 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   2. verify grep 에서 Step3Goal.svelte 를 예외로 둔다(리터럴 유지).
 - **권고**: 1번. 이 항목 취지(한 목적지 상수 공유)에 맞고 테스트는 문자열 고정이라 갱신이 자연스럽다.
 - **상태**: 사용자 결정 대기. Step3Goal.svelte 는 미수정(리터럴 유지).
+
+## [AUD-98113e] 오늘 카드 CTL 기준일(as_of) — 응답 필드 추가 방식
+- **상황**: CTL 값을 `/library/metrics/ctl` 링크(`CtlEvidence.svelte`, `ctlEvidence()`)로 바꾸는 부분은 구현했다. 기준일 표기는 `get_active_plan` 응답에 CTL 날짜가 없어 보류했다. `get_latest_fitness` 는 값만 반환하고(`metric_store.scope_id` 날짜를 버림), 프런트의 `today` 를 기준일로 쓰면 CTL 이 며칠 전 값일 때 거짓 표기가 된다. 컴포넌트·헬퍼는 `asOf` 를 이미 받으므로 서버 필드만 생기면 연결된다.
+- **선택지**:
+  1. `get_active_plan` 에 `ctl_as_of: str | None` 추가 — `get_latest_fitness` 가 `as_of_date` 키를 함께 반환(다른 호출처 영향 확인 필요). 타입 `ActivePlan.ctl_as_of` 추가.
+  2. `ctl_current` 를 `{value, as_of}` 객체로 변경 — 기존 소비처(플랜 상세 ctlBar 등) 전부 수정, 파급 큼.
+  3. 기준일 표기 포기 — 링크만 유지(상세 페이지가 날짜를 보여줌).
+- **권고**: 1번. 추가 필드라 하위 호환이고 사실(날짜)을 서버가 구조화해 제공한다.
+- **상태**: 사용자 결정 대기. 링크 부분만 커밋. 서버·타입 미수정(plan_service.py, types/index.ts 는 이 이유로 미수정), 플랜 상세 페이지 파일도 변경 불필요해 미수정.

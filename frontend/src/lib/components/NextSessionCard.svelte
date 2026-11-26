@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CtlEvidence from '$lib/components/CtlEvidence.svelte';
 	import RowActionButton from '$lib/components/plan/RowActionButton.svelte';
 	// 03a-today.md 1-A L2 "다음 세션 현황" — 구 Plan "보기" 흡수.
 	import type { ActivePlan, TodaysAdjustment } from '$lib/types';
@@ -69,14 +70,14 @@
 {:else if nextSession === null}
 	<div class="rounded-xl bg-surface-2 p-3">
 		<p class="mb-1 text-xs text-fg-muted">
-			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}{plan.ctl_current != null ? ' · CTL ' + Math.round(plan.ctl_current) : ''}
+			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}<CtlEvidence ctl={plan.ctl_current} {today} />
 		</p>
 		<p class="text-sm text-fg-secondary">이번 주 남은 세션이 없습니다</p>
 	</div>
 {:else}
 	<div class="flex flex-col gap-2">
 		<p class="text-xs text-fg-muted">
-			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}{plan.ctl_current != null ? ' · CTL ' + Math.round(plan.ctl_current) : ''}
+			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}<CtlEvidence ctl={plan.ctl_current} {today} />
 		</p>
 
 		<div class="rounded-xl bg-surface-2 p-3">
