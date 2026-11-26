@@ -1362,3 +1362,14 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 서버가 `href` 문자열을 조립해 내려줌(프런트 단순, 라우트 규칙이 서버에 중복).
 - **권고**: 1번. goal id 는 데이터 사실이므로 서버가 구조화 필드로 제공하고, 라우트 규칙은 `ctaRoutes.ts` 한 곳에 둔다. 브리핑 응답에 포함되므로 첫 렌더부터 링크가 안정적이다.
 - **상태**: 사용자 결정 대기. 코드 변경 없음(scope 파일 전부 미수정, 검증 커맨드 미실행 — grep 검증은 결정 전까지 실패).
+
+## [AUD-6aa0c3] 터치 대상 24px 미만 122건 — 공통 컴포넌트는 이미 44px 보장, 잔여분의 처리 방식 (2026-11-27)
+- **배경**: scope 의 공통 컴포넌트를 확인한 결과 `Button`(`buttonClass` min-h-11), `IconButton`·`ToggleChip`·`PageHeader` 뒤로가기(`.tap` = 44px), `SubTabs`(h-11), `SyncStatusPill`(min-h-11), 로그인 링크(min-h-11 / `.tap`)가 모두 이미 최소 44px 이다(`backNavB1.test`·`a11yLayout.test` 통과). 따라서 122건은 공통 컴포넌트가 아니라 각 화면의 개별 `<a>`/`<button>`(scope 밖 페이지·카드 컴포넌트)에서 나온 것으로 보인다. 공통 컴포넌트만 고쳐서는 줄지 않는다.
+- **질문**: 잔여 소형 링크·버튼을 어떻게 다룰까?
+- **선택지**:
+  1. `layout.css` 에 전역 규칙(`main a[href], main button` 중 `display:inline` 이 아닌 것에 `min-height/min-width: 1.5rem` 등)을 추가. 한 곳에서 해결되나 밀집 UI(표·칩·인라인 링크) 레이아웃이 전 화면에서 바뀔 수 있어 화면별 브라우저 검증이 필요.
+  2. 감사가 지목한 화면별 컴포넌트를 각자 `.tap`/`Button`/`IconButton` 으로 교체(scope 밖 파일 수정, 항목을 화면 단위로 쪼갬).
+  3. 24px 하한(WCAG 2.5.8)만 전역 보장하고 44px 는 주요 CTA 에만 적용(1번의 축소판, 위험 낮음).
+- **권고**: 3번 후 2번으로 점진 교체. 전역 44px 강제는 밀집 화면을 깨뜨릴 수 있다.
+- **추가 문제**: 검증 커맨드 `node scripts/audit/sweep_pw.mjs` 는 인자 없이 실행되고 `../synth_smoke/pw/node_modules/playwright` 가 이 워크트리에 설치돼 있지 않아 `Cannot find module` 로 실패한다(환경 문제, 코드로 해결 불가).
+- **상태**: 사용자 결정 대기. 코드 변경 없음(scope 파일 전부 미수정).
