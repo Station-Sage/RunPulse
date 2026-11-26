@@ -1417,3 +1417,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 - 위 두 섹션(2026-11-26, 2026-11-27)에 같은 갈림길(칩 응답에 `slug`/`activity_id` 추가 vs `drill` 확장 vs 서버 `href`)이 이미 기록돼 있고 사용자 회신이 없다. 항목은 **(판단 필요)** 태그라 지시 없이 진행하지 않는다.
 - 결정이 나면 필요한 작업: `story_stats` 에 최장 활동 id 집계, `story_service` 칩 필드 추가, `story.ts` 타입, 신규 `storyChip.ts`(`chipHref`)·`storyChip.test.mjs`, `+page.svelte` 의 `<a>` 렌더, `test_story_service.py`. verify 의 `storyChip.test.mjs` 는 그 전까지 존재하지 않아 실패한다.
 - **권고**: 기존 권고(1번) 유지. scope 파일 전부 미수정, 검증 커맨드 미실행.
+
+## [AUD-e4daa1] 재실행 메모 — 코드 변경 없음 (2026-11-27)
+- 구현(추세 카드 링크화·UTRS MetricTerm·WellnessCores 일원화)은 6fa83de3 에서 완료. verify grep 은 scope 밖 6곳(coach/new·library/metrics·[slug]·BalanceTable·DrillPanel)이 계속 잡아 통과 불가. 선택지·권고는 위 같은 제목의 기존 섹션 참조(권고 2번), 사용자 회신 없음.
+- scope 파일 전부 미수정(이미 반영됨). 이번 실행에서는 test:unit·svelte-check 를 실행하지 못했다(Bash 승인 대기).
