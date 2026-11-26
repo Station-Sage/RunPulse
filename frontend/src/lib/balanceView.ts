@@ -98,6 +98,44 @@ export function noteTexts(d: TrainingBalance): string[] {
 	return codes.map((c) => NOTE_TEXT[c]).filter((t): t is string => !!t);
 }
 
+export interface AuxMeta {
+	label: string;
+	slug: string;
+	what: string;
+}
+/** 표 하단 보조 지표 정의 — 라벨·메트릭 슬러그(상세 링크·ⓘ 설명)·한 줄 뜻. */
+export const AUX_META = {
+	tsb: { label: 'TSB', slug: 'tsb', what: '훈련 스트레스 균형 = 체력(CTL) − 피로(ATL). 양수면 회복된 상태, 음수면 피로가 쌓인 상태예요.' },
+	monotony: { label: '단조로움', slug: 'monotony', what: '주간 훈련량의 평균 ÷ 표준편차. 높을수록 매일 비슷하게 달려 변화가 적다는 뜻이에요.' },
+	tanda_required_km: { label: 'Tanda 필요 볼륨', slug: 'marathon_shape', what: 'Tanda 식으로 역산한, 마라톤 목표 페이스에 필요한 주간 거리예요.' },
+	tids_pattern: { label: '강도 분포 패턴', slug: 'tids', what: '최근 훈련 강도 비율의 유형(예: 양극화·피라미드)이에요.' }
+} as const satisfies Record<string, AuxMeta>;
+
+export type AuxKey = keyof typeof AUX_META;
+
+export interface AuxRow extends AuxMeta {
+	key: AuxKey;
+	value: string;
+	mono: boolean;
+}
+
+const fixed = (v: number | null, d: number) => (v == null ? '—' : v.toFixed(d));
+
+export function auxRows(aux: TrainingBalance['aux']): AuxRow[] {
+	const values: Record<AuxKey, string> = {
+		tsb: fixed(aux.tsb, 1),
+		monotony: fixed(aux.monotony, 2),
+		tanda_required_km: aux.tanda_required_km == null ? '—' : `${aux.tanda_required_km.toFixed(1)} km/주`,
+		tids_pattern: aux.tids_pattern ?? '—'
+	};
+	return (Object.keys(AUX_META) as AuxKey[]).map((key) => ({
+		key,
+		...AUX_META[key],
+		value: values[key],
+		mono: key !== 'tids_pattern'
+	}));
+}
+
 /** 상세 링크·로더용 ?date= 파싱. YYYY-MM-DD 가 아니면 null(오늘). */
 export function parseDateParam(raw: string | null): string | null {
 	return raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;

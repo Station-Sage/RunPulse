@@ -2,13 +2,13 @@
 	// Training Balance 표 — 레이더와 같은 정보를 항상 보이게 렌더링(접근성 대안, 토글로 숨기지 않음). 설계 §7.
 	// compact=true(브라우저 카드)는 레이더에 그려진 정보(축·점수·상태)만 보여 준다.
 	import type { TrainingBalance } from '$lib/types/trainingBalance';
-	import { noteTexts, tableRows } from '$lib/balanceView';
+	import MetricTerm from '$lib/components/MetricTerm.svelte';
+	import { auxRows, noteTexts, tableRows } from '$lib/balanceView';
 
 	let { data, compact = false }: { data: TrainingBalance; compact?: boolean } = $props();
 
 	const rows = $derived(tableRows(data));
 	const notes = $derived(compact ? [] : noteTexts(data));
-	const fmt = (v: number | null, d = 1) => (v == null ? '—' : v.toFixed(d));
 </script>
 
 <div class="w-full overflow-x-auto">
@@ -53,10 +53,12 @@
 	</table>
 	{#if !compact}
 		<dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4" data-testid="balance-aux">
-			<div><dt class="text-fg-muted">TSB</dt><dd class="font-mono text-fg-primary">{fmt(data.aux.tsb)}</dd></div>
-			<div><dt class="text-fg-muted">단조로움</dt><dd class="font-mono text-fg-primary">{fmt(data.aux.monotony, 2)}</dd></div>
-			<div><dt class="text-fg-muted">Tanda 필요 볼륨</dt><dd class="font-mono text-fg-primary">{fmt(data.aux.tanda_required_km)}{#if data.aux.tanda_required_km != null}{' km/주'}{/if}</dd></div>
-			<div><dt class="text-fg-muted">강도 분포 패턴</dt><dd class="text-fg-primary">{data.aux.tids_pattern ?? '—'}</dd></div>
+			{#each auxRows(data.aux) as r (r.key)}
+				<div>
+					<dt class="text-fg-muted"><a href={`/library/metrics/${r.slug}?date=${data.as_of}`} class="underline-offset-2 hover:underline">{r.label}</a><MetricTerm slug={r.slug} label={r.label} fallback={r.what} date={data.as_of} /></dt>
+					<dd class="text-fg-primary {r.mono ? 'font-mono' : ''}">{r.value}</dd>
+				</div>
+			{/each}
 		</dl>
 		{#if notes.length}
 			<ul class="mt-3 flex list-disc flex-col gap-1 pl-4 text-xs text-fg-muted" data-testid="balance-notes">
