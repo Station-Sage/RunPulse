@@ -1312,3 +1312,13 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. `/today` 응답 최상위에 `active_goal_id` 한 필드 추가(세션이 없는 상태에도 쓸 수 있으나 session 과 분리됨).
 - **권고**: 1번. 라우트 규칙은 `ctaRoutes.ts` 한 곳에 두고, 서버는 id 만 구조화 필드로 제공한다. 세션 폴백 dict 는 `get_active_goal` 의 id 를 채운다.
 - **상태**: 사용자 결정 대기. 코드 변경 없음(검증 커맨드 미실행).
+
+## [AUD-1e9898] 훈련 이야기 칩(CTL·최장 거리)을 링크로 — 칩 응답 형태 변경 + 최장 활동 id 출처 (2026-11-26)
+- **배경**: `story_service.py` 칩은 `{label, value, drill}` 이고 프런트(`library/story/[period]/+page.svelte`)는 `c.label` 만 일반 `<span>` 으로 그린다. CTL 칩의 `drill` 은 `{scope_type:'daily', scope_id, metric:'ctl'}` 로 이미 있으나 쓰이지 않고, 최장 거리 칩은 `drill: null` 이며 `run_totals`(범위 밖)가 `longest_km` 만 돌려줘 활동 id 가 없다. 항목은 "칩에 slug/activity_id 를 싣는" 새 필드 추가(API 응답 형태 변경)라 임의 결정하지 않음.
+- **질문**: 칩 링크 대상을 어떻게 내려줄까?
+- **선택지**:
+  1. 칩에 `slug`(CTL 칩: `"ctl"`)·`activity_id`(최장 칩: 해당 활동 id) 두 nullable 필드 추가. `story_stats._get_period_activity_stats` 에 `longest_activity_id` 를 추가(자체 조회 또는 `run_totals` 확장). 프런트는 `storyChip.ts` 의 순수 함수가 `/library/metrics/ctl`·`/library/<id>` href 를 만들어 `<a>` 로 렌더(칩 key 도 label→index 보강).
+  2. 기존 `drill` 필드를 재사용(CTL 은 이미 `metric:'ctl'`, 최장 칩은 `drill:{scope_type:'activity', scope_id:<id>, metric:'distance'}` 로 채움). 스키마 필드 추가 없음, 단 drill 의미가 "지표 드릴"과 "활동 링크"로 섞임.
+  3. 서버가 `href` 문자열을 조립해 내려줌(프런트 단순, 라우트 규칙이 서버에 중복).
+- **권고**: 1번. 라우트 규칙은 프런트 한 곳(`storyChip.ts`)에 두고 서버는 구조화 id 만 제공한다. 최장 활동 id 는 `run_totals` 와 같은 canonical 집계에서 동률 시 가장 이른 날짜로 결정해 일관성을 지킨다.
+- **상태**: 사용자 결정 대기. 코드 변경 없음(검증 커맨드 미실행).
