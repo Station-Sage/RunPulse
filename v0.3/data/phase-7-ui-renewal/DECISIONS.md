@@ -1421,3 +1421,8 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 ## [AUD-e4daa1] 재실행 메모 — 코드 변경 없음 (2026-11-27)
 - 구현(추세 카드 링크화·UTRS MetricTerm·WellnessCores 일원화)은 6fa83de3 에서 완료. verify grep 은 scope 밖 6곳(coach/new·library/metrics·[slug]·BalanceTable·DrillPanel)이 계속 잡아 통과 불가. 선택지·권고는 위 같은 제목의 기존 섹션 참조(권고 2번), 사용자 회신 없음.
 - scope 파일 전부 미수정(이미 반영됨). 이번 실행에서는 test:unit·svelte-check 를 실행하지 못했다(Bash 승인 대기).
+
+## [AUD-b07b25] 재실행 메모 — 결정 미회신으로 코드 변경 없음 (2026-11-27)
+- 위 `[AUD-b07b25]` 섹션의 갈림길(서버 `plan_goal_id` 필드 추가 vs `/today` 가 활성 플랜 `plan.goal.id` 를 prop 으로 전달 vs 서버 `href`)에 사용자 회신이 없다. 항목이 "(판단 필요)" 이고 두 방식 모두 응답 형태 또는 데이터 흐름을 바꾸므로 임의로 고르지 않았다.
+- 결정이 나면 필요한 작업(1번 기준): `briefing_core` 의 session 에 `plan_goal_id`(`get_active_goal`) 추가 + `tests/test_today_hero.py`, `BriefingSession` 타입 필드, `TodayHero.svelte` 를 `sessionDetail(briefing.session.plan_goal_id, date)` 로 교체하고 `goal` prop 정리, `ctaRoutes.ts` 주석·`ctaRoutes.test.ts` 갱신. 2번이면 `/today/+page.svelte`(scope 밖)도 수정 필요.
+- **권고**: 기존 권고(1번) 유지. scope 파일 전부 미수정, 검증 커맨드 미실행(`sessionDetail(goal` grep 은 결정 전까지 실패).
