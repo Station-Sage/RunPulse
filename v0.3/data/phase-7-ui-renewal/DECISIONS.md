@@ -1383,3 +1383,14 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 서버가 `href` 문자열을 조립해 내려줌(프런트 단순, 라우트 규칙이 서버에 중복).
 - **권고**: 1번. 지표 slug·활동 id 는 데이터 사실이므로 서버가 구조화 필드로 제공하고, 라우트 규칙은 프런트 `storyChip.ts` 한 곳에 둔다(`metricDetailHref` 재사용 가능 여부는 구현 시 확인).
 - **상태**: 사용자 결정 대기. 코드 변경 없음(scope 파일 전부 미수정, 검증 커맨드 미실행 — `storyChip.test.mjs` 는 결정 전까지 존재하지 않아 실패).
+
+## [AUD-e4daa1] verify grep 이 scope 밖 파일 5곳을 잡아 통과 불가 — 검증 범위 결정 요청
+
+- **상황**: 웰니스 30일 추세 카드 링크화·UTRS MetricTerm·WellnessCores 의 metricDetailHref 일원화는 이미 6fa83de3 에 구현·커밋됨. test:unit(882 pass)·`grep -c metricDetailHref`(Trends/Cores 모두 1 이상) 통과.
+- **문제**: verify `! grep -rnE 'library/metrics/(\{|\$\{)' src --include=*.svelte` 가 scope 밖 파일을 잡는다 — coach/new/+page.svelte:74, library/metrics/+page.svelte:123, library/metrics/[slug]/+page.svelte:71, BalanceTable.svelte:58, DrillPanel.svelte:197·218. scope 파일에는 해당 패턴이 없다.
+- **선택지**:
+  1. 그 파일들을 metricDetailHref 로 바꾸는 별도 항목을 만든다(DrillPanel 의 `{fromQuery}` 는 date 전용 헬퍼로 표현 불가라 헬퍼 확장 필요).
+  2. verify grep 을 scope 파일(WellnessTrends/WellnessCores/wellness/[date])로 한정한다.
+  3. 이 항목 scope 를 위 파일들로 넓힌다.
+- **권고**: 2번. 이 항목 목표(웰니스 추세 드릴)는 이미 달성됐고 나머지 호출처는 별도 항목으로 다루는 게 맞다.
+- **상태**: 사용자 결정 대기. 코드 변경 없음.
