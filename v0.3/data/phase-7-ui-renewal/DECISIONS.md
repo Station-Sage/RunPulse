@@ -1373,3 +1373,13 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 - **권고**: 3번 후 2번으로 점진 교체. 전역 44px 강제는 밀집 화면을 깨뜨릴 수 있다.
 - **추가 문제**: 검증 커맨드 `node scripts/audit/sweep_pw.mjs` 는 인자 없이 실행되고 `../synth_smoke/pw/node_modules/playwright` 가 이 워크트리에 설치돼 있지 않아 `Cannot find module` 로 실패한다(환경 문제, 코드로 해결 불가).
 - **상태**: 사용자 결정 대기. 코드 변경 없음(scope 파일 전부 미수정).
+
+## [AUD-1e9898] 훈련 이야기 칩의 근거 링크 — 칩 응답 필드 추가 방식 (2026-11-27)
+- **배경**: `story_service.build_story` 의 칩은 `{label, value, drill}` 이고 프런트(`+page.svelte`)는 전부 `<span>` 으로만 그린다. CTL 칩은 이미 `drill: {scope_type:'daily', scope_id, metric:'ctl'}` 를 갖지만 링크로 쓰지 않고, '최장 N km' 칩은 `drill: None` 이며 `story_stats` 가 `longest_km` 값만 집계하고 해당 활동 id 를 내려주지 않는다. 최장 칩을 활동으로 연결하려면 응답에 활동 id 가 새로 필요해 API 응답 형태 변경이다. 또 `frontend/src/lib/storyChip.ts`·`frontend/tests/storyChip.test.mjs` 는 아직 없어(검증 실패 원인) 신규 모듈의 형태도 함께 정해야 한다.
+- **질문**: 칩에 링크 대상을 어떻게 실을까?
+- **선택지**:
+  1. 칩에 `slug: string | null`, `activity_id: number | null` 를 추가(CTL 칩 `slug='ctl'`, 최장 칩 `activity_id`). `story_stats` 가 최장 활동 id 를 함께 집계. 프런트 `storyChip.ts` 의 `chipHref(chip)` 가 `/library/metrics/{slug}` 또는 `/library/{activity_id}` 를 반환(없으면 null → span). `wording` 의 `longest_km` 추출은 label 접두어에 의존하므로 그대로 둬도 무방.
+  2. 기존 `drill` 구조를 확장(`drill.metric` 으로 CTL 링크, 최장 칩엔 `drill:{activity_id}` 추가). 필드 수는 늘지 않으나 `drill` 의미(스코프 지표 드릴)가 활동 링크와 섞인다.
+  3. 서버가 `href` 문자열을 조립해 내려줌(프런트 단순, 라우트 규칙이 서버에 중복).
+- **권고**: 1번. 지표 slug·활동 id 는 데이터 사실이므로 서버가 구조화 필드로 제공하고, 라우트 규칙은 프런트 `storyChip.ts` 한 곳에 둔다(`metricDetailHref` 재사용 가능 여부는 구현 시 확인).
+- **상태**: 사용자 결정 대기. 코드 변경 없음(scope 파일 전부 미수정, 검증 커맨드 미실행 — `storyChip.test.mjs` 는 결정 전까지 존재하지 않아 실패).
