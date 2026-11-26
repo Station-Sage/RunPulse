@@ -63,9 +63,7 @@
 			</a>
 		{:else}
 			<p class="text-sm text-fg-secondary">활성 훈련 플랜이 없습니다</p>
-			<a href="{base}/coach/plan" class="mt-1 block text-sm text-semantic-amber hover:underline"
-				>Coach에서 플랜 만들기 →</a
-			>
+			<p class="mt-1 text-xs text-fg-muted">위 ‘계획 만들기’에서 시작할 수 있어요</p>
 		{/if}
 	</div>
 {:else if nextSession === null}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// B4 레이스 한 줄 — `D-56 · 예측 3:40 (모델 범위 3:26–4:03) · 목표 3:19 ›` → 레이스 허브.
-	// 10-today design §2.6: 목표 없음은 등록 유도, 조회 실패는 재시도(값 없음과 실패 분리).
+	// 10-today design §2.6: 목표 없음은 안내만(등록 CTA 는 Today 히어로 하나 — ctaRoutes PLAN_NEW), 조회 실패는 재시도(값 없음과 실패 분리).
 	import type { RaceSummary } from '$lib/types';
 	import { raceSummaryParts } from '$lib/raceHub';
 	import { base } from '$app/paths';
@@ -19,9 +19,9 @@
 		{/if}
 	</div>
 {:else if summary === null}
-	<a href="{base}/coach/plan/new" class="{cls} text-fg-secondary hover:bg-surface-3">
-		<span>목표 레이스 등록</span><span aria-hidden="true">›</span>
-	</a>
+	<div class="{cls} text-fg-secondary">
+		<span>등록된 목표 레이스가 없어요</span>
+	</div>
 {:else}
 	<a href="{base}/today/race" class="{cls} hover:bg-surface-3" aria-label="레이스 허브 열기">
 		<span class="flex flex-wrap gap-x-2 tabular-nums text-fg-primary">

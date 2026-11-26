@@ -1394,3 +1394,11 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 이 항목 scope 를 위 파일들로 넓힌다.
 - **권고**: 2번. 이 항목 목표(웰니스 추세 드릴)는 이미 달성됐고 나머지 호출처는 별도 항목으로 다루는 게 맞다.
 - **상태**: 사용자 결정 대기. 코드 변경 없음.
+
+## [AUD-3bc2ad] Step3Goal 의 '/coach/plan/new' 리터럴 — 기존 테스트와 verify grep 충돌
+- **상황**: 플랜 없음 CTA 는 히어로 하나로 모았고(RaceSummaryLine·NextSessionCard 는 안내 문구만), 나머지 '/coach/plan/new' 리터럴은 PLAN_NEW 로 치환했다. 그러나 `welcome/Step3Goal.svelte` 의 `withFrom('/coach/plan/new', …)` 는 scope 밖 `tests/onboardingReturnB3.test.mjs` 가 정규식으로 리터럴을 요구해, 치환하면 test:unit 이 실패하고 두면 verify grep(`/coach/plan/new` 금지)이 실패한다. 둘 다 동시에 통과시킬 수 없다.
+- **선택지**:
+  1. onboardingReturnB3.test.mjs 의 정규식을 `withFrom\(PLAN_NEW, …\)` 로 바꾸는 것을 scope 에 추가하고 Step3Goal 을 PLAN_NEW 로 치환.
+  2. verify grep 에서 Step3Goal.svelte 를 예외로 둔다(리터럴 유지).
+- **권고**: 1번. 이 항목 취지(한 목적지 상수 공유)에 맞고 테스트는 문자열 고정이라 갱신이 자연스럽다.
+- **상태**: 사용자 결정 대기. Step3Goal.svelte 는 미수정(리터럴 유지).

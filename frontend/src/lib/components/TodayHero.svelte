@@ -11,7 +11,7 @@
 	import { heroView, caveatText } from '$lib/todayHero';
 	import { providerLabel } from '$lib/provider';
 	import { planNewHref } from '$lib/planPrefill';
-	import { sessionDetail } from '$lib/ctaRoutes';
+	import { PLAN_NEW, sessionDetail } from '$lib/ctaRoutes';
 	import { adaptEvidence, type DrillTarget } from '$lib/evidence';
 
 	let { briefing, goal = null, adjustment = null, onEvidence, onRetry }: {
@@ -35,7 +35,7 @@
 		swrEvict('app:today');
 		void invalidate('app:today');
 	}
-	const planHref = $derived(goal ? planNewHref(base, goal) : `${base}/coach/plan/new`);
+	const planHref = $derived(goal ? planNewHref(base, goal) : `${base}${PLAN_NEW}`);
 	const toneClass = $derived(
 		view?.tone === 'caution' ? 'border-semantic-amber/50' : view?.tone === 'done' ? 'border-semantic-green/40' : 'border-border-subtle'
 	);

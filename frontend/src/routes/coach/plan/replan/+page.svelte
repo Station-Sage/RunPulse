@@ -4,6 +4,7 @@
 	// 남은 일정 다시 맞추기 — 미리보기 → 적용 → 되돌리기 (DESIGN-PLAN-A6-REPLAN-UI).
 	import { onMount } from 'svelte';
 	import { base } from '$app/paths';
+	import { PLAN_NEW } from '$lib/ctaRoutes';
 	import { inlineConfirm } from '$lib/overlay';
 	import { applyReplan, getMethodRecommend, getPlanMethods, getReplanLast, previewReplan, undoReplan } from '$lib/api/plan';
 	import GarminCleanup from '$lib/components/plan/GarminCleanup.svelte';
@@ -113,7 +114,7 @@
 
 	const href = {
 		plan: `${base}/coach/plan`,
-		newGoal: `${base}/coach/plan/new`
+		newGoal: `${base}${PLAN_NEW}`
 	};
 	const actionLabel: Record<string, string> = {
 		retry: '다시 시도', repreview: '미리보기 다시 보기', newGoal: '목표 만들기', plan: '계획 보기', undo: '되돌리기', back: '계획으로 돌아가기'

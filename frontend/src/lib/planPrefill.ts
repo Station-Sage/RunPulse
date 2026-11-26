@@ -1,14 +1,16 @@
+import { PLAN_NEW } from './ctaRoutes.ts';
+
 export interface PrefillGoal {
 	distance_km: number;
 	race_date: string;
 	target_time_sec: number | null;
 }
 
-// 목표 → /coach/plan/new 쿼리 링크
+// 목표 → PLAN_NEW 쿼리 링크
 export function planNewHref(base: string, goal: PrefillGoal): string {
 	const p = new URLSearchParams({ distance_km: String(goal.distance_km), race_date: goal.race_date });
 	if (goal.target_time_sec != null) p.set('target_time_sec', String(goal.target_time_sec));
-	return `${base}/coach/plan/new?${p}`;
+	return `${base}${PLAN_NEW}?${p}`;
 }
 
 export const PLAN_DISTANCES_KM = [5, 10, 21.097, 42.195];

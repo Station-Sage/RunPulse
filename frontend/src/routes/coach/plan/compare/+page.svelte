@@ -4,6 +4,7 @@
 	// 03e-coach.md 5-E — 프로그램 비교: 템플릿 카드 3개, 선택 시 플랜 생성.
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
+	import { PLAN_NEW } from '$lib/ctaRoutes';
 	import { inlineConfirm } from '$lib/overlay';
 	import { createPlan } from '$lib/api/plan';
 	import { ApiError } from '$lib/api/client';
@@ -68,7 +69,7 @@
 <div class="flex flex-col">
 	<div class="border-b border-border-subtle px-4 py-3">
 		<div class="mb-1">
-			<a href="{base}/coach/plan/new" class="text-xs text-fg-muted hover:underline">‹ 새 프로그램</a>
+			<a href="{base}{PLAN_NEW}" class="text-xs text-fg-muted hover:underline">‹ 새 프로그램</a>
 		</div>
 		<h1 class="text-base font-semibold">프로그램 비교</h1>
 		<p class="text-xs text-fg-muted">{planStepText(2)} — 원하는 프로그램을 선택하세요</p>

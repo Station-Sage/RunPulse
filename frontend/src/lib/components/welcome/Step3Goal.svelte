@@ -1,7 +1,6 @@
 <script lang="ts">
 	// 3/4 목표 대회(선택) — 기존 계획 생성 마법사를 재사용한다.
-	import { base } from '$app/paths';
-	import { withFrom } from '$lib/backNav';
+	import { base } from '$app/paths';	import { withFrom } from '$lib/backNav';
 </script>
 
 <div class="flex flex-col gap-3">

@@ -4,6 +4,7 @@
 	// 03e-coach.md 5-C — 플랜 없음 화면.
 	import type { PlanGatewayData } from './+page';
 	import { base } from '$app/paths';
+	import { PLAN_NEW } from '$lib/ctaRoutes';
 	import { tick } from 'svelte';
 	import { inlineConfirm } from '$lib/overlay';
 	import { goto, invalidate, invalidateAll } from '$app/navigation';
@@ -74,7 +75,7 @@
 		</div>
 	{:else}
 		<a
-			href={data.goal ? planNewHref(base, data.goal) : `${base}/coach/plan/new`}
+			href={data.goal ? planNewHref(base, data.goal) : `${base}${PLAN_NEW}`}
 			class="rounded-lg bg-fg-primary px-6 py-3 text-sm font-medium text-surface-1"
 		>
 			{data.goal ? roadmapLabel(data.goal.days_left) + ' →' : '새 프로그램 만들기 →'}
