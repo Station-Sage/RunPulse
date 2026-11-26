@@ -1426,3 +1426,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 - 위 `[AUD-b07b25]` 섹션의 갈림길(서버 `plan_goal_id` 필드 추가 vs `/today` 가 활성 플랜 `plan.goal.id` 를 prop 으로 전달 vs 서버 `href`)에 사용자 회신이 없다. 항목이 "(판단 필요)" 이고 두 방식 모두 응답 형태 또는 데이터 흐름을 바꾸므로 임의로 고르지 않았다.
 - 결정이 나면 필요한 작업(1번 기준): `briefing_core` 의 session 에 `plan_goal_id`(`get_active_goal`) 추가 + `tests/test_today_hero.py`, `BriefingSession` 타입 필드, `TodayHero.svelte` 를 `sessionDetail(briefing.session.plan_goal_id, date)` 로 교체하고 `goal` prop 정리, `ctaRoutes.ts` 주석·`ctaRoutes.test.ts` 갱신. 2번이면 `/today/+page.svelte`(scope 밖)도 수정 필요.
 - **권고**: 기존 권고(1번) 유지. scope 파일 전부 미수정, 검증 커맨드 미실행(`sessionDetail(goal` grep 은 결정 전까지 실패).
+
+## [AUD-3bc2ad] 재실행 메모 — 결정 미회신으로 Step3Goal 미수정 (2026-11-27)
+- 히어로 단일 CTA·PLAN_NEW 통일은 616d6041 에서 완료. 남은 `/coach/plan/new` 리터럴은 `welcome/Step3Goal.svelte:9` 한 곳뿐이고, 위 같은 제목 섹션의 갈림길(onboardingReturnB3.test.mjs 정규식 갱신 vs verify grep 예외)에 사용자 회신이 없다. 테스트 파일은 이번 scope 에도 없어 치환하면 test:unit 이 깨진다.
+- **권고**: 기존 권고(1번) 유지 — 결정 시 Step3Goal 을 `withFrom(PLAN_NEW, …)` 로 바꾸고 테스트 정규식도 갱신. scope 파일 전부 미수정.
