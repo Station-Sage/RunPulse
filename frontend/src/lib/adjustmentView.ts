@@ -26,6 +26,13 @@ export function adjustmentHeadline(state: AdjustmentState | undefined): string |
 	return null;
 }
 
+/** 다음 세션 카드용 한 줄 배지 — 수락/거절 UI 는 히어로 한 곳에만 둔다. 활성 상태(제안·적용)만 표시. */
+export function adjustmentBadge(state: AdjustmentState | undefined): string | null {
+	if (state === 'proposed') return '조정 제안 있음 · 위 오늘의 권고에서 결정해요';
+	if (state === 'accepted') return '조정 적용됨 · 위 오늘의 권고 참고';
+	return null;
+}
+
 export function adjustmentDelta(adj: PlanAdjustment, label: (t: string) => string): string {
 	const b = adj.before.workout_type ?? '';
 	const a = adj.after.workout_type ?? '';

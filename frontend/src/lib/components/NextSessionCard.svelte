@@ -5,7 +5,7 @@
 	import { weekProgressLabel, workoutLabel } from '$lib/format';
 	import { base } from '$app/paths';
 	import { planNewHref, roadmapLabel } from '$lib/planPrefill';
-	import AdjustmentCard from '$lib/components/plan/AdjustmentCard.svelte';
+	import { adjustmentBadge } from '$lib/adjustmentView';
 	import { invalidate } from '$app/navigation';
 	import { swrEvict } from '$lib/loadCache';
 
@@ -100,9 +100,10 @@
 			</div>
 
 			{#if dayAdjustment}
-				<div class="-mx-3 mt-2 overflow-hidden">
-					<AdjustmentCard initial={dayAdjustment.state} initialAdj={dayAdjustment.adjustment} via="today" onChange={refreshToday} />
-				</div>
+				{@const badge = adjustmentBadge(dayAdjustment.state)}
+				{#if badge}
+					<p class="mt-2 rounded-md bg-semantic-amber/10 px-2 py-1 text-xs text-semantic-amber" data-testid="next-adjustment-badge">{badge}</p>
+				{/if}
 			{/if}
 
 			<div class="mt-2 flex gap-3">

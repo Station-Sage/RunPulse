@@ -136,10 +136,10 @@
 			{#if isSmallData(unlock) && data.today.recent_activities.length > 0 && !briefing.state}
 				<ColdStartProgress activities={data.today.recent_activities} />
 			{:else}
-				{#await data.raceHub}
+				{#await Promise.all([data.raceHub, data.nextSession.then((n) => n.adjustment).catch(() => null)])}
 					<TodayHero {briefing} goal={null} onEvidence={openEvidence} onRetry={retry} />
-				{:then hub}
-					<TodayHero {briefing} goal={hub?.goal ?? null} onEvidence={openEvidence} onRetry={retry} />
+				{:then [hub, adjustment]}
+					<TodayHero {briefing} goal={hub?.goal ?? null} {adjustment} onEvidence={openEvidence} onRetry={retry} />
 				{/await}
 			{/if}
 			<RaceSummaryLine summary={data.today.race_summary} onRetry={() => invalidate('app:today')} />

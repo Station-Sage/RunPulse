@@ -1,7 +1,10 @@
 <script lang="ts">
 	// B1 히어로 — briefing.state(7종)별 오늘의 한 줄 권고. 판정·문구 재료는 서버, 여기서는 조립만.
 	import { base } from '$app/paths';
-	import type { TodayBriefing, BriefingStateFields, RaceHubGoal, ProviderKey } from '$lib/types';
+	import type { TodayBriefing, BriefingStateFields, RaceHubGoal, ProviderKey, TodaysAdjustment } from '$lib/types';
+	import AdjustmentCard from '$lib/components/plan/AdjustmentCard.svelte';
+	import { invalidate } from '$app/navigation';
+	import { swrEvict } from '$lib/loadCache';
 	import EvidenceQuote from '$lib/components/EvidenceQuote.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import AiMark from '$lib/components/AiMark.svelte';
@@ -11,9 +14,11 @@
 	import { sessionDetail } from '$lib/ctaRoutes';
 	import { adaptEvidence, type DrillTarget } from '$lib/evidence';
 
-	let { briefing, goal = null, onEvidence, onRetry }: {
+	let { briefing, goal = null, adjustment = null, onEvidence, onRetry }: {
 		briefing: TodayBriefing & Partial<BriefingStateFields>;
 		goal?: RaceHubGoal | null;
+		/** 오늘 조정 — 수락/거절 UI 의 유일한 소유자는 이 히어로 (다음 세션 카드는 배지만). */
+		adjustment?: TodaysAdjustment | { adjusted: false; adjustment_reason: null } | null;
 		onEvidence: (t: DrillTarget) => void;
 		onRetry?: () => void;
 	} = $props();
@@ -25,6 +30,11 @@
 	);
 	// 판정(state)도 서술(headline)도 없으면 서버가 권고를 못 만든 것 — 빈 카드 대신 오류+재시도(design §6).
 	const broken = $derived(!briefing.state && !briefing.headline);
+	const dayAdjustment = $derived(adjustment && 'state' in adjustment && adjustment.adjustment ? adjustment : null);
+	function refreshToday() {
+		swrEvict('app:today');
+		void invalidate('app:today');
+	}
 	const planHref = $derived(goal ? planNewHref(base, goal) : `${base}/coach/plan/new`);
 	const toneClass = $derived(
 		view?.tone === 'caution' ? 'border-semantic-amber/50' : view?.tone === 'done' ? 'border-semantic-green/40' : 'border-border-subtle'
@@ -40,6 +50,11 @@
 		{#if view.sub}<p class="text-sm text-fg-secondary">{view.sub}</p>{/if}
 		{#if view.adjustment}
 			<p class="rounded-md bg-semantic-amber/10 px-2.5 py-1.5 text-sm text-semantic-amber" data-testid="hero-adjustment">{view.adjustment}{#if view.aiWorded}<span class="ml-1"><AiMark source="ai" prefix /></span>{/if}</p>
+		{/if}
+		{#if dayAdjustment}
+			<div class="-mx-4 overflow-hidden" data-testid="hero-adjustment-card">
+				<AdjustmentCard initial={dayAdjustment.state} initialAdj={dayAdjustment.adjustment} via="today" onChange={refreshToday} />
+			</div>
 		{/if}
 		{#if view.hold}
 			<p class="rounded-md bg-surface-3 px-2.5 py-1.5 text-sm text-fg-muted" data-testid="hero-hold">{view.hold}{#if view.aiWorded}<span class="ml-1"><AiMark source="ai" prefix /></span>{/if}</p>
