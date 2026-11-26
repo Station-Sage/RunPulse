@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { eulReul, euroRo, morningAsOf, heroView, caveatText, bipolarAngle, trackPct, deltaText } from '../src/lib/todayHero.ts';
 
 const base = { state: 'pre', target_date: '2026-09-27', verdict: 'as_planned', today_result: null, session: null, adjustment: null, caveats: [] };
@@ -77,4 +78,11 @@ test('heroView: 사유 AI 문장(source=ai)만 대체·표시, rule 이면 규�
 	// 완료 상태에선 사유 줄이 없으니 AI 표시도 없다
 	assert.equal(heroView({ ...adj, state: 'done', today_result: { activity_id: 1, distance_m: 5000 },
 		reason_wording: { text: 'x', source: 'ai' } }).aiWorded, false);
+});
+
+test('다음 세션 정보는 다음 세션 카드 한 곳에만 둔다 (히어로 중복 제거)', () => {
+	const hero = readFileSync(new URL('../src/lib/components/TodayHero.svelte', import.meta.url), 'utf8');
+	const next = readFileSync(new URL('../src/lib/components/TodayNextSession.svelte', import.meta.url), 'utf8');
+	assert.ok(!hero.includes('hero-next'));
+	assert.ok(next.includes('id="next-session"'));
 });

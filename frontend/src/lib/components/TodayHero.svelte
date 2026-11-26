@@ -66,11 +66,6 @@
 		{:else if view.cta === 'activity' && briefing.today_result}
 			<a href="{base}/library/{briefing.today_result.activity_id}?from=today" class="tap inline-flex items-center self-start text-sm text-fg-secondary hover:text-fg-primary">활동 보기 ›</a>
 		{/if}
-		{#if (briefing.state === 'done' || briefing.state === 'extra' || briefing.state === 'rest') && briefing.session?.date}
-			<p class="text-xs text-fg-muted" data-testid="hero-next">
-				다음 · {briefing.session.date.slice(5).replace('-', '/')} {briefing.session.title}
-			</p>
-		{/if}
 	{/if}
 
 	{#if briefing.headline}
