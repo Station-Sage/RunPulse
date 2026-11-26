@@ -39,6 +39,8 @@
 	import Toast from '$lib/components/Toast.svelte';
 	import { morningAsOf } from '$lib/todayHero';
 	import { base } from '$app/paths';
+	import MetricTerm from '$lib/components/MetricTerm.svelte';
+	import { termInfo } from '$lib/metricTerms';
 	import type { DrillTarget } from '$lib/evidence';
 	import type { CheckinPayload, CheckinRow } from '$lib/types';
 
@@ -171,6 +173,11 @@
 					{#if !locked.has('tsb')}<ReadinessGauge slug="tsb" label="TSB" kind="bipolar" entry={readiness?.tsb ?? null} />{/if}
 				</div>
 			{/if}
+			<p class="flex flex-wrap items-center gap-x-3 text-[11px] text-fg-muted" data-testid="gauge-terms">
+				{#each ['utrs', 'cirs', 'tsb'] as const as k (k)}
+					{#if !locked.has(k)}<span>{termInfo(k)?.label}<MetricTerm slug={k} label={termInfo(k)?.label ?? k} /></span>{/if}
+				{/each}
+			</p>
 			<UnlockList {unlock} />
 			<TodayRecent activities={data.today.recent_activities} />
 		</section>

@@ -10,6 +10,8 @@
 	import WellnessSleep from '$lib/components/WellnessSleep.svelte';
 	import WellnessCores from '$lib/components/WellnessCores.svelte';
 	import WellnessTrends from '$lib/components/WellnessTrends.svelte';
+	import MetricTerm from '$lib/components/MetricTerm.svelte';
+	import { termInfo } from '$lib/metricTerms';
 	import type { WellnessDayPageData } from './+page';
 
 	let { data }: { data: WellnessDayPageData } = $props();
@@ -94,6 +96,9 @@
 					{/if}
 				</a>
 			{/each}
+			<p class="col-span-2 flex gap-3 text-[11px] text-fg-muted" data-testid="readiness-terms">
+				{#each ['utrs', 'cirs'] as const as k (k)}<span>{termInfo(k)?.label}<MetricTerm slug={k} label={termInfo(k)?.label ?? k} /></span>{/each}
+			</p>
 		</section>
 
 		{#if d.sleep}

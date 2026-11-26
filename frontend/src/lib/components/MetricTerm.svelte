@@ -2,6 +2,7 @@
 	import { say } from '$lib/a11y/say';
 	// 용어 옆 ⓘ — 탭하면 한 줄 설명 팝오버. 설명이 없으면 아무것도 렌더하지 않는다.
 	import { getMetricExplain } from '$lib/api/metrics';
+	import { termInfo } from '$lib/metricTerms';
 
 	let { slug, label, fallback = null, date = '' }: { slug: string; label: string; fallback?: string | null; date?: string } = $props();
 
@@ -20,7 +21,7 @@
 			}
 		}
 	}
-	const text = $derived(what || fallback);
+	const text = $derived(what || fallback || termInfo(slug)?.what || null);
 </script>
 
 {#if text || date}

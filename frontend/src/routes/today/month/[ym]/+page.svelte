@@ -18,6 +18,7 @@
 	import MonthLoadSparkline from '$lib/components/MonthLoadSparkline.svelte';
 	import EvidenceQuote from '$lib/components/EvidenceQuote.svelte';
 	import MetricBreakdown from '$lib/components/MetricBreakdown.svelte';
+	import MetricTerm from '$lib/components/MetricTerm.svelte';
 	import WeekDigestList from '$lib/components/WeekDigestList.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import AiMark from '$lib/components/AiMark.svelte';
@@ -210,7 +211,7 @@
 			</div>
 			<div class="flex flex-col items-center gap-0.5">
 				<span class="font-mono text-base font-bold">{h.peak_ctl ?? '—'}</span>
-				<span class="text-[10px] text-fg-muted">최고 CTL</span>
+				<span class="text-[10px] text-fg-muted">최고 CTL<MetricTerm slug="ctl" label="CTL" /></span>
 			</div>
 		</div>
 		{#if otherLine(h.other)}
