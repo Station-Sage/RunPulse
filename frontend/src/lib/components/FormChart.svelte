@@ -4,6 +4,7 @@
 	// 순수 계산: $lib/formChart. DECISIONS.md [P7-IMPL-FORM-CHART]
 	import type { RaceProjection } from '$lib/types';
 	import ChartScrub from '$lib/components/ChartScrub.svelte';
+	import ChartSeriesLegend from '$lib/components/ChartSeriesLegend.svelte';
 	import {
 		OPTIMAL_BAND,
 		buildFormLayout,
@@ -171,6 +172,7 @@
 				예상 폼 점선 · <span style="color:{SCEN_COLOR[future[0].key]}">{future[0].label}</span> · <span style="color:{SCEN_COLOR[future[1].key]}">{future[1].label}</span>{splitDate ? ` — ${splitDate.slice(5)}부터 두 선이 갈라져요(그 전까지는 겹쳐요)` : ' — 두 시나리오가 같아요'}
 			</p>
 		{/if}
+		<ChartSeriesLegend />
 		<div class="flex justify-between font-mono text-[10px] text-fg-muted">
 			<span>{layout.t0}</span>
 			<span>오늘 {layout.today}</span>
