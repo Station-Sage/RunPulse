@@ -1342,3 +1342,13 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 패턴에서 위 파일들을 예외 처리한다.
 - **권고**: 1번. 주소 조립을 헬퍼 한 곳으로 모으는 것이 이번 작업 취지이고 치환이 기계적이다.
 - **상태**: 사용자 결정 대기. 구현(추세 카드 링크·UTRS MetricTerm·테스트)은 완료, unit·svelte-check 통과.
+
+## [AUD-98113e] 다음 세션 카드 CTL 에 링크·설명·기준일(as_of) 표기 — 기준일 출처가 응답 필드 추가를 요구 (2026-11-27)
+- **배경**: `NextSessionCard.svelte` 는 `' · CTL ' + Math.round(plan.ctl_current)` 문자열만 그린다. `get_active_plan` 은 `ctl_current`·`ctl_scale` 만 돌려주고 CTL 이 계산된 날짜는 응답에 없다(`get_latest_fitness` 가 돌려주는 날짜를 버림). 기준일을 표기하려면 응답에 필드를 추가하거나 대체 출처를 골라야 한다 — API 응답 형태 변경이라 임의 결정하지 않음. (`CtlEvidence.svelte`·`ctlEvidence.test.mjs` 는 아직 없어 신규 작성 대상.)
+- **질문**: CTL 기준일을 어디서 가져올까?
+- **선택지**:
+  1. `get_active_plan` 응답에 `ctl_as_of: string | null`(최신 fitness 행의 날짜) 추가, `ActivePlan` 타입 반영. 신규 `CtlEvidence.svelte`(링크 `/library/metrics/ctl` via `metricDetailHref` + MetricTerm + `as_of` 표기 + 값)를 카드와 플랜 상세 ctlBar 가 공유. 테스트는 `ctlEvidence.test.mjs`(순수 함수 라벨)·`test_plan_service.py`.
+  2. 서버 변경 없이 프런트가 `today` 를 기준일로 표기(최신 행이 오늘보다 오래돼도 오늘로 보여 오해 소지).
+  3. 서버가 `ctl_evidence: {value, as_of, href, what}` 객체를 통째로 조립해 내려줌(프런트 단순, 라우트·문구가 서버에 중복).
+- **권고**: 1번. 기준일은 데이터 사실이므로 서버가 구조화 필드로 제공하고, 링크·문구는 프런트 한 컴포넌트에 둔다.
+- **상태**: 사용자 결정 대기. 코드 변경 없음(검증 커맨드 미실행).
