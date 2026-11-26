@@ -2,6 +2,7 @@
 	// 핵심 카드 2열 — HRV(밴드)·안정 심박(p25–p75)·Body Battery(최고/최저/충전)·스트레스·걸음. 기준선 n<7은 수집 중 문구.
 	import { base } from '$app/paths';
 	import { baselineNote } from '$lib/wellnessDay';
+	import { metricDetailHref } from '$lib/metricDetail';
 	import type { WellnessDetailData } from '$lib/types';
 
 	let { detail }: { detail: WellnessDetailData } = $props();
@@ -10,7 +11,7 @@
 	const bb = $derived(detail.body_battery);
 	const hrv = $derived(bl.hrv_last_night);
 	const rhr = $derived(bl.resting_hr);
-	const href = (slug: string) => `${base}/library/metrics/${slug}?date=${detail.date}`;
+	const href = (slug: string) => metricDetailHref(base, slug, detail.date);
 	const hrvInBand = $derived(
 		hrv?.garmin_band && core.hrv_last_night != null
 			? core.hrv_last_night >= hrv.garmin_band[0] && core.hrv_last_night <= hrv.garmin_band[1]

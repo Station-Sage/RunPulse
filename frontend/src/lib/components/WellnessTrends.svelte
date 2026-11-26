@@ -1,7 +1,9 @@
 <script lang="ts">
 	// 30일 small multiples — 스파크라인 + 평소 범위(p25–p75) 밴드 값. 트렌드는 비동기로 도착한다.
 	import { base } from '$app/paths';
-	import { metricHref, bandNote } from '$lib/wellnessLinks';
+	import { bandNote } from '$lib/wellnessLinks';
+	import { metricDetailHref } from '$lib/metricDetail';
+	import MetricTerm from '$lib/components/MetricTerm.svelte';
 	import Sparkline from '$lib/components/Sparkline.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import { sparkAriaLabel } from '$lib/trendChart';
@@ -31,7 +33,7 @@
 				{#each SERIES as [key, label, color, invert] (key)}
 					{@const data = t[key]}
 					{#if data.some((v) => v != null)}
-						<a href={metricHref(base, key, t.dates[t.dates.length - 1])} class="block rounded-xl bg-surface-2 p-3">
+						<a href={metricDetailHref(base, key, t.dates[t.dates.length - 1])} class="block rounded-xl bg-surface-2 p-3">
 							<span class="text-xs text-fg-muted">{label}</span>
 							<Sparkline {data} height={32} {color} {invert} dates={t.dates} interactive minSpan={1} ariaLabel={sparkAriaLabel(label, '30일', t.dates, data)} />
 							{#if t.band?.[key]}<p class="mt-1 text-xs text-fg-muted">{bandNote(t.band[key], data, t.dates)}</p>{/if}
@@ -39,6 +41,9 @@
 					{/if}
 				{/each}
 			</div>
+			{#if t.utrs.some((v) => v != null)}
+				<p class="mt-2 text-[11px] text-fg-muted" data-testid="trend-terms">UTRS<MetricTerm slug="utrs" label="UTRS" date={t.dates[t.dates.length - 1]} /></p>
+			{/if}
 		{:else}
 			<p class="text-sm text-fg-muted">데이터 수집 중</p>
 		{/if}

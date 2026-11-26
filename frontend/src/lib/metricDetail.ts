@@ -77,6 +77,11 @@ export function metricUnitText(meta: { format?: string; unit?: string | null }, 
 	return unitLabel(unit, name);
 }
 
+/** 메트릭 상세 링크 — date 가 있으면 그 날짜 기준으로 연다(웰니스 카드→/library/metrics/{slug}?date=). */
+export function metricDetailHref(base: string, slug: string, date?: string | null): string {
+	return `${base}/library/metrics/${slug}${date ? `?date=${date}` : ''}`;
+}
+
 /** M-08: 출처 한 줄 — 'wellness' 는 웰니스 기록, 그 외 provider 이름. 없으면 ''. 문구 TXT-1 확정. */
 export function sourceText(source: string | null | undefined): string {
 	if (!source) return '';

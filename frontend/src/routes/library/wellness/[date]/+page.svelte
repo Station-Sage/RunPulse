@@ -11,6 +11,7 @@
 	import WellnessCores from '$lib/components/WellnessCores.svelte';
 	import WellnessTrends from '$lib/components/WellnessTrends.svelte';
 	import MetricTerm from '$lib/components/MetricTerm.svelte';
+	import { metricDetailHref } from '$lib/metricDetail';
 	import { termInfo } from '$lib/metricTerms';
 	import type { WellnessDayPageData } from './+page';
 
@@ -70,7 +71,7 @@
 						{#each d.headline.reasons as r (r.slug)}
 							<li>
 								<a
-									href="{base}/library/metrics/{r.slug}?date={data.date}"
+									href={metricDetailHref(base, r.slug, data.date)}
 									class="inline-block rounded-full border border-border-subtle px-3 py-1 text-xs text-fg-secondary"
 									>{r.chip}</a
 								>
@@ -84,7 +85,7 @@
 		<section class="grid grid-cols-2 gap-2 px-4 pt-4" aria-label="준비도">
 			{#each [['utrs', 'UTRS'], ['cirs', 'CIRS']] as const as [key, label] (key)}
 				{@const r = d.readiness[key]}
-				<a href="{base}/library/metrics/{key}?date={data.date}" class="rounded-xl bg-surface-2 p-3">
+				<a href={metricDetailHref(base, key, data.date)} class="rounded-xl bg-surface-2 p-3">
 					<span class="text-xs text-fg-muted">{label}</span>
 					{#if r}
 						<p class="mt-1 font-mono text-2xl font-semibold leading-none" style="color:{statusColorVar(r.status)}">

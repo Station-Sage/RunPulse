@@ -1332,3 +1332,13 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 서버가 `href`·한 줄 문구를 모두 조립해 내려줌(프런트 단순, 라우트 규칙·문구가 서버에 중복).
 - **권고**: 1번. 기간 범위·활동 수·출처는 구조화 필드로 서버가 제공하고 라우트 규칙·문구는 프런트 한 곳에 둔다. max HR 은 활동마다 달라 대표값 정의가 필요하므로 별도 결정으로 분리한다.
 - **상태**: 사용자 결정 대기. 코드 변경 없음(검증 커맨드 미실행).
+
+## [AUD-e4daa1] 검증 grep 이 scope 밖 파일 때문에 통과 불가
+
+- **상황**: 검증 커맨드 `! grep -rnE 'library/metrics/(\{|\$\{)' src --include=*.svelte` 는 전체 src 를 본다. scope 안 3개 svelte(WellnessTrends·WellnessCores·wellness 일 상세 페이지)는 `metricDetailHref` 로 전환해 0건이지만, scope 밖에 기존 직접 조립 주소가 남아 실패한다: `routes/coach/new/+page.svelte:74`, `routes/library/metrics/+page.svelte:123`, `routes/library/metrics/[slug]/+page.svelte:71`, `lib/components/BalanceTable.svelte:58`, `lib/components/DrillPanel.svelte:197,218`.
+- **선택지**:
+  1. 위 파일들도 `metricDetailHref` 로 전환하도록 scope 를 넓힌다(기계적 치환, 동작 불변).
+  2. 검증 grep 을 웰니스 3개 파일로 한정한다.
+  3. 패턴에서 위 파일들을 예외 처리한다.
+- **권고**: 1번. 주소 조립을 헬퍼 한 곳으로 모으는 것이 이번 작업 취지이고 치환이 기계적이다.
+- **상태**: 사용자 결정 대기. 구현(추세 카드 링크·UTRS MetricTerm·테스트)은 완료, unit·svelte-check 통과.
