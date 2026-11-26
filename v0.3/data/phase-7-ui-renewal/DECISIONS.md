@@ -1352,3 +1352,13 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 서버가 `ctl_evidence: {value, as_of, href, what}` 객체를 통째로 조립해 내려줌(프런트 단순, 라우트·문구가 서버에 중복).
 - **권고**: 1번. 기준일은 데이터 사실이므로 서버가 구조화 필드로 제공하고, 링크·문구는 프런트 한 컴포넌트에 둔다.
 - **상태**: 사용자 결정 대기. 코드 변경 없음(검증 커맨드 미실행).
+
+## [AUD-b07b25] 히어로 '세션 상세' 링크의 플랜 goal id 출처 — 응답 필드 추가 vs 프런트 출처 변경 (2026-11-27)
+- **배경**: `TodayHero.svelte:65` 는 `sessionDetail(goal?.id, briefing.session?.date)` 로 링크를 만든다. `goal` 은 `/today` 페이지가 레이스 허브(`hub?.goal`)에서 넘기는 값이라, 허브가 로딩 중(`goal={null}`)·실패면 플랜 홈으로 떨어지고 로딩이 끝나면 목적지가 바뀌며, 목표 레이스와 활성 플랜 목표가 다르면 엉뚱한 세션이 열린다. `briefing.session`(`today_hero._session`/`briefing_core`)에는 plan goal id 가 없다. 반면 `NextSessionCard` 는 `plan.goal.id`(활성 플랜 응답)를 쓴다. 두 해법 모두 API 응답 형태 변경 또는 페이지 데이터 흐름 변경이라 임의 결정하지 않음. 현재 검증 grep(`sessionDetail\((goal|hub)`)은 이 결정 전까지 실패 상태.
+- **질문**: 히어로가 쓸 plan goal id 를 어디서 가져올까?
+- **선택지**:
+  1. 서버가 `briefing_core` 의 `session`(및 다음 세션 폴백)에 `plan_goal_id: number | null`(활성 목표 id, `get_active_goal`)을 추가. `BriefingSession` 타입에 필드 반영, 히어로는 `sessionDetail(briefing.session.plan_goal_id, date)` 사용. 허브 의존 제거라 로딩/실패와 무관하게 링크가 고정. `TodayHero` 의 `goal` prop 은 다른 용도가 없으면 정리.
+  2. 서버 변경 없이 `/today` 페이지가 `NextSessionCard` 와 같은 활성 플랜 응답(`plan.goal.id`)을 받아 히어로에 prop 으로 전달. 응답 형태는 불변이나 히어로가 플랜 조회(비동기)에 의존해 로딩 중엔 여전히 플랜 홈 폴백이 생김.
+  3. 서버가 `href` 문자열을 조립해 내려줌(프런트 단순, 라우트 규칙이 서버에 중복).
+- **권고**: 1번. goal id 는 데이터 사실이므로 서버가 구조화 필드로 제공하고, 라우트 규칙은 `ctaRoutes.ts` 한 곳에 둔다. 브리핑 응답에 포함되므로 첫 렌더부터 링크가 안정적이다.
+- **상태**: 사용자 결정 대기. 코드 변경 없음(scope 파일 전부 미수정, 검증 커맨드 미실행 — grep 검증은 결정 전까지 실패).
