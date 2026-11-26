@@ -104,7 +104,7 @@
 
 		{#if d.sleep}
 			<section class="px-4 pt-4" aria-label="수면">
-				<WellnessSleep sleep={d.sleep} date={data.date} />
+				<WellnessSleep sleep={d.sleep} date={data.date} meanN={d.baselines?.sleep_duration_sec?.n ?? null} />
 			</section>
 		{/if}
 
