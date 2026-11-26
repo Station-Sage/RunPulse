@@ -1322,3 +1322,13 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 서버가 `href` 문자열을 조립해 내려줌(프런트 단순, 라우트 규칙이 서버에 중복).
 - **권고**: 1번. 라우트 규칙은 프런트 한 곳(`storyChip.ts`)에 두고 서버는 구조화 id 만 제공한다. 최장 활동 id 는 `run_totals` 와 같은 canonical 집계에서 동률 시 가장 이른 날짜로 결정해 일관성을 지킨다.
 - **상태**: 사용자 결정 대기. 코드 변경 없음(검증 커맨드 미실행).
+
+## [AUD-4bf512] 기간 비교 행 목록 링크 + 강도 분포 존 기준·집계 활동 수 표기 — 응답 필드 추가 필요 (2026-11-27)
+- **배경**: 비교 행(`compare[]`: `{key,label,value,prev,delta_pct}`)에는 기간 범위가 없고, 이전 기간 끝은 진행 중이면 `compare_basis` 로 잘려(`prev_end`) 응답에 드러나지 않는다. 강도 분포(`_get_intensity_distribution`)는 `{status,z12_pct,z3_pct,z45_pct,coverage}` 만 주며 활동 수·존 기준이 없다. `build_hr_zones` 는 `basis`(`intervals_zones`|`device_zones`)와 `provider` 만 알 뿐 max HR·존 모델은 돌려주지 않아, "max HR·존 모델" 표기는 해당 값의 출처부터 정해야 한다. 어느 쪽이든 API 응답 형태 변경이라 임의 결정하지 않음.
+- **질문**: 링크 범위와 존 기준 문구의 데이터를 어떻게 내려줄까?
+- **선택지**:
+  1. `compare[]` 행에 `range: {from, to, prev_from, prev_to}`(절단된 prev_end 반영)를 추가하고, `intensity` 에 `activities`(집계 활동 수)·`zone_basis`(`intervals_zones`|`device_zones` 혼합 시 목록)를 추가. 프런트 `activityFilters.ts` 에 `from`/`to` 쿼리 href 를 만드는 순수 함수를 두고 한 줄 문구는 프런트에서 조립. max HR 은 표기하지 않고 존 출처(provider·basis)만 표기.
+  2. 1번에 더해 max HR·존 경계(`hr_zones` 설정/프로필)까지 `intensity.zone_model` 로 내려줌(요청 문구에 가장 충실하나 서버가 사용자 프로필의 max HR 을 읽는 범위 확장, 활동별로 기준이 다를 수 있어 대표값 정의 필요).
+  3. 서버가 `href`·한 줄 문구를 모두 조립해 내려줌(프런트 단순, 라우트 규칙·문구가 서버에 중복).
+- **권고**: 1번. 기간 범위·활동 수·출처는 구조화 필드로 서버가 제공하고 라우트 규칙·문구는 프런트 한 곳에 둔다. max HR 은 활동마다 달라 대표값 정의가 필요하므로 별도 결정으로 분리한다.
+- **상태**: 사용자 결정 대기. 코드 변경 없음(검증 커맨드 미실행).
