@@ -6,6 +6,7 @@
 	import { weekProgressLabel, workoutLabel } from '$lib/format';
 	import { base } from '$app/paths';
 	import { planNewHref, roadmapLabel } from '$lib/planPrefill';
+	import { sessionTargetParts } from '$lib/sessionTarget';
 	import { adjustmentBadge } from '$lib/adjustmentView';
 	import { invalidate } from '$app/navigation';
 	import { swrEvict } from '$lib/loadCache';
@@ -31,6 +32,18 @@
 				.filter((w) => w.date >= today && w.workout_type !== 'rest' && !w.superseded && !w.completed)
 				.sort((a, b) => a.date.localeCompare(b.date))[0] ??
 			null
+	);
+
+	const targetParts = $derived(
+		nextSession
+			? sessionTargetParts({
+					distance_m: nextSession.distance_km ? nextSession.distance_km * 1000 : null,
+					pace_min: nextSession.target_pace_min,
+					pace_max: nextSession.target_pace_max,
+					zone: nextSession.target_hr_zone,
+					zone_bpm: nextSession.zone_bpm
+				})
+			: []
 	);
 
 	function dayText(date: string): string {
@@ -88,8 +101,8 @@
 							>{dayText(nextSession.date)}</span
 						>
 						<span class="text-sm font-medium">{workoutLabel(nextSession.workout_type)}</span>
-						{#if nextSession.distance_km}
-							<span class="text-xs text-fg-muted">{nextSession.distance_km}km</span>
+						{#if targetParts.length > 0}
+							<span class="text-xs text-fg-muted" data-testid="next-session-target">{targetParts.join(' · ')}</span>
 						{/if}
 					</div>
 					{#if nextSession.description}

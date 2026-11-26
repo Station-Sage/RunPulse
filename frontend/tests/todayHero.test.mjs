@@ -24,11 +24,10 @@ test('heroView pre: 세션·조정 문구', () => {
 	const v = heroView({ ...base, session: { id: 3, title: '템포', distance_m: 8000, pace_min: 300, pace_max: 320, zone: 3 },
 		adjustment: { reason: 'TSB 낮음', from: '템포', to: '이지런' }, verdict: 'down' });
 	assert.equal(v.headline, '오늘 · 템포');
-	assert.match(v.sub, /8\.0km/);
-	assert.match(v.sub, /Z3/);
+	assert.equal(v.sub, '');
 	assert.equal(v.adjustment, '⚠ TSB 낮음 → 템포를 이지런으로');
 	assert.equal(v.tone, 'caution');
-	assert.equal(v.cta, 'session');
+	assert.equal(v.cta, null);
 });
 
 test('heroView done/extra/rest/no_plan', () => {

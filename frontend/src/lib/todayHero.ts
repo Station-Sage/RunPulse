@@ -1,9 +1,10 @@
 // Today 히어로·게이지 순수 로직 — 문구 조립, 조사, 게이지 기하. 테스트: tests/todayHero.test.mjs
+// 세션 요약(거리·페이스·존)은 다음 세션 카드(sessionTarget.ts)가 유일한 표시처 — 히어로는 판정·근거만.
 // 판정·등급은 서버(bands.py / readiness_decision)가 내려준 값만 쓴다. 여기서는 임계값을 두지 않는다.
 import type { BriefingCaveat, BriefingStateFields } from './types/index';
 import { holdText } from './freshness.ts';
 import { isAiWorded } from './aiWording.ts';
-import { formatDistance, formatPaceRange } from './format.ts';
+import { formatDistance } from './format.ts';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -39,22 +40,7 @@ export interface HeroView {
 	/** adjustment/hold 줄이 AI 다듬은 문장인지(AiMark 표시). */
 	aiWorded: boolean;
 	tone: 'neutral' | 'caution' | 'done';
-	cta: 'plan_new' | 'session' | 'activity' | null;
-}
-
-function sessionSub(b: BriefingStateFields): string {
-	const s = b.session;
-	if (!s) return '';
-	const parts: string[] = [];
-	if (s.distance_m) parts.push(formatDistance(s.distance_m));
-	const pace = formatPaceRange(s.pace_min, s.pace_max);
-	if (pace) parts.push(pace);
-	if (s.zone != null && s.zone !== '') {
-		const z = `Z${String(s.zone).replace(/^Z/i, '')}`;
-		const zb = s.zone_bpm;
-		parts.push(zb ? `${z} ${zb.lo}${zb.hi ? `~${zb.hi}` : '+'}bpm` : z);
-	}
-	return parts.join(' · ');
+	cta: 'plan_new' | 'activity' | null;
 }
 
 /** briefing.state → 히어로 문구. 완료 비율은 신뢰 가능할 때만(서버가 null이면 생략). */
@@ -81,8 +67,8 @@ function heroBase(b: BriefingStateFields, adjustment: string | null, hold: strin
 	const km = b.today_result ? formatDistance(b.today_result.distance_m) : '';
 	switch (b.state) {
 		case 'pre':
-			return { headline: `오늘 · ${b.session?.title ?? '훈련'}`, sub: sessionSub(b), adjustment, hold,
-				tone: adj ? 'caution' : 'neutral', cta: b.session?.id != null ? 'session' : null };
+			return { headline: `오늘 · ${b.session?.title ?? '훈련'}`, sub: '', adjustment, hold,
+				tone: adj ? 'caution' : 'neutral', cta: null };
 		case 'done': {
 			const ratio = b.today_result?.plan_ratio_pct;
 			return { headline: `오늘 완료 ✓ ${km}`, sub: ratio != null ? `계획의 ${ratio}%` : '', adjustment: null, hold: null,
@@ -93,8 +79,7 @@ function heroBase(b: BriefingStateFields, adjustment: string | null, hold: strin
 		case 'rest':
 			return { headline: '오늘은 휴식', sub: '', adjustment: null, hold: null, tone: 'neutral', cta: null };
 		case 'race_week':
-			return { headline: '레이스 주간이에요', sub: sessionSub(b), adjustment, hold, tone: adj ? 'caution' : 'neutral',
-				cta: b.session?.id != null ? 'session' : null };
+			return { headline: '레이스 주간이에요', sub: '', adjustment, hold, tone: adj ? 'caution' : 'neutral', cta: null };
 		case 'race_day':
 			return { headline: '오늘은 레이스 날이에요', sub: '', adjustment: null, hold: null, tone: 'neutral', cta: null };
 		default:
