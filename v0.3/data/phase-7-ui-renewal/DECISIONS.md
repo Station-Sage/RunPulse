@@ -1443,3 +1443,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 ## [AUD-1e9898] 재실행 메모 2 — 결정 미회신으로 코드 변경 없음 (2026-11-27)
 - 칩 응답 형태(`slug`/`activity_id` 추가 vs `drill` 확장 vs 서버 `href`) 결정이 여전히 회신되지 않았고 항목이 "(판단 필요)" 라 구현하지 않았다. `frontend/tests/storyChip.test.mjs`·`frontend/src/lib/storyChip.ts` 는 결정 전까지 없어 verify 가 "Could not find" 로 실패한다(경로는 `frontend/tests/` 가 맞고 verify 의 `cd frontend` 기준 상대 경로도 일치).
 - **권고**: 기존 권고(1번) 유지. scope 파일 전부 미수정.
+
+## [AUD-1e9898] 재실행 메모 3 — verify 'missing_target' 은 결정 대기의 결과, 코드 변경 없음 (2026-11-27)
+- verify 가 `frontend/tests/storyChip.test.mjs` 를 못 찾는 것은 테스트가 테스트할 `storyChip.ts`(`chipHref`)의 형태가 칩 응답 결정(`slug`/`activity_id` vs `drill` 확장 vs 서버 `href`)에 달려 있어서다. 결정 없이 테스트만 만들면 어느 쪽으로 정해도 틀릴 수 있는 계약을 고정하게 되어 만들지 않았다.
+- **권고**: 기존 권고(1번) 승인 시 `storyChip.ts`·테스트·서버 필드를 한 번에 구현. scope 파일 전부 미수정.
