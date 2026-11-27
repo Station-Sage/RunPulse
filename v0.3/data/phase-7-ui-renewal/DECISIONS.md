@@ -1461,3 +1461,9 @@ verify 의 `! grep` 이 잡는 6곳(coach/new, library/metrics/+page, metrics/[s
 ## [AUD-e4daa1] 재실행 5 메모 — 코드 변경 없음 (2026-11-27)
 
 동일 verify 실패(scope 밖 6곳). 재실행 4 와 같은 사유·권고(verify 를 scope 파일로 한정)로 코드 변경 없음. scope 파일은 이미 반영돼 있어 미수정.
+
+## [AUD-b07b25] verify 의 vitest 가 프론트엔드 의존성에 없음 (2026-11-27)
+
+`frontend/src/lib/ctaRoutes.test.ts` 는 `from 'vitest'` 를 import 하지만 `frontend/package.json` 에 vitest 가 없다(단위 테스트는 `node --test tests/*.test.mjs`, `test:unit`). 그래서 `npm run check` 가 `Cannot find module 'vitest'` 오류 1건(경고 51건은 기존 것)으로 실패한다. 코드 로직(planGoalId 출처, `sessionDetail((goal|hub)` grep 0건)은 이미 반영돼 있다.
+- 선택지: (1) `package.json` 에 vitest devDependency 추가(scope 밖 파일 + 새 의존성) (2) 테스트를 기존 관례(`node --test`, tests/*.test.mjs)로 옮기고 verify 의 vitest 커맨드를 교체 (3) verify 의 vitest·check 를 유지하되 test 파일을 tsconfig exclude 처리(scope 밖).
+- **권고**: 2번 — 프로젝트 관례와 일치하고 새 의존성이 없다. verify 커맨드 수정이 필요하므로 사용자 결정 대기.
