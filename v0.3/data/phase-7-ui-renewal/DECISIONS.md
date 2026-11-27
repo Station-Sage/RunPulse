@@ -1491,3 +1491,9 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 항목이 "(판단 필요)" 이고 둘 중 하나를 고르는 갈림길이라 코드는 건드리지 않았다. 확인한 현황: `frontend/src` 에 `SourceBadge` 컴포넌트 파일이 **존재하지 않는다**(grep 0건, 참조는 `providerHint.ts` 의 `showSourceBadge` 와 `tests/providerHint.test.mjs` 뿐). 즉 "만들어 놓고 안 쓰는 컴포넌트"가 아니라 컴포넌트 자체가 없고, 호출처 없는 판정 함수만 남아 있다. 붙이려면 컴포넌트 신설 + 데이터 계약이 필요하다.
 - 선택지: (1) `SourceBadge.svelte` 를 신설(kind=calc/user_input/device, detail=알고리즘 버전·계산 시각)하고 웰니스 readiness(UTRS·CIRS)·오늘 히어로·플랜 수치에 부착. 단 API 가 알고리즘 버전·계산 시각을 내려주는지 확인 필요 — 없으면 응답 스키마 변경(설계 변경). (2) 컴포넌트 없이 `showSourceBadge` 와 그 테스트만 삭제해 정리하고, 출처 표기는 LATER 로 미룸. (3) 1단계로 라벨만(kind 만, detail 없음) 표시하는 최소 SourceBadge 를 만들어 API 변경 없이 붙이고, detail 은 후속 항목으로 분리.
 - **권고**: 3번 — 출처 불명 수치 노출이라는 문제는 실재하고, kind 만으로도 "계산/입력/기기" 구분은 해결된다. 스키마 변경 없이 진행 가능하며 detail(버전·시각)은 API 확인 후 별도 항목으로. 사용자 확인 후 scope(컴포넌트·웰니스·Today 히어로·플랜 화면 파일)를 채워 재등록 필요.
+
+## [AUD-3bc2ad] Step3Goal 리터럴 교체가 scope 밖 테스트와 충돌 (2026-11-28)
+
+플랜 없음 CTA 통합은 이미 반영돼 있다: 히어로가 `PLAN_NEW`, 레이스 한 줄은 안내만, 다음 세션 카드는 '위 ‘계획 만들기’에서 시작할 수 있어요' 안내만. 남은 일은 `Step3Goal.svelte:9` 의 `'/coach/plan/new'` → `PLAN_NEW` 교체 하나인데, `frontend/tests/onboardingReturnB3.test.mjs:21` 이 `withFrom('/coach/plan/new', '/welcome?step=3')` 리터럴을 정규식으로 단언해 교체 시 `npm run test:unit` 이 실패한다. 이 테스트는 scope 에 없어 건드리지 않았고, Step3Goal 도 되돌려 두었다(현재 verify 의 grep 1건만 실패).
+- 선택지: (1) scope 에 `onboardingReturnB3.test.mjs` 추가, 21행 정규식을 `withFrom\(PLAN_NEW, ...` 로 수정 후 Step3Goal 교체. (2) Step3Goal 을 건드리지 않고 verify grep 허용 목록에 Step3Goal 추가(규약 예외 — 비권장). (3) 테스트가 ctaRoutes 값을 import 해 렌더 결과로 검증하도록 재작성(범위 큼).
+- **권고**: 1번 — 테스트 1줄 수정이고 규약(한 목적지)에 부합한다. 사용자 승인 필요.
