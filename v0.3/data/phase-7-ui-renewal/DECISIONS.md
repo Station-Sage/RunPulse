@@ -1467,3 +1467,9 @@ verify 의 `! grep` 이 잡는 6곳(coach/new, library/metrics/+page, metrics/[s
 `frontend/src/lib/ctaRoutes.test.ts` 는 `from 'vitest'` 를 import 하지만 `frontend/package.json` 에 vitest 가 없다(단위 테스트는 `node --test tests/*.test.mjs`, `test:unit`). 그래서 `npm run check` 가 `Cannot find module 'vitest'` 오류 1건(경고 51건은 기존 것)으로 실패한다. 코드 로직(planGoalId 출처, `sessionDetail((goal|hub)` grep 0건)은 이미 반영돼 있다.
 - 선택지: (1) `package.json` 에 vitest devDependency 추가(scope 밖 파일 + 새 의존성) (2) 테스트를 기존 관례(`node --test`, tests/*.test.mjs)로 옮기고 verify 의 vitest 커맨드를 교체 (3) verify 의 vitest·check 를 유지하되 test 파일을 tsconfig exclude 처리(scope 밖).
 - **권고**: 2번 — 프로젝트 관례와 일치하고 새 의존성이 없다. verify 커맨드 수정이 필요하므로 사용자 결정 대기.
+
+## [AUD-3bc2ad] verify 의 '/coach/plan/new' 부재 grep 이 기존 테스트(onboardingReturnB3)와 충돌 (2026-11-27)
+
+Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`planNewHref` 를 쓰고, `RaceSummaryLine` 은 안내만, `NextSessionCard` 는 목표가 없으면 "위 ‘계획 만들기’에서 시작할 수 있어요" 안내만 둔다. 남은 verify 실패는 `welcome/Step3Goal.svelte:9` 의 리터럴 `'/coach/plan/new'` 한 곳이다(scope 안 파일). `PLAN_NEW` 로 바꾸면 scope 밖 `tests/onboardingReturnB3.test.mjs:21` 의 정규식(`withFrom\('/coach/plan/new', ...`)이 깨져 `test:unit` 이 실패한다 — 두 verify 를 동시에 만족시킬 수 없다. 그래서 Step3Goal 은 수정하지 않았다.
+- 선택지: (1) Step3Goal 을 `PLAN_NEW` 로 바꾸고 onboardingReturnB3 테스트 정규식을 `withFrom\(PLAN_NEW, ...` 로 수정(scope 에 테스트 파일 추가 필요) (2) verify 의 부재 grep 에서 Step3Goal 을 예외 처리(리터럴 유지) (3) 현 상태 유지.
+- **권고**: 1번 — ctaRoutes 규약(한 목적지는 상수 공유)에 맞고 변경이 2줄. 사용자가 scope 에 `frontend/tests/onboardingReturnB3.test.mjs` 추가를 승인해야 한다.
