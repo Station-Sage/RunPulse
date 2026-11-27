@@ -1506,3 +1506,9 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 
 ### [AUD-0eeb77] 재시도 메모 3 (2026-11-28)
 - 재확인: 코드 변경 없음. node --test 27건(freshness 포함) 통과, 금지 grep 통과. verify 마지막 줄만 세션 상세 `+page.ts` 의 호출 1건으로 실패하며 scope 밖이라 수정하지 않았다. 권고(허용 목록에 해당 경로 추가)는 위와 같고 사람 결정이 필요하다.
+
+## [AUD-f57640] 수면 카드 출처 배지 — 컴포넌트·데이터 계약이 없다 (2026-11-28)
+
+항목이 "(판단 필요)" 이고, 구현하려면 설계 갈림길을 골라야 해서 코드는 건드리지 않았다. 확인한 현황: (a) `SourceBadge` 컴포넌트는 `frontend/src` 에 **존재하지 않는다**(AUD-0734c9 와 동일 — 참조는 `providerHint.ts` 의 `showSourceBadge` 판정 함수와 그 테스트뿐). (b) `build_day()` 의 `sleep` 객체는 `score·duration_sec·mean30_sec·stages` 만 내려주고 **provider 필드가 없다**(`wellness_day.py:226-228`). 출처를 표시하려면 응답에 필드를 추가하고 `WellnessDetailData['sleep']` 타입을 확장해야 하는데, 이는 API 응답 형태 변경이다. 또 수면 지표는 `daily_wellness`·메트릭 저장소에서 읽는 합성 값이라 "어느 provider 의 값인가"의 정의(최우선 소스? 병합?)부터 정해야 한다. "카드 전체를 링크로" 부분은 안쪽에 링크(duration·단계 링크)가 이미 있어 `<a>` 중첩 금지 때문에 stretched-link 패턴(카드 `relative` + 주 링크 `after:absolute inset-0`, 내부 링크는 `relative z-10`)이 필요하다 — 이쪽은 단독으로 진행 가능.
+- 선택지: (1) AUD-0734c9 의 SourceBadge(kind 만) 결정을 먼저 확정한 뒤, `sleep.provider: string | null` 을 `build_day` 에 추가(canonical 소스 = 해당 일 sleep_score 를 쓴 provider)하고 배지를 부착. (2) 이번엔 카드 전체 링크(stretched-link)만 구현하고 출처 배지는 AUD-0734c9 결정 이후 별도 항목으로 분리. (3) 배지 없이 텍스트 한 줄("출처: Garmin")만 표시 — provider 필드 추가는 여전히 필요.
+- **권고**: 2번 — 링크 영역 확대는 스키마 변경 없이 끝나고, 출처 배지는 컴포넌트 신설(AUD-0734c9)·provider 정의가 확정돼야 한 번에 맞는 형태로 들어간다. 사용자 확인 후 항목을 쪼개 재등록 필요.
