@@ -1527,3 +1527,9 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 - **권고**: 1번 — AUD-2fc0cf 의 pre_plan 권고와 함께 "상태 하나에 의미 하나" 로 열거형을 한 번에 확장(pre_plan·skipped·completed)하는 것이 일관적이다. 사용자 확인 후 진행(scope 안에서 끝남, `today_reason_wording` 소비처 점검 포함).
 
 검증 메모: 이 실행 환경에서 pytest 실행이 승인 대기로 막혀 테스트·npm check·check_docs 를 실행하지 못했다(코드는 미검증).
+
+## [AUD-10007c] 웰니스 화면 출처 배지 — daily_wellness 코어 값의 provider 정의가 없다 (2026-11-28)
+
+항목이 "(판단 필요)" 이고, 응답 형태 변경(출처 필드 추가)과 "어느 provider 의 값인가" 정의가 선행돼야 해서 코드는 건드리지 않았다. 확인한 현황: (a) `daily_wellness` 는 `date UNIQUE` 한 행에 sleep·HRV·안정심박·Body Battery·스트레스를 병합해 저장하고 **source/provider 컬럼이 없다**(`db_setup.py:156~`). 값별 출처는 `source_payloads` 재구축 없이는 알 수 없다. (b) `wellness_service.py` 는 metric_store 행의 `provider` 를 이미 내려주므로 그쪽 배지는 필드 추가 없이 가능하다. (c) `SourceBadge.svelte` 는 `calc`/`user_input` 중립 배지 전용이고 provider 배지는 `provider.ts` 의 `providerBadgeClass` 를 쓴다. 항목의 `ProviderBadge.svelte`·`tests/test_wellness_provider_contract.py` 는 아직 없다(신설 필요). AUD-f57640(수면 카드 출처)과 같은 결정이다.
+- 선택지: (1) 코어 값별 출처 정의를 먼저 확정(예: 지표별 우선순위 소스 = 해당 일 값을 쓴 provider 를 sync 시 `daily_wellness` 에 `*_provider` 컬럼으로 기록, 스키마 v52)하고 응답에 `provider` 필드 추가 + `ProviderBadge.svelte` 신설. (2) 스키마 변경 없이 이번엔 metric_store 기반 카드에만 `ProviderBadge` 를 붙이고(provider 가 이미 내려옴), 코어 값은 "출처 미상" 으로 두고 별도 항목으로 분리. (3) 코어 값은 설정된 주 소스(user_settings 의 primary wellness provider)로 일괄 표기 — 필드는 추가하되 DB 변경은 없지만 실제 값 출처와 어긋날 수 있다.
+- **권고**: 2번 — 스키마·병합 규칙 결정 없이 정확한 정보만 먼저 보여주고, 코어 값 출처는 컬럼 설계(1번)를 사용자 확인 후 별도 항목으로 진행. AUD-f57640 의 권고와도 묶어 판단 필요.
