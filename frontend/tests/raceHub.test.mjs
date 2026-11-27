@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { requiredImprovement, gapVerdict, countdownLabel, distanceLabel, signedTsb, raceSummaryParts, trendDelta } from '../src/lib/raceHub.ts';
+import { requiredImprovement, gapVerdict, countdownLabel, distanceLabel, signedTsb, raceSummaryParts, trendDelta, predictionDrillSlug } from '../src/lib/raceHub.ts';
 // formBand 등급 판정은 서버 src/metrics/bands.py로 이동 — tests/test_metric_bands.py
+
+test('predictionDrillSlug: 버킷을 race_pred slug 로, 없으면 null', () => {
+	assert.equal(predictionDrillSlug('half'), 'race_pred_half_sec');
+	assert.equal(predictionDrillSlug(null), null);
+});
 
 test('gapVerdict: null은 unknown, 60초 미만은 on', () => {
 	assert.equal(gapVerdict(null).tone, 'unknown');

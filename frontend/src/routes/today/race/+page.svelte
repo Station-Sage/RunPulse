@@ -10,6 +10,8 @@
 	import RaceMorningForm from '$lib/components/RaceMorningForm.svelte';
 	import PredictionCompare from '$lib/components/PredictionCompare.svelte';
 	import PredictionBasis from '$lib/components/PredictionBasis.svelte';
+	import DrillPanel from '$lib/components/DrillPanel.svelte';
+	import { localDateString } from '$lib/asOf';
 	import type { RaceHubPageData } from './+page';
 
 	let { data }: { data: RaceHubPageData } = $props();
@@ -33,6 +35,7 @@
 	}
 </script>
 
+<DrillPanel scopeType="daily" scopeId={localDateString()}>
 <div class="mx-auto flex max-w-5xl flex-col gap-4 p-4">
 	<div class="flex items-center justify-between">
 		<a href="{base}/today" class="text-sm text-fg-muted hover:text-fg-primary">‹ 오늘</a>
@@ -89,3 +92,4 @@
 		</div>
 	{/if}
 </div>
+</DrillPanel>
