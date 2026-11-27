@@ -2,6 +2,7 @@
 export const SOURCE_CONNECT = '/data/sources';
 export const PLAN_HOME = '/coach/plan';
 export const PLAN_NEW = '/coach/plan/new';
+export const RACE_HUB = '/today/race';
 
 export function planDetail(goalId: number): string {
 	return `/coach/plan/${goalId}`;

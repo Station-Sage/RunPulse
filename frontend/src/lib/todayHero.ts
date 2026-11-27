@@ -4,7 +4,7 @@
 import type { BriefingCaveat, BriefingStateFields } from './types/index';
 import { holdText } from './freshness.ts';
 import { isAiWorded } from './aiWording.ts';
-import { formatDistance } from './format.ts';
+import { formatDistance, formatForm, formatPace, formatDuration } from './format.ts';
 import type { HeroAdjustment } from './todayAdjustment.ts';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -41,14 +41,39 @@ export interface HeroView {
 	/** adjustment/hold 줄이 AI 다듬은 문장인지(AiMark 표시). */
 	aiWorded: boolean;
 	tone: 'neutral' | 'caution' | 'done';
-	cta: 'plan_new' | 'activity' | null;
+	cta: 'plan_new' | 'activity' | 'race_hub' | null;
+}
+
+/** 휴식·레이스 당일 근거 재료 — 서버가 내려준 게이지 값·목표만(임계값 판정 없음). */
+export interface HeroEvidence {
+	tsb?: number | null;
+	cirs?: number | null;
+	goal?: { target_time_sec: number | null; target_pace_sec_km: number | null } | null;
+}
+
+export const EVIDENCE_PENDING = '근거 수집 중';
+
+/** 'TSB −12 · CIRS 45' — 없는 값은 생략, 둘 다 없으면 '근거 수집 중'. */
+export function restEvidenceText(ev: HeroEvidence | null | undefined): string {
+	const parts: string[] = [];
+	if (ev?.tsb != null) parts.push(`TSB ${formatForm(ev.tsb)}`);
+	if (ev?.cirs != null) parts.push(`CIRS ${Math.round(ev.cirs)}`);
+	return parts.length ? parts.join(' · ') : EVIDENCE_PENDING;
+}
+
+/** '목표 3:19:00 · 3:57/km' — 없는 값은 생략, 둘 다 없으면 '근거 수집 중'. */
+export function raceEvidenceText(goal: HeroEvidence['goal']): string {
+	const parts: string[] = [];
+	if (goal?.target_time_sec != null) parts.push(`목표 ${formatDuration(goal.target_time_sec)}`);
+	if (goal?.target_pace_sec_km != null) parts.push(formatPace(goal.target_pace_sec_km));
+	return parts.length ? parts.join(' · ') : EVIDENCE_PENDING;
 }
 
 /** briefing.state → 히어로 문구. 완료 비율은 신뢰 가능할 때만(서버가 null이면 생략).
  *  조정 줄 재료(adj)는 todays-adjustment 한 출처에서만 받는다 — briefing 의 조정 필드는 쓰지 않는다. */
-export function heroView(b: BriefingStateFields, adj: HeroAdjustment | null = null): HeroView {
+export function heroView(b: BriefingStateFields, adj: HeroAdjustment | null = null, ev: HeroEvidence | null = null): HeroView {
 	const v = reasonView(b, adj);
-	const base = heroBase(b, adj, v.adjustment, v.hold);
+	const base = heroBase(b, adj, v.adjustment, v.hold, ev);
 	return { ...base, aiWorded: v.aiWorded && !!(base.adjustment || base.hold) };
 }
 
@@ -63,25 +88,26 @@ function reasonView(b: BriefingStateFields, adj: HeroAdjustment | null): { adjus
 	return { adjustment: null, hold: rule && ai ? ai : rule, aiWorded: !!(rule && ai) };
 }
 
-function heroBase(b: BriefingStateFields, adj: HeroAdjustment | null, adjustment: string | null, hold: string | null): Omit<HeroView, 'aiWorded'> {
+function heroBase(b: BriefingStateFields, adj: HeroAdjustment | null, adjustment: string | null, hold: string | null, ev: HeroEvidence | null): Omit<HeroView, 'aiWorded'> {
 	const km = b.today_result ? formatDistance(b.today_result.distance_m) : '';
+	const doneKm = km ? ` ${km}` : '';
 	switch (b.state) {
 		case 'pre':
 			return { headline: `오늘 · ${b.session?.title ?? '훈련'}`, sub: '', adjustment, hold,
 				tone: adj ? 'caution' : 'neutral', cta: null };
 		case 'done': {
 			const ratio = b.today_result?.plan_ratio_pct;
-			return { headline: `오늘 완료 ✓ ${km}`, sub: ratio != null ? `계획의 ${ratio}%` : '', adjustment: null, hold: null,
+			return { headline: `오늘 완료 ✓${doneKm}`, sub: ratio != null ? `계획의 ${ratio}%` : '', adjustment: null, hold: null,
 				tone: 'done', cta: 'activity' };
 		}
 		case 'extra':
 			return { headline: `오늘 ${km} 달렸어요`, sub: '', adjustment: null, hold: null, tone: 'done', cta: 'activity' };
 		case 'rest':
-			return { headline: '오늘은 휴식', sub: '', adjustment: null, hold: null, tone: 'neutral', cta: null };
+			return { headline: '오늘은 휴식', sub: restEvidenceText(ev), adjustment: null, hold: null, tone: 'neutral', cta: ev?.goal ? 'race_hub' : null };
 		case 'race_week':
 			return { headline: '레이스 주간이에요', sub: '', adjustment, hold, tone: adj ? 'caution' : 'neutral', cta: null };
 		case 'race_day':
-			return { headline: '오늘은 레이스 날이에요', sub: '', adjustment: null, hold: null, tone: 'neutral', cta: null };
+			return { headline: '오늘은 레이스 날이에요', sub: raceEvidenceText(ev?.goal), adjustment: null, hold: null, tone: 'neutral', cta: 'race_hub' };
 		default:
 			return { headline: '아직 훈련 계획이 없어요', sub: '목표 레이스를 정하면 오늘 할 훈련을 알려드려요.',
 				adjustment: null, hold: null, tone: 'neutral', cta: 'plan_new' };

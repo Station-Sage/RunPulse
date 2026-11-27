@@ -40,6 +40,28 @@ test('heroView done/extra/rest/no_plan', () => {
 	assert.equal(heroView({ ...base, state: 'no_plan' }).cta, 'plan_new');
 });
 
+test('heroView rest: TSB·CIRS 근거, 없으면 근거 수집 중, 목표 있으면 허브 CTA', () => {
+	const rest = { ...base, state: 'rest' };
+	assert.equal(heroView(rest, null, { tsb: -12, cirs: 45.4 }).sub, 'TSB −12 · CIRS 45');
+	assert.equal(heroView(rest, null, { tsb: 5 }).sub, 'TSB +5');
+	assert.equal(heroView(rest).sub, '근거 수집 중');
+	assert.equal(heroView(rest).cta, null);
+	assert.equal(heroView(rest, null, { tsb: 1, goal: { target_time_sec: null, target_pace_sec_km: null } }).cta, 'race_hub');
+});
+
+test('heroView race_day: 목표 기록·페이스, 허브 CTA, 없으면 근거 수집 중', () => {
+	const rd = { ...base, state: 'race_day' };
+	const v = heroView(rd, null, { goal: { target_time_sec: 12000, target_pace_sec_km: 284 } });
+	assert.match(v.sub, /^목표 .+ · 4:44\/km$/);
+	assert.equal(v.cta, 'race_hub');
+	assert.equal(heroView(rd).sub, '근거 수집 중');
+	assert.equal(heroView(rd).cta, 'race_hub');
+});
+
+test('heroView done: 거리 없으면 거리 문구 생략', () => {
+	assert.equal(heroView({ ...base, state: 'done' }).headline, '오늘 완료 ✓');
+});
+
 test('caveatText: source_missing', () => {
 	assert.match(caveatText({ code: 'source_missing', provider: 'garmin', days: 2 }, () => 'Garmin'), /Garmin 데이터가 2일째/);
 });

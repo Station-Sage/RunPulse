@@ -4,6 +4,7 @@
 	import type { RaceSummary } from '$lib/types';
 	import { raceSummaryParts } from '$lib/raceHub';
 	import { base } from '$app/paths';
+	import { RACE_HUB } from '$lib/ctaRoutes';
 
 	let { summary, onRetry }: { summary: RaceSummary | null | undefined; onRetry?: () => void } = $props();
 
@@ -23,7 +24,7 @@
 		<span>등록된 목표 레이스가 없어요</span>
 	</div>
 {:else}
-	<a href="{base}/today/race" class="{cls} hover:bg-surface-3" aria-label="레이스 허브 열기">
+	<a href="{base}{RACE_HUB}" class="{cls} hover:bg-surface-3" aria-label="레이스 허브 열기">
 		<span class="flex flex-wrap gap-x-2 tabular-nums text-fg-primary">
 			{#each parts as p, i (i)}
 				{#if i > 0}<span class="text-fg-muted" aria-hidden="true">·</span>{/if}

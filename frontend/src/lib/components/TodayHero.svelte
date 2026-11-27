@@ -1,7 +1,7 @@
 <script lang="ts">
 	// B1 히어로 — briefing.state(7종)별 오늘의 한 줄 권고. 판정·문구 재료는 서버, 여기서는 조립만.
 	import { base } from '$app/paths';
-	import type { TodayBriefing, BriefingStateFields, RaceHubGoal, ProviderKey, TodaysAdjustment } from '$lib/types';
+	import type { TodayBriefing, BriefingStateFields, RaceHubGoal, ProviderKey, TodaysAdjustment, TodayReadinessV2 } from '$lib/types';
 	import AdjustmentCard from '$lib/components/plan/AdjustmentCard.svelte';
 	import { invalidate } from '$app/navigation';
 	import { swrEvict } from '$lib/loadCache';
@@ -12,21 +12,25 @@
 	import { dayAdjustmentOf, heroAdjustmentOf } from '$lib/todayAdjustment';
 	import { providerLabel } from '$lib/provider';
 	import { planNewHref } from '$lib/planPrefill';
-	import { PLAN_NEW } from '$lib/ctaRoutes';
+	import { PLAN_NEW, RACE_HUB } from '$lib/ctaRoutes';
 	import { adaptEvidence, type DrillTarget } from '$lib/evidence';
 
-	let { briefing, goal = null, adjustment = null, onEvidence, onRetry }: {
+	let { briefing, goal = null, adjustment = null, readiness = null, onEvidence, onRetry }: {
 		briefing: TodayBriefing & Partial<BriefingStateFields>;
 		goal?: RaceHubGoal | null;
 		/** 오늘 조정 — 수락/거절 UI 의 유일한 소유자는 이 히어로 (다음 세션 카드는 배지만). */
 		adjustment?: TodaysAdjustment | { adjusted: false; adjustment_reason: null } | null;
+		/** rest 근거(TSB·CIRS) 재료 — 게이지와 같은 서버 값. */
+		readiness?: TodayReadinessV2 | null;
 		onEvidence: (t: DrillTarget) => void;
 		onRetry?: () => void;
 	} = $props();
 
 	const view = $derived(
 		briefing.state
-			? heroView(briefing as BriefingStateFields, heroAdjustmentOf(adjustment))
+			? heroView(briefing as BriefingStateFields, heroAdjustmentOf(adjustment), {
+					tsb: readiness?.tsb?.value, cirs: readiness?.cirs?.value, goal
+				})
 			: null
 	);
 	// 판정(state)도 서술(headline)도 없으면 서버가 권고를 못 만든 것 — 빈 카드 대신 오류+재시도(design §6).
@@ -63,6 +67,8 @@
 		{/if}
 		{#if view.cta === 'plan_new'}
 			<a href={planHref} class="inline-flex min-h-11 items-center self-start rounded-md bg-surface-3 px-3 text-sm font-medium hover:bg-border-subtle">계획 만들기 ›</a>
+		{:else if view.cta === 'race_hub'}
+			<a href="{base}{RACE_HUB}" class="inline-flex min-h-11 items-center self-start rounded-md bg-surface-3 px-3 text-sm font-medium hover:bg-border-subtle">레이스 허브 ›</a>
 		{:else if view.cta === 'activity' && briefing.today_result}
 			<a href="{base}/library/{briefing.today_result.activity_id}?from=today" class="tap inline-flex items-center self-start text-sm text-fg-secondary hover:text-fg-primary">활동 보기 ›</a>
 		{/if}
