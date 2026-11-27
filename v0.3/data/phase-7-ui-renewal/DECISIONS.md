@@ -1485,3 +1485,9 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 ### [AUD-0eeb77] 재시도 메모 (2026-11-27)
 - 재검증 실패 원인은 scope 밖 `frontend/tests/freshness.test.mjs:31-40` 하나. `heroView({...base, hold_reason, adjustment:{reason,from,to}})` 가 hold=null·adjustment 비어있지 않음을 기대하는데, 단일 출처화로 briefing.adjustment 를 더 읽지 않아 계약상 충족 불가(코드로 맞추면 verify grep `b.adjustment.(reason|from|to)` 금지 위반).
 - 권고: 해당 테스트를 `heroView(b, adj)` 두 번째 인자(todays-adjustment) 기준으로 갱신하도록 scope 에 freshness.test.mjs 추가. 사람 결정 전까지 코드는 수정하지 않음.
+
+## [AUD-0734c9] SourceBadge 를 붙일지, 죽은 코드로 정리할지 (2026-11-27)
+
+항목이 "(판단 필요)" 이고 둘 중 하나를 고르는 갈림길이라 코드는 건드리지 않았다. 확인한 현황: `frontend/src` 에 `SourceBadge` 컴포넌트 파일이 **존재하지 않는다**(grep 0건, 참조는 `providerHint.ts` 의 `showSourceBadge` 와 `tests/providerHint.test.mjs` 뿐). 즉 "만들어 놓고 안 쓰는 컴포넌트"가 아니라 컴포넌트 자체가 없고, 호출처 없는 판정 함수만 남아 있다. 붙이려면 컴포넌트 신설 + 데이터 계약이 필요하다.
+- 선택지: (1) `SourceBadge.svelte` 를 신설(kind=calc/user_input/device, detail=알고리즘 버전·계산 시각)하고 웰니스 readiness(UTRS·CIRS)·오늘 히어로·플랜 수치에 부착. 단 API 가 알고리즘 버전·계산 시각을 내려주는지 확인 필요 — 없으면 응답 스키마 변경(설계 변경). (2) 컴포넌트 없이 `showSourceBadge` 와 그 테스트만 삭제해 정리하고, 출처 표기는 LATER 로 미룸. (3) 1단계로 라벨만(kind 만, detail 없음) 표시하는 최소 SourceBadge 를 만들어 API 변경 없이 붙이고, detail 은 후속 항목으로 분리.
+- **권고**: 3번 — 출처 불명 수치 노출이라는 문제는 실재하고, kind 만으로도 "계산/입력/기기" 구분은 해결된다. 스키마 변경 없이 진행 가능하며 detail(버전·시각)은 API 확인 후 별도 항목으로. 사용자 확인 후 scope(컴포넌트·웰니스·Today 히어로·플랜 화면 파일)를 채워 재등록 필요.
