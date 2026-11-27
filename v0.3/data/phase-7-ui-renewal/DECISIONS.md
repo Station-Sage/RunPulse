@@ -1453,3 +1453,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 - `! grep -rnE 'library/metrics/(\{|\$\{)' src --include=*.svelte` 는 scope 밖 파일의 정상 링크에 걸려 종료코드 1 이다: `coach/new/+page.svelte:74`, `library/metrics/+page.svelte:123`, `library/metrics/[slug]/+page.svelte:71`, `BalanceTable.svelte:58`, `DrillPanel.svelte:197,218`. 이 항목 scope 안에는 해당 패턴이 없다.
 - 선택지: (1) verify 를 scope 파일만 grep 하도록 좁힌다 (2) 위 파일들도 `metricDetailHref` 로 바꾸는 별도 항목을 만든다 (3) 둘 다.
 - **권고**: 3번 — verify 를 `WellnessTrends/WellnessCores/wellness/[date]` 로 한정하고, 나머지 링크 일원화는 별도 AUD 항목으로.
+
+## [AUD-e4daa1] 재실행 4 메모 — 코드 변경 없음 (2026-11-27)
+
+verify 의 `! grep` 이 잡는 6곳(coach/new, library/metrics/+page, metrics/[slug], BalanceTable, DrillPanel)은 전부 scope 밖 파일이라 수정하지 않았다. scope 파일(metricDetail.ts·WellnessTrends·WellnessCores·wellness/[date] 페이지·테스트)은 이미 반영돼 있고 `metricDetailHref` 사용은 두 컴포넌트에서 각 2회 확인. 이전 결정 섹션(1388행) 대로 verify grep 을 scope 파일(WellnessTrends·WellnessCores)로 한정하는 정정이 필요하다.
