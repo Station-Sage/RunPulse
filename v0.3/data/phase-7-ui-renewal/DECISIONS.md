@@ -1430,3 +1430,8 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 ## [AUD-3bc2ad] 재실행 메모 — 결정 미회신으로 Step3Goal 미수정 (2026-11-27)
 - 히어로 단일 CTA·PLAN_NEW 통일은 616d6041 에서 완료. 남은 `/coach/plan/new` 리터럴은 `welcome/Step3Goal.svelte:9` 한 곳뿐이고, 위 같은 제목 섹션의 갈림길(onboardingReturnB3.test.mjs 정규식 갱신 vs verify grep 예외)에 사용자 회신이 없다. 테스트 파일은 이번 scope 에도 없어 치환하면 test:unit 이 깨진다.
 - **권고**: 기존 권고(1번) 유지 — 결정 시 Step3Goal 을 `withFrom(PLAN_NEW, …)` 로 바꾸고 테스트 정규식도 갱신. scope 파일 전부 미수정.
+
+## [AUD-6aa0c3] 재실행 메모 — 결정 미회신으로 코드 변경 없음 (2026-11-27)
+- 위 같은 제목 섹션의 갈림길(전역 24px 규칙 vs 화면별 교체 vs 24px 하한만 전역)에 사용자 회신이 없고 항목이 "(판단 필요)" 라 임의로 고르지 않았다. 공통 컴포넌트는 이미 44px 보장이라 scope 파일 수정으로는 122건이 줄지 않는다.
+- verify 의 `node scripts/audit/sweep_pw.mjs` 는 jobs.json 인자가 필수라 인자 없이 통과 불가(verify 정의 문제). 이번 실행에서는 Bash 승인 대기로 검증 커맨드를 실행하지 못했다.
+- **권고**: 기존 권고(3번 후 2번) 유지. scope 파일 전부 미수정.
