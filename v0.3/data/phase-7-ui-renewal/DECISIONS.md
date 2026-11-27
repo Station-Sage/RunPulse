@@ -1447,3 +1447,9 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 ## [AUD-1e9898] 재실행 메모 3 — verify 'missing_target' 은 결정 대기의 결과, 코드 변경 없음 (2026-11-27)
 - verify 가 `frontend/tests/storyChip.test.mjs` 를 못 찾는 것은 테스트가 테스트할 `storyChip.ts`(`chipHref`)의 형태가 칩 응답 결정(`slug`/`activity_id` vs `drill` 확장 vs 서버 `href`)에 달려 있어서다. 결정 없이 테스트만 만들면 어느 쪽으로 정해도 틀릴 수 있는 계약을 고정하게 되어 만들지 않았다.
 - **권고**: 기존 권고(1번) 승인 시 `storyChip.ts`·테스트·서버 필드를 한 번에 구현. scope 파일 전부 미수정.
+
+## [AUD-e4daa1] verify grep 이 scope 밖 템플릿 링크 때문에 실패 — 구현은 완료 (2026-11-27)
+- 30일 추세 카드(`WellnessTrends.svelte`)와 `WellnessCores`·`wellness/[date]` 드릴 링크는 `metricDetailHref` 로 일원화되어 있고(커밋 578abd3a) UTRS `MetricTerm` 도 붙어 있다. `test:unit` 890건 통과, `metricDetailHref` 카운트 각 2.
+- `! grep -rnE 'library/metrics/(\{|\$\{)' src --include=*.svelte` 는 scope 밖 파일의 정상 링크에 걸려 종료코드 1 이다: `coach/new/+page.svelte:74`, `library/metrics/+page.svelte:123`, `library/metrics/[slug]/+page.svelte:71`, `BalanceTable.svelte:58`, `DrillPanel.svelte:197,218`. 이 항목 scope 안에는 해당 패턴이 없다.
+- 선택지: (1) verify 를 scope 파일만 grep 하도록 좁힌다 (2) 위 파일들도 `metricDetailHref` 로 바꾸는 별도 항목을 만든다 (3) 둘 다.
+- **권고**: 3번 — verify 를 `WellnessTrends/WellnessCores/wellness/[date]` 로 한정하고, 나머지 링크 일원화는 별도 AUD 항목으로.
