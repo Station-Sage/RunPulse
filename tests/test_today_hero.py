@@ -137,3 +137,22 @@ def test_race_summary_uses_self_row_range():
 
 def test_extras_include_race_summary(conn):
     assert today_hero.build_today_extras(conn, None, DAY)["race_summary"] is None
+
+
+def test_rest_by_adjustment_keeps_reason(conn, monkeypatch):
+    """코치가 휴식으로 조정한 날 — rest 상태에도 조정 사유가 실린다."""
+    _goal(conn)
+    _plan(conn, DAY, "interval", 8.0)
+    _plan(conn, "2026-09-30", "easy", 6.0)
+    adj = {"id": 1, "date": DAY, "workout_type": "interval", "distance_km": 8.0, "adjusted": True,
+           "adjusted_type": "rest", "original_type": "interval", "adjustment_reason": "피로도 높음",
+           "volume_boost": False, "boost_held": False}
+    monkeypatch.setattr(today_hero, "todays_adjustment_with_hold", lambda c, d: adj)
+    week = today_hero.build_week(conn, DAY)
+    for d in week["days"]:
+        if d["date"] == DAY:
+            d["state"] = "rest"
+    out, _ = today_hero.briefing_core(conn, DAY, week)
+    assert out["state"] == "rest" and out["adjustment"]["reason"] == "피로도 높음"
+    assert out["adjustment"]["to"] == "휴식" and out["verdict"] == "down"
+    assert out["session"]["date"] == "2026-09-30"

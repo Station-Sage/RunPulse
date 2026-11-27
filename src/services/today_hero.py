@@ -163,8 +163,9 @@ def briefing_core(conn: sqlite3.Connection, day: str, week: dict,
         out["today_result"] = {**run, "outcome_label": None, "plan_ratio_pct": ratio}
 
     adj = todays_adjustment_with_hold(conn, day)
-    if adj and out["state"] in ("pre", "race_week", "race_day"):
-        out["session"] = _session(adj, adj["adjusted_type"], conn)
+    if adj and out["state"] in ("pre", "race_week", "race_day", "rest"):
+        if out["state"] != "rest":  # 휴식 날은 아래 '다음 세션' 폴백이 session 을 채운다
+            out["session"] = _session(adj, adj["adjusted_type"], conn)
         if adj["adjusted"]:
             out["verdict"] = "down"
             out["adjustment"] = {"reason": adj["adjustment_reason"],

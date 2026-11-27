@@ -103,7 +103,7 @@ function heroBase(b: BriefingStateFields, adj: HeroAdjustment | null, adjustment
 		case 'extra':
 			return { headline: `오늘 ${km} 달렸어요`, sub: '', adjustment: null, hold: null, tone: 'done', cta: 'activity' };
 		case 'rest':
-			return { headline: '오늘은 휴식', sub: restEvidenceText(ev), adjustment: null, hold: null, tone: 'neutral', cta: ev?.goal ? 'race_hub' : null };
+			return { headline: '오늘은 휴식', sub: restEvidenceText(ev), adjustment, hold, tone: adj ? 'caution' : 'neutral', cta: ev?.goal ? 'race_hub' : null };
 		case 'race_week':
 			return { headline: '레이스 주간이에요', sub: '', adjustment, hold, tone: adj ? 'caution' : 'neutral', cta: null };
 		case 'race_day':
