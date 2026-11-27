@@ -1,4 +1,5 @@
 // Training Balance 표시 문구(순수) — 상태·기준·주석 텍스트, 요약 문장, 표 행. 테스트: tests/balanceView.test.mjs
+import { metricDetailHref } from './metricDetail.ts';
 import type { BalanceAxis, BalanceBasis, BalanceStatus, TrainingBalance } from './types/trainingBalance.ts';
 
 export const STATUS_TEXT: Record<BalanceStatus, string> = { low: '부족', balanced: '균형', high: '과다' };
@@ -58,6 +59,26 @@ export function summarySentence(axes: BalanceAxis[]): string {
 	return `${parts.join(', ')}${rest}${tail}`;
 }
 
+/** 축 source 중 메트릭 상세 페이지가 있는 슬러그 → 링크 문구. (planned_workouts·daily_wellness 등 비메트릭 출처는 드릴 대상 아님) */
+export const DRILL_LABEL: Record<string, string> = {
+	marathon_shape: '마라톤 쉐이프',
+	tids: '강도 분포(TIDS)',
+	acwr: 'ACWR'
+};
+
+export interface DrillLink {
+	slug: string;
+	label: string;
+	href: string;
+}
+
+/** 축의 현재/목표 값을 만든 메트릭 상세로 가는 링크 — 계산 기준일(computed_on, 없으면 as_of)로 연다. */
+export function drillLinks(axis: Pick<BalanceAxis, 'source' | 'computed_on'>, asOf: string): DrillLink[] {
+	return axis.source
+		.filter((slug) => slug in DRILL_LABEL)
+		.map((slug) => ({ slug, label: DRILL_LABEL[slug], href: metricDetailHref('', slug, axis.computed_on ?? asOf) }));
+}
+
 export interface BalanceRow {
 	key: string;
 	label: string;
@@ -71,6 +92,7 @@ export interface BalanceRow {
 	compare: string;
 	reason: string | null;
 	stale: boolean;
+	drill: DrillLink[];
 }
 
 export function tableRows(d: TrainingBalance): BalanceRow[] {
@@ -87,7 +109,8 @@ export function tableRows(d: TrainingBalance): BalanceRow[] {
 		mark: a.status ? STATUS_MARK[a.status] : '',
 		compare: formatScore(prev.get(a.key) ?? null),
 		reason: a.score == null ? (a.reason_text ?? COLLECTING) : null,
-		stale: a.stale
+		stale: a.stale,
+		drill: drillLinks(a, d.as_of)
 	}));
 }
 

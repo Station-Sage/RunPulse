@@ -36,7 +36,9 @@
 					<th scope="row" class="whitespace-nowrap py-1.5 pr-2 font-medium text-fg-primary">{r.label}</th>
 					{#if !compact}
 						<td class="whitespace-nowrap py-1.5 pr-2 font-mono text-fg-primary">{r.actual}</td>
-						<td class="py-1.5 pr-2 text-fg-secondary"><span class="whitespace-nowrap font-mono">{r.target}</span><span class="block whitespace-nowrap text-fg-muted">{r.basis}</span></td>
+						<td class="py-1.5 pr-2 text-fg-secondary"><span class="whitespace-nowrap font-mono">{r.target}</span><span class="block whitespace-nowrap text-fg-muted">{r.basis}</span>
+							{#each r.drill as l (l.slug)}<a href={l.href} class="block whitespace-nowrap text-fg-muted underline-offset-2 hover:underline" data-testid="balance-drill">{l.label} 근거 보기</a>{/each}
+						</td>
 					{/if}
 					<td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono text-fg-primary">{r.score}</td>
 					<td class="py-1.5 pr-2">
