@@ -1439,3 +1439,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 ## [AUD-6aa0c3] 재실행 메모 2 — verify 진단이 usage 로 바뀌었으나 원인은 동일 (2026-11-27)
 - `node scripts/audit/sweep_pw.mjs` 는 `<jobs.json>` 인자가 필수인 감사 도구이며(`process.argv[2]`), 이 워크트리엔 `scripts/synth_smoke/pw/node_modules/playwright` 도 없다. 인자를 받도록 고치려면 scope 밖 `scripts/audit/sweep_pw.mjs` 수정이 필요해 scope 파일(공통 컴포넌트)로는 해결 불가.
 - 갈림길(전역 24px 규칙 vs 화면별 교체 vs 24px 하한만 전역) 결정이 여전히 미회신이라 코드 변경 없음. 권고: verify 에서 sweep_pw 를 제거하거나 jobs 인자를 부여하고, 결정은 3번 후 2번.
+
+## [AUD-1e9898] 재실행 메모 2 — 결정 미회신으로 코드 변경 없음 (2026-11-27)
+- 칩 응답 형태(`slug`/`activity_id` 추가 vs `drill` 확장 vs 서버 `href`) 결정이 여전히 회신되지 않았고 항목이 "(판단 필요)" 라 구현하지 않았다. `frontend/tests/storyChip.test.mjs`·`frontend/src/lib/storyChip.ts` 는 결정 전까지 없어 verify 가 "Could not find" 로 실패한다(경로는 `frontend/tests/` 가 맞고 verify 의 `cd frontend` 기준 상대 경로도 일치).
+- **권고**: 기존 권고(1번) 유지. scope 파일 전부 미수정.
