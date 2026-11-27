@@ -92,7 +92,7 @@
 		{/each}
 	</div>
 	<div class="flex items-center justify-between border-t border-border-subtle pt-3 text-sm">
-		<a href="{base}/data/sync" class="text-fg-secondary hover:text-fg-primary">기간 지정 ›</a>
-		<a href="{base}/data/settings" class="text-fg-secondary hover:text-fg-primary">설정에서 관리 →</a>
+		<a href="{base}/data/sync" class="tap inline-flex items-center text-fg-secondary hover:text-fg-primary">기간 지정 ›</a>
+		<a href="{base}/data/settings" class="tap inline-flex items-center text-fg-secondary hover:text-fg-primary">설정에서 관리 →</a>
 	</div>
 </div>
