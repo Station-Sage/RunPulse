@@ -1503,3 +1503,6 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 - 검증 결과: todayAdjustment/todayHero/adjustmentView node --test 23건 통과, `npm run test:unit` 905건 통과, svelte-check 0 errors, `b.adjustment.(reason|from|to)` grep 통과.
 - **남은 실패 1건**: `getTodaysAdjustment()` 호출처 grep 이 `src/routes/coach/plan/[id]/session/[date]/+page.ts:33`(세션 상세 화면용 직접 호출, scope 밖·이번 변경과 무관)을 잡는다. 이 파일을 고치려면 세션 상세 로더 설계 변경이 필요하다.
 - 권고: 위 선택지 1번 — verify 허용 목록에 `routes/coach/plan/\[id\]/session` 추가(사람 결정 필요).
+
+### [AUD-0eeb77] 재시도 메모 3 (2026-11-28)
+- 재확인: 코드 변경 없음. node --test 27건(freshness 포함) 통과, 금지 grep 통과. verify 마지막 줄만 세션 상세 `+page.ts` 의 호출 1건으로 실패하며 scope 밖이라 수정하지 않았다. 권고(허용 목록에 해당 경로 추가)는 위와 같고 사람 결정이 필요하다.
