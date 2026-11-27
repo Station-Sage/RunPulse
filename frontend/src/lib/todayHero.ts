@@ -5,6 +5,7 @@ import type { BriefingCaveat, BriefingStateFields } from './types/index';
 import { holdText } from './freshness.ts';
 import { isAiWorded } from './aiWording.ts';
 import { formatDistance } from './format.ts';
+import type { HeroAdjustment } from './todayAdjustment.ts';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -43,16 +44,16 @@ export interface HeroView {
 	cta: 'plan_new' | 'activity' | null;
 }
 
-/** briefing.state → 히어로 문구. 완료 비율은 신뢰 가능할 때만(서버가 null이면 생략). */
-export function heroView(b: BriefingStateFields): HeroView {
-	const v = reasonView(b);
-	const base = heroBase(b, v.adjustment, v.hold);
+/** briefing.state → 히어로 문구. 완료 비율은 신뢰 가능할 때만(서버가 null이면 생략).
+ *  조정 줄 재료(adj)는 todays-adjustment 한 출처에서만 받는다 — briefing 의 조정 필드는 쓰지 않는다. */
+export function heroView(b: BriefingStateFields, adj: HeroAdjustment | null = null): HeroView {
+	const v = reasonView(b, adj);
+	const base = heroBase(b, adj, v.adjustment, v.hold);
 	return { ...base, aiWorded: v.aiWorded && !!(base.adjustment || base.hold) };
 }
 
 /** 조정·보류 줄 — AI 문장(source==='ai')이 있으면 그 문장, 아니면 규칙 조립. */
-function reasonView(b: BriefingStateFields): { adjustment: string | null; hold: string | null; aiWorded: boolean } {
-	const adj = b.adjustment;
+function reasonView(b: BriefingStateFields, adj: HeroAdjustment | null): { adjustment: string | null; hold: string | null; aiWorded: boolean } {
 	const ai = isAiWorded(b.reason_wording) ? (b.reason_wording?.text ?? null) : null;
 	if (adj) {
 		const rule = `⚠ ${adj.reason ? `${adj.reason} → ` : ''}${eulReul(adj.from)} ${euroRo(adj.to)}`;
@@ -62,8 +63,7 @@ function reasonView(b: BriefingStateFields): { adjustment: string | null; hold: 
 	return { adjustment: null, hold: rule && ai ? ai : rule, aiWorded: !!(rule && ai) };
 }
 
-function heroBase(b: BriefingStateFields, adjustment: string | null, hold: string | null): Omit<HeroView, 'aiWorded'> {
-	const adj = b.adjustment;
+function heroBase(b: BriefingStateFields, adj: HeroAdjustment | null, adjustment: string | null, hold: string | null): Omit<HeroView, 'aiWorded'> {
 	const km = b.today_result ? formatDistance(b.today_result.distance_m) : '';
 	switch (b.state) {
 		case 'pre':

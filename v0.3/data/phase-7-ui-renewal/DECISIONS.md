@@ -1473,3 +1473,11 @@ verify 의 `! grep` 이 잡는 6곳(coach/new, library/metrics/+page, metrics/[s
 Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`planNewHref` 를 쓰고, `RaceSummaryLine` 은 안내만, `NextSessionCard` 는 목표가 없으면 "위 ‘계획 만들기’에서 시작할 수 있어요" 안내만 둔다. 남은 verify 실패는 `welcome/Step3Goal.svelte:9` 의 리터럴 `'/coach/plan/new'` 한 곳이다(scope 안 파일). `PLAN_NEW` 로 바꾸면 scope 밖 `tests/onboardingReturnB3.test.mjs:21` 의 정규식(`withFrom\('/coach/plan/new', ...`)이 깨져 `test:unit` 이 실패한다 — 두 verify 를 동시에 만족시킬 수 없다. 그래서 Step3Goal 은 수정하지 않았다.
 - 선택지: (1) Step3Goal 을 `PLAN_NEW` 로 바꾸고 onboardingReturnB3 테스트 정규식을 `withFrom\(PLAN_NEW, ...` 로 수정(scope 에 테스트 파일 추가 필요) (2) verify 의 부재 grep 에서 Step3Goal 을 예외 처리(리터럴 유지) (3) 현 상태 유지.
 - **권고**: 1번 — ctaRoutes 규약(한 목적지는 상수 공유)에 맞고 변경이 2줄. 사용자가 scope 에 `frontend/tests/onboardingReturnB3.test.mjs` 추가를 승인해야 한다.
+
+## [AUD-0eeb77] verify 가 scope 밖 두 곳과 충돌 — 히어로 조정 줄 단일 출처화 (2026-11-27)
+
+구현은 끝났다: `todayAdjustment.ts` 신규(`dayAdjustmentOf`·`heroAdjustmentOf`), `heroView(b, adj)` 는 조정 줄을 두 번째 인자(todays-adjustment)에서만 받고 briefing 의 조정 필드는 읽지 않으며, 히어로 조정 줄에 `#hero-adjustment-card` 앵커('아래에서 결정 ›', proposed 일 때만)를 달았다. 신규·수정 테스트 20건 통과. 그러나 verify 두 건이 scope 밖 때문에 실패한다.
+1. `npm run test:unit` 1건 실패 — `tests/freshness.test.mjs:37` 이 옛 계약(`heroView({ ...base, adjustment: {...} })`)으로 조정 줄을 기대한다. 새 계약과 정면 충돌.
+2. `getTodaysAdjustment()` 호출처 grep — `routes/coach/plan/[id]/session/[date]/+page.ts:33` (세션 상세 페이지가 자기 화면용으로 직접 호출). 허용 목록에 없다. 이번 변경과 무관한 기존 상태다.
+- 선택지: (1) scope 에 `tests/freshness.test.mjs` 추가(37행 호출에 두 번째 인자 한 줄)하고, verify grep 허용 목록에 `routes/coach/plan/\[id\]/session` 추가 (2) 세션 상세가 `planDetailLoad.ts` 의 로더를 쓰도록 바꿔 호출처를 줄임(설계 변경, scope 밖 다수) (3) 히어로가 briefing 필드를 계속 읽도록 되돌림(요구 '한 출처 통일' 포기).
+- **권고**: 1번 — 세션 상세는 별개 화면이고 Today 의 위·아래 불일치 문제와 무관하다. 테스트 수정은 1줄. 사용자 승인 필요. 참고: svelte-check 는 이 환경에서 승인 대기로 실행하지 못했다.

@@ -9,6 +9,7 @@
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import AiMark from '$lib/components/AiMark.svelte';
 	import { heroView, caveatText } from '$lib/todayHero';
+	import { dayAdjustmentOf, heroAdjustmentOf } from '$lib/todayAdjustment';
 	import { providerLabel } from '$lib/provider';
 	import { planNewHref } from '$lib/planPrefill';
 	import { PLAN_NEW } from '$lib/ctaRoutes';
@@ -25,12 +26,13 @@
 
 	const view = $derived(
 		briefing.state
-			? heroView(briefing as BriefingStateFields)
+			? heroView(briefing as BriefingStateFields, heroAdjustmentOf(adjustment))
 			: null
 	);
 	// 판정(state)도 서술(headline)도 없으면 서버가 권고를 못 만든 것 — 빈 카드 대신 오류+재시도(design §6).
 	const broken = $derived(!briefing.state && !briefing.headline);
-	const dayAdjustment = $derived(adjustment && 'state' in adjustment && adjustment.adjustment ? adjustment : null);
+	const dayAdjustment = $derived(dayAdjustmentOf(adjustment));
+	const decidable = $derived(dayAdjustment?.state === 'proposed');
 	function refreshToday() {
 		swrEvict('app:today');
 		void invalidate('app:today');
@@ -49,10 +51,10 @@
 		<h1 class="text-xl font-semibold leading-snug">{view.headline}</h1>
 		{#if view.sub}<p class="text-sm text-fg-secondary">{view.sub}</p>{/if}
 		{#if view.adjustment}
-			<p class="rounded-md bg-semantic-amber/10 px-2.5 py-1.5 text-sm text-semantic-amber" data-testid="hero-adjustment">{view.adjustment}{#if view.aiWorded}<span class="ml-1"><AiMark source="ai" prefix /></span>{/if}</p>
+			<p class="rounded-md bg-semantic-amber/10 px-2.5 py-1.5 text-sm text-semantic-amber" data-testid="hero-adjustment">{view.adjustment}{#if decidable} <a href="#hero-adjustment-card" class="underline">아래에서 결정 ›</a>{/if}{#if view.aiWorded}<span class="ml-1"><AiMark source="ai" prefix /></span>{/if}</p>
 		{/if}
 		{#if dayAdjustment}
-			<div class="-mx-4 overflow-hidden" data-testid="hero-adjustment-card">
+			<div id="hero-adjustment-card" class="-mx-4 overflow-hidden" data-testid="hero-adjustment-card">
 				<AdjustmentCard initial={dayAdjustment.state} initialAdj={dayAdjustment.adjustment} via="today" onChange={refreshToday} />
 			</div>
 		{/if}

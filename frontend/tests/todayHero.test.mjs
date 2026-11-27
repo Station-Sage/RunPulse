@@ -22,7 +22,7 @@ test('morningAsOf: 요일 포함', () => {
 
 test('heroView pre: 세션·조정 문구', () => {
 	const v = heroView({ ...base, session: { id: 3, title: '템포', distance_m: 8000, pace_min: 300, pace_max: 320, zone: 3 },
-		adjustment: { reason: 'TSB 낮음', from: '템포', to: '이지런' }, verdict: 'down' });
+		verdict: 'down' }, { reason: 'TSB 낮음', from: '템포', to: '이지런' });
 	assert.equal(v.headline, '오늘 · 템포');
 	assert.equal(v.sub, '');
 	assert.equal(v.adjustment, '⚠ TSB 낮음 → 템포를 이지런으로');
@@ -61,11 +61,12 @@ test('trackPct·deltaText', () => {
 });
 
 test('heroView: 사유 AI 문장(source=ai)만 대체·표시, rule 이면 규칙 조립', () => {
-	const adj = { ...base, session: { id: 3, title: '이지런' }, verdict: 'down', adjustment: { reason: 'TSB 낮음', from: '템포', to: '이지런' } };
-	const rule = heroView({ ...adj, reason_wording: { text: '규칙 문장', source: 'rule' } });
+	const adj = { ...base, session: { id: 3, title: '이지런' }, verdict: 'down' };
+	const hadj = { reason: 'TSB 낮음', from: '템포', to: '이지런' };
+	const rule = heroView({ ...adj, reason_wording: { text: '규칙 문장', source: 'rule' } }, hadj);
 	assert.equal(rule.adjustment, '⚠ TSB 낮음 → 템포를 이지런으로');
 	assert.equal(rule.aiWorded, false);
-	const ai = heroView({ ...adj, reason_wording: { text: 'TSB 가 낮아 오늘 템포 대신 이지런으로 가요.', source: 'ai' } });
+	const ai = heroView({ ...adj, reason_wording: { text: 'TSB 가 낮아 오늘 템포 대신 이지런으로 가요.', source: 'ai' } }, hadj);
 	assert.equal(ai.adjustment, '⚠ TSB 가 낮아 오늘 템포 대신 이지런으로 가요.');
 	assert.equal(ai.aiWorded, true);
 	const hold = { ...base, hold_reason: [{ code: 'crs_stale', text: '컨디션 입력이 오래돼 증량은 보류했어요' }] };
@@ -77,6 +78,14 @@ test('heroView: 사유 AI 문장(source=ai)만 대체·표시, rule 이면 규�
 	// 완료 상태에선 사유 줄이 없으니 AI 표시도 없다
 	assert.equal(heroView({ ...adj, state: 'done', today_result: { activity_id: 1, distance_m: 5000 },
 		reason_wording: { text: 'x', source: 'ai' } }).aiWorded, false);
+});
+
+test('heroView: briefing 의 옛 조정 필드는 무시 — 조정 줄은 인자(todays-adjustment)에서만', () => {
+	const stale = { ...base, session: { id: 3, title: '템포' }, adjustment: { reason: '옛 사유', from: '롱', to: '휴식' } };
+	const none = heroView(stale);
+	assert.equal(none.adjustment, null);
+	assert.equal(none.tone, 'neutral');
+	assert.equal(heroView(stale, { reason: null, from: '템포', to: '이지런' }).adjustment, '⚠ 템포를 이지런으로');
 });
 
 test('다음 세션 정보는 다음 세션 카드 한 곳에만 둔다 (히어로 중복 제거)', () => {
