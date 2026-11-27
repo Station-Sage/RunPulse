@@ -8,7 +8,7 @@
 	import EvidenceQuote from '$lib/components/EvidenceQuote.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import AiMark from '$lib/components/AiMark.svelte';
-	import { heroView, caveatText } from '$lib/todayHero';
+	import { heroView, caveatText, narrativeHeadline } from '$lib/todayHero';
 	import { dayAdjustmentOf, heroAdjustmentOf } from '$lib/todayAdjustment';
 	import { providerLabel } from '$lib/provider';
 	import { planNewHref } from '$lib/planPrefill';
@@ -74,8 +74,8 @@
 		{/if}
 	{/if}
 
-	{#if briefing.headline}
-		<p class="text-sm leading-relaxed text-fg-primary">{briefing.headline}</p>
+	{#if narrativeHeadline(briefing)}
+		<p class="text-sm leading-relaxed text-fg-primary">{narrativeHeadline(briefing)}</p>
 	{/if}
 	{#if briefing.evidence.length > 0}
 		<div class="flex flex-wrap gap-2">

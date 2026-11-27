@@ -120,6 +120,12 @@ function heroBase(b: BriefingStateFields, adj: HeroAdjustment | null, adjustment
 	}
 }
 
+/** 플랜 상태 판정(state)이 있으면 h1 이 유일한 판정 — readiness 서술(headline)은 두 번째 판정이 되므로 노출하지 않는다.
+ *  state 가 없을 때(판정 미생성)만 headline 이 대신 판정 문장 역할을 한다. */
+export function narrativeHeadline(b: { state?: string | null; headline?: string | null }): string | null {
+	return b.state ? null : b.headline || null;
+}
+
 /** 결손 caveat → 안내 문구(판정은 있는 데이터 기준임을 밝힘). */
 export function caveatText(c: BriefingCaveat, providerName: (k: string) => string): string {
 	if (c.code === 'source_missing') {
