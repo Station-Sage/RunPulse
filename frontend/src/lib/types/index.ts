@@ -1041,10 +1041,18 @@ export interface WellnessMetricEntry {
 
 export type WellnessStatus = 'excellent' | 'good' | 'neutral' | 'caution' | 'poor';
 
+export interface WellnessReadinessInput {
+	key: string;
+	slug: string;
+	value: number;
+}
+
 export interface WellnessReadinessItem {
 	value: number;
 	status: WellnessStatus;
 	status_label: string;
+	inputs?: WellnessReadinessInput[];
+	algo_version?: string | null;
 }
 
 export interface WellnessReason {

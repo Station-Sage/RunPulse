@@ -66,6 +66,15 @@
 				<p class="text-base font-semibold leading-snug" style="color:{statusColorVar(d.headline.status)}">
 					{d.headline.text}
 				</p>
+				{#if d.readiness.utrs}
+					<p class="mt-1 text-xs text-fg-muted" data-testid="readiness-evidence">
+						<a href={metricDetailHref(base, 'utrs', data.date)} class="underline">근거 보기</a>
+						{#if d.readiness.utrs.inputs?.length}
+							· {d.readiness.utrs.inputs.map((i) => `${i.key} ${Math.round(i.value)}`).join(' · ')}
+						{/if}
+						{#if d.readiness.utrs.algo_version}· 계산 v{d.readiness.utrs.algo_version}{/if}
+					</p>
+				{/if}
 				{#if d.headline.reasons.length}
 					<ul class="mt-2 flex flex-wrap gap-1.5">
 						{#each d.headline.reasons as r (r.slug)}
