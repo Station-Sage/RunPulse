@@ -1481,3 +1481,7 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 2. `getTodaysAdjustment()` 호출처 grep — `routes/coach/plan/[id]/session/[date]/+page.ts:33` (세션 상세 페이지가 자기 화면용으로 직접 호출). 허용 목록에 없다. 이번 변경과 무관한 기존 상태다.
 - 선택지: (1) scope 에 `tests/freshness.test.mjs` 추가(37행 호출에 두 번째 인자 한 줄)하고, verify grep 허용 목록에 `routes/coach/plan/\[id\]/session` 추가 (2) 세션 상세가 `planDetailLoad.ts` 의 로더를 쓰도록 바꿔 호출처를 줄임(설계 변경, scope 밖 다수) (3) 히어로가 briefing 필드를 계속 읽도록 되돌림(요구 '한 출처 통일' 포기).
 - **권고**: 1번 — 세션 상세는 별개 화면이고 Today 의 위·아래 불일치 문제와 무관하다. 테스트 수정은 1줄. 사용자 승인 필요. 참고: svelte-check 는 이 환경에서 승인 대기로 실행하지 못했다.
+
+### [AUD-0eeb77] 재시도 메모 (2026-11-27)
+- 재검증 실패 원인은 scope 밖 `frontend/tests/freshness.test.mjs:31-40` 하나. `heroView({...base, hold_reason, adjustment:{reason,from,to}})` 가 hold=null·adjustment 비어있지 않음을 기대하는데, 단일 출처화로 briefing.adjustment 를 더 읽지 않아 계약상 충족 불가(코드로 맞추면 verify grep `b.adjustment.(reason|from|to)` 금지 위반).
+- 권고: 해당 테스트를 `heroView(b, adj)` 두 번째 인자(todays-adjustment) 기준으로 갱신하도록 scope 에 freshness.test.mjs 추가. 사람 결정 전까지 코드는 수정하지 않음.
