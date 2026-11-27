@@ -146,17 +146,23 @@ def build_story(conn: sqlite3.Connection, period: str) -> dict[str, Any]:
             "label": f"CTL {ctl_data['ctl_end']:.1f}",
             "value": ctl_data["ctl_end"],
             "drill": {"scope_type": "daily", "scope_id": end_date, "metric": "ctl"},
+            "slug": "ctl",
+            "activity_id": None,
         })
     chips += [
         {
             "label": f"{period_label} {stats['distance_km']}km",
             "value": stats["distance_km"],
             "drill": None,
+            "slug": None,
+            "activity_id": None,
         },
         {
             "label": f"최장 {stats['longest_run_km']}km",
             "value": stats["longest_run_km"],
             "drill": None,
+            "slug": None,
+            "activity_id": stats.get("longest_activity_id"),
         },
     ]
 

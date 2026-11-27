@@ -27,7 +27,19 @@ def _get_period_activity_stats(
         "count": count,
         "distance_km": distance_km,
         "longest_run_km": longest_run_km,
+        "longest_activity_id": _get_longest_activity_id(conn, start_date, end_date) if count else None,
     }
+
+
+def _get_longest_activity_id(conn: sqlite3.Connection, start_date: str, end_date: str) -> int | None:
+    """기간 최장 러닝 활동 id — run_totals 와 같은 canonical 집계, 동률은 이른 날짜·낮은 id."""
+    row = conn.execute(
+        "SELECT id FROM v_canonical_activities"
+        f" WHERE DATE(start_time) >= ? AND DATE(start_time) <= ? AND {_RUN_CLAUSE}"
+        " AND distance_m IS NOT NULL ORDER BY distance_m DESC, start_time ASC, id ASC LIMIT 1",
+        (start_date, end_date, *_RUN_PARAMS),
+    ).fetchone()
+    return int(row[0]) if row else None
 
 
 def _get_ctl_range(
