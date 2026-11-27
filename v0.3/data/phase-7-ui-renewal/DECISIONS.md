@@ -1497,3 +1497,9 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 플랜 없음 CTA 통합은 이미 반영돼 있다: 히어로가 `PLAN_NEW`, 레이스 한 줄은 안내만, 다음 세션 카드는 '위 ‘계획 만들기’에서 시작할 수 있어요' 안내만. 남은 일은 `Step3Goal.svelte:9` 의 `'/coach/plan/new'` → `PLAN_NEW` 교체 하나인데, `frontend/tests/onboardingReturnB3.test.mjs:21` 이 `withFrom('/coach/plan/new', '/welcome?step=3')` 리터럴을 정규식으로 단언해 교체 시 `npm run test:unit` 이 실패한다. 이 테스트는 scope 에 없어 건드리지 않았고, Step3Goal 도 되돌려 두었다(현재 verify 의 grep 1건만 실패).
 - 선택지: (1) scope 에 `onboardingReturnB3.test.mjs` 추가, 21행 정규식을 `withFrom\(PLAN_NEW, ...` 로 수정 후 Step3Goal 교체. (2) Step3Goal 을 건드리지 않고 verify grep 허용 목록에 Step3Goal 추가(규약 예외 — 비권장). (3) 테스트가 ctaRoutes 값을 import 해 렌더 결과로 검증하도록 재작성(범위 큼).
 - **권고**: 1번 — 테스트 1줄 수정이고 규약(한 목적지)에 부합한다. 사용자 승인 필요.
+
+### [AUD-0eeb77] 재시도 메모 2 (2026-11-28)
+- 구현은 이미 반영돼 있어 코드 변경 없음: 히어로 조정 줄은 todays-adjustment 한 출처(`heroAdjustmentOf`)만 쓰고, proposed 일 때 `#hero-adjustment-card` 앵커('아래에서 결정 ›')와 히어로 안의 AdjustmentCard 가 수락·거절 진입점이다. `freshness.test.mjs` hold_reason 테스트도 새 계약(두 번째 인자)으로 갱신돼 있다.
+- 검증 결과: todayAdjustment/todayHero/adjustmentView node --test 23건 통과, `npm run test:unit` 905건 통과, svelte-check 0 errors, `b.adjustment.(reason|from|to)` grep 통과.
+- **남은 실패 1건**: `getTodaysAdjustment()` 호출처 grep 이 `src/routes/coach/plan/[id]/session/[date]/+page.ts:33`(세션 상세 화면용 직접 호출, scope 밖·이번 변경과 무관)을 잡는다. 이 파일을 고치려면 세션 상세 로더 설계 변경이 필요하다.
+- 권고: 위 선택지 1번 — verify 허용 목록에 `routes/coach/plan/\[id\]/session` 추가(사람 결정 필요).
