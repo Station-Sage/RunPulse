@@ -1435,3 +1435,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 - 위 같은 제목 섹션의 갈림길(전역 24px 규칙 vs 화면별 교체 vs 24px 하한만 전역)에 사용자 회신이 없고 항목이 "(판단 필요)" 라 임의로 고르지 않았다. 공통 컴포넌트는 이미 44px 보장이라 scope 파일 수정으로는 122건이 줄지 않는다.
 - verify 의 `node scripts/audit/sweep_pw.mjs` 는 jobs.json 인자가 필수라 인자 없이 통과 불가(verify 정의 문제). 이번 실행에서는 Bash 승인 대기로 검증 커맨드를 실행하지 못했다.
 - **권고**: 기존 권고(3번 후 2번) 유지. scope 파일 전부 미수정.
+
+## [AUD-6aa0c3] 재실행 메모 2 — verify 진단이 usage 로 바뀌었으나 원인은 동일 (2026-11-27)
+- `node scripts/audit/sweep_pw.mjs` 는 `<jobs.json>` 인자가 필수인 감사 도구이며(`process.argv[2]`), 이 워크트리엔 `scripts/synth_smoke/pw/node_modules/playwright` 도 없다. 인자를 받도록 고치려면 scope 밖 `scripts/audit/sweep_pw.mjs` 수정이 필요해 scope 파일(공통 컴포넌트)로는 해결 불가.
+- 갈림길(전역 24px 규칙 vs 화면별 교체 vs 24px 하한만 전역) 결정이 여전히 미회신이라 코드 변경 없음. 권고: verify 에서 sweep_pw 를 제거하거나 jobs 인자를 부여하고, 결정은 3번 후 2번.
