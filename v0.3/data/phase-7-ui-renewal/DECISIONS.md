@@ -1457,3 +1457,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 ## [AUD-e4daa1] 재실행 4 메모 — 코드 변경 없음 (2026-11-27)
 
 verify 의 `! grep` 이 잡는 6곳(coach/new, library/metrics/+page, metrics/[slug], BalanceTable, DrillPanel)은 전부 scope 밖 파일이라 수정하지 않았다. scope 파일(metricDetail.ts·WellnessTrends·WellnessCores·wellness/[date] 페이지·테스트)은 이미 반영돼 있고 `metricDetailHref` 사용은 두 컴포넌트에서 각 2회 확인. 이전 결정 섹션(1388행) 대로 verify grep 을 scope 파일(WellnessTrends·WellnessCores)로 한정하는 정정이 필요하다.
+
+## [AUD-e4daa1] 재실행 5 메모 — 코드 변경 없음 (2026-11-27)
+
+동일 verify 실패(scope 밖 6곳). 재실행 4 와 같은 사유·권고(verify 를 scope 파일로 한정)로 코드 변경 없음. scope 파일은 이미 반영돼 있어 미수정.
