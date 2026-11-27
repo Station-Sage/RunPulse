@@ -58,6 +58,18 @@ test('heroView race_day: 목표 기록·페이스, 허브 CTA, 없으면 근거 
 	assert.equal(heroView(rd).cta, 'race_hub');
 });
 
+test('heroView race_week: 세션 종류를 헤드라인에, 이미 뛰었으면 done 문구 우선', () => {
+	const rw = { ...base, state: 'race_week' };
+	assert.equal(heroView(rw).headline, '레이스 주간이에요');
+	assert.equal(heroView({ ...rw, session: { title: '인터벌' } }).headline, '레이스 주간 · 오늘 인터벌');
+	const r = { activity_id: 1, distance_m: 5000, outcome_label: null, plan_ratio_pct: 100 };
+	const v = heroView({ ...rw, session: { title: '인터벌' }, today_result: r });
+	assert.equal(v.headline, '오늘 완료 ✓ 5.0km');
+	assert.equal(v.sub, '계획의 100%');
+	assert.equal(v.tone, 'done');
+	assert.equal(v.cta, 'activity');
+});
+
 test('heroView done: 거리 없으면 거리 문구 생략', () => {
 	assert.equal(heroView({ ...base, state: 'done' }).headline, '오늘 완료 ✓');
 });

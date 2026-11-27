@@ -91,6 +91,17 @@ def test_race_week_and_race_day_take_precedence(conn):
     assert _state(conn, "2026-10-04")["state"] == "race_day"
 
 
+def test_race_week_carries_todays_session_and_result(conn):
+    _goal(conn, race_date="2026-10-04")
+    _plan(conn, DAY, "interval", 5.0)
+    b = _state(conn)
+    assert b["state"] == "race_week" and b["session"]["title"] == "인터벌"
+    assert b["session"]["distance_m"] == 5000
+    _act(conn, DAY, 5.0)
+    b = _state(conn)
+    assert b["state"] == "race_week" and b["today_result"]["plan_ratio_pct"] == 100
+
+
 def test_week_summary_km_and_key_sessions(conn):
     _goal(conn)
     _plan(conn, "2026-09-28", "easy", 8.0)

@@ -181,6 +181,12 @@ def briefing_core(conn: sqlite3.Connection, day: str, week: dict,
             out["session"] = {"id": nxt["session_id"], "date": nxt["date"], "workout_type": nxt["workout_type"],
                               "title": nxt["title"], "distance_m": round(nxt["planned_km"] * 1000) if nxt["planned_km"] else None,
                               "pace_min": None, "pace_max": None, "zone": None}
+    if out["session"] is None and out["state"] == "race_week" and planned and planned["workout_type"]:
+        # 레이스 주간 헤드라인에 오늘 세션 종류를 싣기 위해 조정이 없어도 오늘 계획을 채운다.
+        out["session"] = {"id": planned["session_id"], "date": day, "workout_type": planned["workout_type"],
+                          "title": planned["title"],
+                          "distance_m": round(planned["planned_km"] * 1000) if planned["planned_km"] else None,
+                          "pace_min": None, "pace_max": None, "zone": None}
     return out, adj
 
 

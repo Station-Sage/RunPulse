@@ -105,7 +105,13 @@ function heroBase(b: BriefingStateFields, adj: HeroAdjustment | null, adjustment
 		case 'rest':
 			return { headline: '오늘은 휴식', sub: restEvidenceText(ev), adjustment, hold, tone: adj ? 'caution' : 'neutral', cta: ev?.goal ? 'race_hub' : null };
 		case 'race_week':
-			return { headline: '레이스 주간이에요', sub: '', adjustment, hold, tone: adj ? 'caution' : 'neutral', cta: null };
+			if (b.today_result) { // 이미 뛴 날은 done 계열 문구가 레이스 주간 문구보다 앞선다
+				const ratio = b.today_result.plan_ratio_pct;
+				return { headline: `오늘 완료 ✓${doneKm}`, sub: ratio != null ? `계획의 ${ratio}%` : '', adjustment: null, hold: null,
+					tone: 'done', cta: 'activity' };
+			}
+			return { headline: b.session?.title ? `레이스 주간 · 오늘 ${b.session.title}` : '레이스 주간이에요', sub: '', adjustment, hold,
+				tone: adj ? 'caution' : 'neutral', cta: null };
 		case 'race_day':
 			return { headline: '오늘은 레이스 날이에요', sub: raceEvidenceText(ev?.goal), adjustment: null, hold: null, tone: 'neutral', cta: 'race_hub' };
 		default:
