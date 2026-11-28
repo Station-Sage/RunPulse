@@ -1560,3 +1560,6 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 
 ### [AUD-0eeb77] 재시도 메모 7 (2026-11-28)
 - 재확인: node 테스트 24건 통과, scope 파일 반영 완료. verify 마지막 grep 은 scope 밖 `session/[date]/+page.ts:33` 때문에만 실패한다. 사람 결정(허용 목록에 해당 파일 추가 또는 scope 확장) 전까지 코드 변경 없음.
+
+### [AUD-0eeb77] 재시도 메모 8 (2026-11-28)
+- 재확인: 코드 변경 없음. 실패는 scope 밖 `session/[date]/+page.ts:33` 호출 1건뿐이며 메모 4 의 사람 결정이 필요하다. scope 파일은 모두 반영 완료라 미수정.
