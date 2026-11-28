@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const TUN={WEEKLY_PACING_ENABLED:'주간 페이싱 대기 (1=켜짐, 0=꺼짐)',AUDIT_TOOL_CALLS_PER_ROUND:'감사 라운드당 도구 호출',FALLBACK_SESSION_MAX_RUNS:'세션 최대 실행 수',FALLBACK_SESSION_MAX_USD:'세션 최대 비용($)'};
+const TOG={SESSION_PACING_ENABLED:['5시간 세션 페이싱','사용률 80% 이상이면 리셋까지 대기'],WEEKLY_PACING_ENABLED:['주간 페이싱','7일 사용률이 균등 목표선을 넘으면 대기']};
+const TUN={AUDIT_TOOL_CALLS_PER_ROUND:'감사 라운드당 도구 호출 수'};
 let timers={},tab='now',typing=false,drafts={};
 async function api(p,body){
  const o=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
@@ -12,13 +13,16 @@ function pct(a,b){return b?Math.min(100,Math.round(100*a/b)):0}
 function bar(l,a,b,txt,prog){const p=pct(a,b);return `<div class="row"><span>${l}</span><span>${txt||a+' / '+b}</span></div><div class="bar ${prog?'':p>=90?'bad':p>=75?'warn':''}"><i style="width:${p}%"></i></div>`}
 function win(l,w){if(!w)return bar(l,0,100,'데이터 없음');if(w.expired)return bar(l,0,100,'리셋됨 ('+hhmm(w.resetsAt)+') · 새 창 대기');if(w.utilization==null)return bar(l,0,100,'사용률 관측 없음 · 리셋 '+hhmm(w.resetsAt));const u=Math.round(100*w.utilization);return bar(l,u,100,u+'% · 리셋 '+hhmm(w.resetsAt))}
 function pickWin(g,k){const now=Date.now()/1000;let old=null;for(const r of [g[k],g.five_hour,g.seven_day]){let w=r&&(r.rateLimitType===k?r:null);const nw=r&&(r.unifiedWindows||{})[k];if(nw&&(!w||w.utilization==null))w=w?{...w,...nw}:nw;if(!w)continue;if(w.resetsAt>now)return w;old=old||w}return old&&{...old,expired:1}}
-const RSN={pacing:'페이싱 대기',pause_flag:'일시중지됨',failed:'실패로 정지 — 사람 확인 필요 (재개 버튼으로 이어감)',round_done:'라운드 완료 — 다음 감사 대기',step_cap:'단계 상한 — 자동 재개 대기',stop_flag:'중지됨',await_decision:'사용자 결정 대기',role_pause:'역할 일시정지'};
+const RSN={pacing:'페이싱 대기',pause_flag:'일시중지됨',failed:'실패로 정지 — 사람 확인 필요 (재개 버튼으로 이어감)',round_done:'라운드 완료 — 다음 감사 대기',step_cap:'단계 상한 — 자동 재개 대기',stop_flag:'중지됨',await_decision:'사용자 결정 대기',role_pause:'역할 일시정지',blocked:'환경 차단 — 사람 확인 필요 (원인 해소 후 재개)'};
 const STG=['감사','설계','개발','테스트','반영'],SUBN={sweep:'스윕',audit:'관점 감사',review:'독립 검토'};
 function dur(sec){sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?h+'시간 '+m+'분':m?m+'분 '+sec%60+'초':sec+'초'}
 function hhmm(ts){return ts?new Date(ts*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'-'}
 function sec(t,body){return body?`<div class="sec"><div class="st">${t}</div>${body}</div>`:''}
 function lst(a){return a&&a.length?'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''}
+const revAsked={};
+function askReviews(list){for(const d of list){if(d.status==='open'&&['split_decision','verify_decision'].includes(d.kind)&&!d.review_source&&!revAsked[d.id]){revAsked[d.id]=1;api('/api/decisions/'+d.id+'/review',{}).then(r=>{if(r&&r.source==='pending'){setTimeout(()=>{delete revAsked[d.id]},60000)}else load()})}}}
 function renderDec(list){
+ askReviews(list);
  $('#dl').innerHTML=list.length?list.map(d=>{
   const open=d.status==='open',waiting=d.status==='redo';
   const chg=!open&&!waiting&&!['initiative','vision'].includes(d.kind)&&!(d.kind==='deploy_failed'&&d.status==='applied');
@@ -26,7 +30,7 @@ function renderDec(list){
   const f=typeof d.finding==='object'&&d.finding?d.finding:{impact:d.finding||''};
   const rec=d.recommendation;
   return `<div class="card"><b>${esc(d.summary||d.id)}</b> <span class="tag${waiting?' warn':''}">${waiting?'재제안 대기':esc(d.status)}</span> <span class="mut">${esc(d.id)}</span>
-  ${sec('검토안',esc(d.review||''))}
+  ${sec('검토안',(['split_decision','verify_decision'].includes(d.kind)?(d.review_source==='agent'?'<span class="tag ok">에이전트 검토</span> ':d.review_source==='rule'?'<span class="tag warn">규칙 기반 추정</span> ':open?'<span class="tag">에이전트 검토 중…</span> ':''):'')+esc(d.review||''))}
   ${sec('무엇이 문제인가',(f.perspective?`<span class="tag">${esc(f.perspective)}</span> `:'')+esc(f.impact||''))}
   ${sec('제안된 수정',esc(f.fix||''))}
   ${sec('발견된 곳',lst(f.cells))}
@@ -99,8 +103,12 @@ async function load(){
  for(const[k,v]of Object.entries(drafts)){const e=document.getElementById(k);if(e&&e.value!==v)e.value=v}
  showLog(l);loadItems();
  if(t&&typeof t==='object'){timers=t;renderTimers()}
+ if(tv)for(const[k,v]of Object.entries(tv)){const g=$('#tg-'+k);if(g){g.dataset.on=v?'1':'0';g.textContent=v?'켜짐':'꺼짐';g.classList.toggle('p',!!v)}}
  if(tv&&!typing)for(const[k,v]of Object.entries(tv)){const e=$('#tn-'+k);if(e&&document.activeElement!==e&&!e.value)e.value=v}}
+document.addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('[data-tmd]');if(d)openTm[d.dataset.tmd]=d.open},true);
 document.addEventListener('click',async e=>{
+ const tm=e.target.closest('[data-tm]');if(tm){const on=tm.dataset.on!=='1';if(!on&&tm.dataset.tm==='watch'&&!confirm('감시를 끄면 멈춤·이상 상태를 점검하지 않습니다. 끌까요?'))return;
+  tm.disabled=true;const r=await api('/api/timer',{name:'runpulse-'+tm.dataset.tm,on});if(r&&r.ok===false)alert(r.error||'실패');load();return}
  const rr=e.target.closest('[data-rr]');if(rr){openRole[rr.dataset.rr]=!openRole[rr.dataset.rr];if(window.lastO)renderNow(window.lastO);return}
  const g=e.target.closest('[data-tg]');if(g){openPh[g.dataset.tg]=!openPh[g.dataset.tg];if(window.lastO)renderNow(window.lastO);return}
  const it=e.target.closest('[data-it]');if(it&&!e.target.closest('button')){toggleIt(it.dataset.it);return}
@@ -109,7 +117,7 @@ document.addEventListener('click',async e=>{
  let r;
  if(t.dataset.a){if(t.dataset.a==='stop'&&!confirm('즉시 중지할까요? 실행 중 프로세스를 종료합니다.'))return;r=await api('/api/control',{action:t.dataset.a})}
  else if(t.dataset.rl){r=await api('/api/roles',{role:t.dataset.rl,flag:t.dataset.rf,value:t.dataset.rv==='1'})}
- else if(t.dataset.iv){r=await api('/api/interval',{timer:t.dataset.iv,minutes:Number($('#iv-'+t.dataset.iv).value)})}
+ else if(t.dataset.tg2){r=await api('/api/tunables',{values:{[t.dataset.tg2]:t.dataset.on==='1'?0:1}})}
  else if(t.dataset.tn){r=await api('/api/tunables',{values:{[t.dataset.tn]:Number($('#tn-'+t.dataset.tn).value)}})}
  else if(t.dataset.dc){r=await api('/api/decisions/'+t.dataset.dc,{choice:t.dataset.ch,text:(($('#tx-'+t.dataset.dc)||{}).value||'')})}
  else if(t.dataset.dn){const v=(($('#tx-'+t.dataset.dn)||{}).value||'');r=await api('/api/decisions/'+t.dataset.dn+'/note',{text:v});if(r&&r.ok){delete drafts['tx-'+t.dataset.dn];const m=$('#ns-'+t.dataset.dn);const o=$('#op-'+t.dataset.dn);if(o)o.textContent=v.trim()?'내 의견: '+v.trim():'';if(m)m.textContent=v.trim()?'저장됨: '+v.trim().slice(0,60):'의견 삭제됨';toast(v.trim()?'의견 저장됨':'의견 삭제됨');return}}
