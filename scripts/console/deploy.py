@@ -19,6 +19,13 @@ OPS_PREFIXES = ("scripts/console/", "scripts/autopilot/", "audit/")
 _SKIP = {BASE_BRANCH, "HEAD", "main", "dev"}
 
 
+def _skip(run=subprocess.run) -> set[str]:
+    """제외할 브랜치 이름 — trunk 자신 + RunPulse-p0가 지금 올라타 있는 ops 호스트 브랜치(배포 대상이지 후보가 아님).
+    이름을 하드코딩하지 않고 HOST_DIR에서 직접 읽는다(과거 feat/autopilot-a1-state → ops/autopilot-host 개명 전력)."""
+    host_branch = _out(["git", "rev-parse", "--abbrev-ref", "HEAD"], HOST_DIR, run)
+    return _SKIP | ({host_branch} if host_branch else set())
+
+
 def _run(cmd: list[str], cwd, run=subprocess.run):
     return run(cmd, cwd=cwd, capture_output=True, text=True, timeout=60)
 
@@ -43,13 +50,14 @@ def candidates(run=subprocess.run) -> list[dict]:
     """
     _run(["git", "fetch", "origin", "--prune"], MAIN_DIR, run)
     refs = _out(["git", "for-each-ref", "refs/remotes/origin", "--format=%(refname) %(symref)"], MAIN_DIR, run)
+    skip = _skip(run)
     out = []
     for line in refs.splitlines():
         refname, _, symref = line.partition(" ")
         if symref:
             continue
         name = refname.removeprefix("refs/remotes/origin/")
-        if name in _SKIP:
+        if name in skip:
             continue
         ref = f"origin/{name}"
         ahead = _out(["git", "rev-list", "--count", f"origin/{BASE_BRANCH}..{ref}"], MAIN_DIR, run)
