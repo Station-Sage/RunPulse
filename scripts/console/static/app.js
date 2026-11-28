@@ -66,7 +66,8 @@ function detailHtml(d){
  const au=(d.audit||[]).map(x=>`<div class="mut">${esc(x.ts)} ${esc(x.action)} ${esc(JSON.stringify(x.detail))}</div>`).join('');
  const rvw=['review','done'].includes(i.stage)?`<div class="st">사후 검토</div>${sec('검토 대상',esc(r.what))}${sec('검토 방법(verify)',lst(r.verify_cmds))}${sec('검토 경과',esc(r.how))}${sec('발견된 문제',r.problems.length?lst(r.problems):'<span class="pro">기록된 문제 없음</span>')}${sec('추가로 볼 것',lst(r.remaining))}`:'';
  const fc=i.stage==='failed'?failedCardHtml({id:i.id,kind:i.fail_kind,reason:i.fail_reason,text:i.full_text,attempts:i.attempts}):'';
- return `${fc}<div class="opt"><span class="tag">${ISTG[i.stage]||esc(i.stage)}</span>${pipeHtml(pipeMap[i.id])} <span class="mut">시도 ${i.attempts}회${i.critical?' · critical':''}${i.resolution?' · '+esc(i.resolution):''}</span>
+ const bb=i.stage==='queued'&&i.fail_kind==='batch_blocked'?`<div class="mut" style="white-space:pre-wrap;word-break:break-word">⏸ ${esc(i.fail_reason)}</div>`:'';
+ return `${fc}<div class="opt"><span class="tag">${ISTG[i.stage]||esc(i.stage)}</span>${pipeHtml(pipeMap[i.id])} <span class="mut">시도 ${i.attempts}회${i.critical?' · critical':''}${i.resolution?' · '+esc(i.resolution):''}</span>${bb}
  ${sec('무엇인가',esc(i.full_text))}${sec('범위',lst(i.scope))}${sec('verify',lst(i.verify))}${i.deps.length?sec('선행 항목',esc(i.deps.join(', '))):''}
  <div class="st">어떻게 결정되었나</div>${dcs}
  <div class="st">어떻게 개발되었나</div>${runs}${tl?`<div class="sl">${tl}</div>`:''}${sec('최종 실행 보고',rp.report?`<pre>${esc(rp.report)}</pre>`:'')}${au?sec('콘솔 조작 이력',au):''}${rvw}</div>`}
@@ -84,7 +85,7 @@ function renderItems(r){
  let cur='';const body=[];
  for(const it of r.items.filter(x=>!istage||x.stage===istage)){
   if(it.stage!==cur){cur=it.stage;body.push(`<div class="st">${ISTG[cur]||esc(cur)} (${c[cur]||0})</div>`)}
-  body.push(`<div class="card" style="padding:8px 12px"><div class="row" data-it="${esc(it.id)}" style="cursor:pointer"><span><b>${esc(it.id)}</b> <span class="tag${it.stage==='failed'?' bad':''}">${ISTG[it.stage]||esc(it.stage)}</span>${it.done_at?` <span class="mut">${hhmm(it.done_at)}</span>`:''}</span><span class="mut">${it.stage==='queued'?`<button data-qid="${esc(it.id)}" data-qa="up" title="한 칸 위로">↑</button> <button data-qid="${esc(it.id)}" data-qa="top" title="맨 앞으로">맨 위</button> `:''}▾</span></div>${pipeHtml(it)}<div class="mut">${esc(it.text)}</div><div id="dt-${esc(it.id)}"></div></div>`)}
+  body.push(`<div class="card" style="padding:8px 12px"><div class="row" data-it="${esc(it.id)}" style="cursor:pointer"><span><b>${esc(it.id)}</b> <span class="tag${it.stage==='failed'?' bad':''}">${ISTG[it.stage]||esc(it.stage)}</span>${it.stage==='queued'&&it.fail_kind==='batch_blocked'?' <span class="tag warn">배치 대기</span>':''}${it.done_at?` <span class="mut">${hhmm(it.done_at)}</span>`:''}</span><span class="mut">${it.stage==='queued'?`<button data-qid="${esc(it.id)}" data-qa="up" title="한 칸 위로">↑</button> <button data-qid="${esc(it.id)}" data-qa="top" title="맨 앞으로">맨 위</button> `:''}▾</span></div>${pipeHtml(it)}<div class="mut">${esc(it.text)}</div><div id="dt-${esc(it.id)}"></div></div>`)}
  $('#il').innerHTML=body.length?body.join(''):`<div class="card mut">${istage?esc(ISTG[istage]||istage)+' 상태의 항목이 없습니다.':'항목이 없습니다.'}</div>`;
  reopenIt()}
 function reopenIt(){for(const id of Object.keys(openIt)){const el=document.getElementById('dt-'+id);if(el&&!el.innerHTML){if(itHtml[id])el.innerHTML=itHtml[id];else{delete openIt[id];toggleIt(id)}}}}
