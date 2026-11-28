@@ -2,15 +2,17 @@
 	// B7 체력·피로·폼 차트 — 트렌드 3종은 스트리밍. 데이터가 모자라면 블록을 숨기고, 실패는 compact 재시도.
 	import type { FormChartData } from '../../routes/today/+page';
 	import type { RaceHubData } from '$lib/types';
+	import type { DrillTarget } from '$lib/evidence';
 	import FormChart from '$lib/components/FormChart.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 
-	let { chart, raceHub, onMonth, onRetry }: {
+	let { chart, raceHub, onMonth, onRetry, onEvidence }: {
 		chart: Promise<FormChartData>;
 		raceHub: Promise<RaceHubData | null>;
 		onMonth: () => void;
 		onRetry: () => void;
+		onEvidence: (t: DrillTarget) => void;
 	} = $props();
 
 	const ready = $derived(Promise.all([chart, raceHub]));
@@ -31,6 +33,7 @@
 				tsb={c.tsb.points}
 				projection={hub?.projection ?? null}
 				raceDate={hub?.goal?.race_date ?? null}
+				{onEvidence}
 			/>
 		</section>
 	{/if}

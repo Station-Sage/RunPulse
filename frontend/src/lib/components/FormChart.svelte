@@ -4,6 +4,7 @@
 	// 순수 계산: $lib/formChart. DECISIONS.md [P7-IMPL-FORM-CHART]
 	import type { RaceProjection } from '$lib/types';
 	import ChartScrub from '$lib/components/ChartScrub.svelte';
+	import type { DrillTarget } from '$lib/evidence';
 	import ChartSeriesLegend from '$lib/components/ChartSeriesLegend.svelte';
 	import {
 		OPTIMAL_BAND,
@@ -21,8 +22,16 @@
 		atl,
 		tsb,
 		projection = null,
-		raceDate = null
-	}: { ctl: Pt[]; atl: Pt[]; tsb: Pt[]; projection?: RaceProjection | null; raceDate?: string | null } = $props();
+		raceDate = null,
+		onEvidence = undefined
+	}: {
+		ctl: Pt[];
+		atl: Pt[];
+		tsb: Pt[];
+		projection?: RaceProjection | null;
+		raceDate?: string | null;
+		onEvidence?: (t: DrillTarget) => void;
+	} = $props();
 
 	const W = 600;
 	const TOP_H = 110;
@@ -74,9 +83,9 @@
 			return {
 				date: layout.today,
 				items: [
-					{ label: '체력 CTL', color: 'var(--color-chart-ctl)', v: ctl.at(-1)?.value },
-					{ label: '피로 ATL', color: 'var(--color-chart-atl)', v: atl.at(-1)?.value },
-					{ label: '폼 TSB', color: 'var(--color-chart-tsb)', v: tsb.at(-1)?.value }
+					{ slug: 'ctl', label: '체력 CTL', color: 'var(--color-chart-ctl)', v: ctl.at(-1)?.value },
+					{ slug: 'atl', label: '피로 ATL', color: 'var(--color-chart-atl)', v: atl.at(-1)?.value },
+					{ slug: 'tsb', label: '폼 TSB', color: 'var(--color-chart-tsb)', v: tsb.at(-1)?.value }
 				]
 			};
 		}
@@ -91,9 +100,9 @@
 		return {
 			date: c?.date ?? '',
 			items: [
-				{ label: '체력 CTL', color: 'var(--color-chart-ctl)', v: c?.value },
-				{ label: '피로 ATL', color: 'var(--color-chart-atl)', v: nearestByFrac(atl, frac, layout)?.value },
-				{ label: '폼 TSB', color: 'var(--color-chart-tsb)', v: nearestByFrac(tsb, frac, layout)?.value }
+				{ slug: 'ctl', label: '체력 CTL', color: 'var(--color-chart-ctl)', v: c?.value },
+				{ slug: 'atl', label: '피로 ATL', color: 'var(--color-chart-atl)', v: nearestByFrac(atl, frac, layout)?.value },
+				{ slug: 'tsb', label: '폼 TSB', color: 'var(--color-chart-tsb)', v: nearestByFrac(tsb, frac, layout)?.value }
 			]
 		};
 	});
@@ -115,7 +124,17 @@
 			{#each readout?.items ?? [] as it (it.label)}
 				<span class="flex items-center gap-1">
 					<span style="color:{it.color}">●</span>
-					<span class="text-fg-muted">{it.label}</span>
+					{#if onEvidence && 'slug' in it && it.slug}
+						<button
+							type="button"
+							onclick={() => onEvidence({ slug: it.slug, scopeType: 'daily', scopeId: readout?.date ?? '' })}
+							class="inline-flex min-h-11 items-center text-fg-muted underline decoration-dotted hover:text-fg-primary"
+							aria-label="{it.label} 근거 보기"
+							data-testid="readout-{it.slug}"
+						>{it.label}</button>
+					{:else}
+						<span class="text-fg-muted">{it.label}</span>
+					{/if}
 					<span class="font-mono text-fg-secondary">{fmt(it.v)}</span>
 				</span>
 			{/each}

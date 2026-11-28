@@ -184,7 +184,7 @@
 
 		<section class="flex flex-col gap-3 border-t border-border-subtle pt-4 lg:col-start-2 lg:row-start-2">
 			<h2 class="text-xs uppercase tracking-wide text-fg-muted">흐름 · 훈련 · 성장</h2>
-			<TodayFormChart chart={data.formChart} raceHub={data.raceHub} onMonth={openMonth} onRetry={retry} />
+			<TodayFormChart chart={data.formChart} raceHub={data.raceHub} onMonth={openMonth} onRetry={retry} onEvidence={openEvidence} />
 			<TodayNarrative
 				narrative={data.narrative}
 				ctl={status.training_status.ctl ?? null}
