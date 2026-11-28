@@ -15,7 +15,7 @@ import json
 import time
 from pathlib import Path
 
-from scripts.audit import agents, consume, cycle, deploy, deploy_hold, idesign, inventory, orchestrator, planner, progress, release, release_plan, roles, round_sweep, steward, stopreason, triage, wake
+from scripts.audit import agents, consume, cycle, deploy, deploy_hold, develop_step, idesign, inventory, orchestrator, planner, progress, release, release_plan, roles, round_sweep, steward, stopreason, triage, wake
 from scripts.audit.propose import PENDING_PATH, propose  # noqa: F401  (tests·외부 호환)
 from scripts.autopilot import notify, pacing, queue, reconcile, run_unit, settings
 
@@ -45,9 +45,6 @@ def _load_findings() -> list[dict]:
     except (OSError, ValueError):
         return []
 
-
-def _stage(path: Path, iid: str) -> str | None:
-    return next((i.stage for i in queue.parse(path) if i.item_id == iid), None)
 
 
 def _fail(st: dict, why: str) -> str:
@@ -102,13 +99,6 @@ def _end_round(st: dict, ship, msg: str, path: Path | None = None, next_phase: s
         notify.send(f"[루프] 라운드 {st['round'] - 1} 종료 — 단일 라운드 지정에 따라 정지(재개: --reset)")
         msg += " · 정지(단일 라운드)"
     return msg
-
-
-def _finish_unit(st: dict, path, iid: str, label: str) -> str:
-    queue.update_item(path, iid, stage="done")
-    progress.event("unit_end", round=st["round"], unit=iid, result="done")
-    st.update(phase="develop", unit=None, units_done=st["units_done"] + 1, fails=0)
-    return f"{iid} {label} → done"
 
 
 def step(st: dict, *, path: Path | None = None, act: dict | None = None, force: bool = False) -> str:
@@ -213,27 +203,30 @@ def step(st: dict, *, path: Path | None = None, act: dict | None = None, force: 
             return _end_round(st, ship, f"라운드 단위 상한 {UNIT_CAP} — 운영 반영 후 개발 계속", path, next_phase="develop", full_sweep=full_sweep)
         nxt = queue.next_runnable(queue.parse(path))
         progress.event("unit_start", round=st["round"], unit=nxt.item_id)
-        rc = develop()
-        stage = _stage(path, nxt.item_id)
-        kind = next((i.fail_kind for i in queue.parse(path) if i.item_id == nxt.item_id), "")
-        if rc == 2 or stage == "failed":
+        before = develop_step.snapshot(path)
+        rc = develop()  # 배치면 여러 항목이 한 번에 바뀐다 — 앵커가 아니라 변경 집합 기준으로 판정
+        done = develop_step.promote_review(st, path, before)
+        bad = develop_step.failed(path, before)
+        if rc == 2 or bad:
             st.update(phase="develop", unit=None)
-            if rc != 2 and kind not in SYSTEMIC_FAILS:  # 항목 단위 문제(결정 카드로 노출) — 정지 사유 아님
-                return f"{nxt.item_id} 항목 실패({kind}) — 결정 카드로 넘기고 다음 항목 진행"
-            notify.send(f"[루프] {nxt.item_id} 개발 차단 — 사람 확인 필요")
-            return _fail(st, f"{nxt.item_id} 개발 차단({kind or 'exec'})")
-        if stage == "review":  # 단위 검증은 개발 단계의 verify 로 끝났으므로 test 단계를 거치지 않고 바로 done
-            return _finish_unit(st, path, nxt.item_id, "개발 완료·검증 통과")
+            kinds = {i.fail_kind for i in bad} - {""}
+            ids = ",".join(i.item_id for i in bad) or nxt.item_id
+            if rc != 2 and not kinds & set(SYSTEMIC_FAILS):  # 항목 단위 문제(결정 카드로 노출) — 정지 사유 아님
+                return " · ".join(done + [f"{ids} 항목 실패({','.join(sorted(kinds))}) — 결정 카드로 넘기고 다음 항목 진행"])
+            notify.send(f"[루프] {ids} 개발 차단 — 사람 확인 필요")
+            return _fail(st, f"{ids} 개발 차단({','.join(sorted(kinds)) or 'exec'})")
+        if done:  # 단위 검증은 개발 단계의 verify 로 끝났으므로 test 단계를 거치지 않고 바로 done
+            return " · ".join(done)
         st["phase"] = "develop"
         if rc == 3:  # 환경 차단(worktree 동기화 실패) — blocked 로 세워 사람 확인 대기
             stopreason.stop(st, stopreason.BLOCKED, cause=run_unit.ENV_BLOCK.get("cause", ""))
-            return f"{nxt.item_id} 환경 차단 — 정지(stage={stage})"
+            return f"{nxt.item_id} 환경 차단 — 정지"
         if rc == 1:  # 게이트 차단 — 즉시 되풀이하지 않고 다음 타이머까지 대기
             stopreason.stop(st, stopreason.PACING)
-            return f"{nxt.item_id} 개발 게이트 차단 — 대기(stage={stage})"
-        return f"{nxt.item_id} 개발 단계 유지(stage={stage}, rc={rc})"
+            return f"{nxt.item_id} 개발 게이트 차단 — 대기"
+        return f"{nxt.item_id} 개발 단계 유지(rc={rc})"
     if ph == "test":  # 단위별 검증은 개발 단계의 verify(run_unit._post_verify)로 끝 — 브라우저 스윕은 라운드 종료 시 1회(_end_round)
-        return _finish_unit(st, path, st["unit"], "검증 통과")
+        return develop_step.finish(st, path, st["unit"], "검증 통과")
     stopreason.stop(st, stopreason.FAILED)
     return f"알 수 없는 단계 {ph}"
 

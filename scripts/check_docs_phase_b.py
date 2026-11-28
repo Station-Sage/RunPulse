@@ -1,4 +1,4 @@
-"""check_docs 검사 18~21 — Phase 4 Metrics·Phase 5 서비스·Phase 6 적재·감사 인벤토리."""
+"""check_docs 검사 18~22 — Phase 4 Metrics·Phase 5 서비스·Phase 6 적재·감사 인벤토리·결정-상태 불변식."""
 import ast
 import os
 import re
@@ -233,3 +233,20 @@ def check_audit_inventory():
         error(f"인벤토리 불일치: 추가 {sorted(live - committed)}, 삭제 {sorted(committed - live)}")
 
 
+# ════════════════════════════════════════
+#  22. 결정-상태 불변식 (DECISIONS.md 대기 vs BACKLOG.md stage)
+# ════════════════════════════════════════
+@check("22. 결정-상태 불변식 (DECISIONS.md 대기 vs BACKLOG.md stage)", ["general"])
+def check_decision_stage_consistency():
+    from scripts.audit import decision_guard
+    base = ROOT / "v0.3" / "data" / "phase-7-ui-renewal"
+    bl = base / "BACKLOG.md"
+    if not bl.exists():
+        warn("BACKLOG.md 없음 — 건너뜀")
+        return
+    problems = decision_guard.find_mismatches(bl, base / "DECISIONS.md")
+    if problems:
+        for p in problems:
+            error(p)
+    else:
+        ok("DECISIONS.md 대기 기록과 BACKLOG.md stage 일치")

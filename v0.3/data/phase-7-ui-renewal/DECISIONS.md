@@ -1579,3 +1579,13 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 구현(TodayFormChart→FormChart `onEvidence` 전달, 스크럽 라벨 드릴 버튼)은 커밋 d62e908e 에 이미 있다. `node --test` 로 5개 테스트 파일 24건 전부 pass, `npm run check` 0 ERRORS, `grep onEvidence` 일치. 그러나 verify 의 `npx vitest run tests/*.test.mjs` 는 해당 파일들이 `node:test` 기반이라 vitest 가 "No test suite found" 로 5건 모두 실패시킨다. 프로젝트의 `test:unit` 은 `node --test "tests/*.test.mjs"` 이며 vitest 는 쓰지 않는다. 범위 밖 파일(drill-special·a11y*)도 동일해 코드 쪽에서 고칠 수 없다.
 - 선택지: (1) verify 커맨드를 `cd frontend && node --test tests/formChart.test.mjs tests/todayChart.test.mjs tests/drill-special.test.mjs tests/a11yStatic.test.mjs tests/a11yScrubText.test.mjs` 로 교체. (2) 테스트 5개를 vitest(describe/it) 로 이식 — 테스트 러너 변경이라 설계 변경. (3) vitest 를 node:test 호환으로 설정 — 비표준.
 - **권고**: 1번. 코드 변경 없이 verify 명세만 바로잡는다.
+
+## [ADR] 오토파일럿 체크아웃 3개 역할 고정 — AUTOPILOT_HOST_DIR 분리 (2026-11-28)
+- **배경**: BACKLOG.md stage·DECISIONS.md·ledger 경로가 "스크립트를 실행 중인 체크아웃"(PROJECT_ROOT) 기준이라, 오케스트레이터를 어디서 실행하느냐에 따라 서로 다른 물리 파일을 읽고 썼다. 그 틈으로 AUD-dd4c72 등 18건이 "사용자 결정 대기"라고 기록해놓고도 stage가 콘솔이 읽는 복사본에 반영 안 돼 묻혔다(소급 수정도 처음엔 엉뚱한 복사본에 적용됨).
+- **결정**: 체크아웃 역할을 고정한다.
+  1. **RunPulse**(renew/data-architecture): 사람의 모든 수동 개발(런펄스 앱 + 오토파일럿/콘솔 도구 코드).
+  2. **RunPulse-p0**(`ops/autopilot-host`, 구 feat/autopilot-a1-state): 오케스트레이터 루프 + 관제 콘솔 서버 실행 전용 호스트. BACKLOG.md stage·ledger·lock·pause의 유일한 라이브 복사본(`settings.AUTOPILOT_HOST_DIR`로 고정, env `RUNPULSE_AUTOPILOT_HOST`로 오버라이드 가능). 더는 독자 커밋을 쌓지 않고 trunk를 따라간다.
+  3. **worktree(`.claude/worktrees/autopilot-phase7`, autopilot/phase7)**: claude -p 가 유닛 코드 + DECISIONS.md 메모를 실제로 쓰는 격리 샌드박스. `settings.DECISIONS_PATH`는 여기 기준(에이전트가 직접 커밋하는 파일과 일치) — BACKLOG.md stage는 여기 두면 안 된다(`worktree.sync()`가 매번 `discard_leftovers()`로 미커밋 변경을 지운다).
+- **재발 방지**: `scripts/audit/decision_guard.py` + `check_docs.py` #22가 DECISIONS.md "대기" 기록과 BACKLOG.md stage 불일치를 상시 검사.
+- **범위 밖(후속 과제)**: `finish_unit.py`의 review→done 수동 플립은 `reconcile.py.promote_merged()`와 중복이지만 지금 당장 해롭지 않아 보류. origin의 `feat/autopilot-a1-state` 원격 브랜치 rename/삭제도 보류(로컬만 정리).
+- **상태**: 확정, 적용 완료(settings.py/run_unit.py/decisions.py/propose.py 수정 + RunPulse↔RunPulse-p0 드리프트 정리 + 라이브 큐 18건 복구, 2026-11-28).

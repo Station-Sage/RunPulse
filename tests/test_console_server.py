@@ -6,7 +6,7 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 
 from scripts.audit import decisions
-from scripts.console import control, items, server
+from scripts.console import control, deploy, items, server
 
 
 def _rec(status="open"):
@@ -41,6 +41,18 @@ def test_log_tail_and_route(tmp_path):
     assert server.log_tail(5, p) == ["195", "196", "197", "198", "199"]
     assert server.route("GET", "/api/nope")[0] == 404
     assert server.route("POST", "/api/control", {"action": "bogus"})[0] == 400
+
+
+def test_deploy_routes(monkeypatch):
+    monkeypatch.setattr(deploy, "candidates", lambda: [{"branch": "feat/x", "ahead": 1, "last_message": "m"}])
+    monkeypatch.setattr(deploy, "preview", lambda b: {"branch": b, "stat": "", "commits": [], "ops": False})
+    monkeypatch.setattr(deploy, "deploy", lambda b: {"ok": True, "log": []})
+    code, body = server.route("GET", "/api/deploy/candidates")
+    assert code == 200 and body[0]["branch"] == "feat/x"
+    code, body = server.route("GET", "/api/deploy/preview/feat%2Fx")
+    assert code == 200 and body["branch"] == "feat%2Fx"  # route 는 디코딩 없이 그대로 넘김(핸들러가 urlparse 만 적용)
+    code, body = server.route("POST", "/api/deploy", {"branch": "feat/x"})
+    assert code == 200 and body["ok"] is True
 
 
 def test_http_origin_and_content_type():

@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -34,6 +35,9 @@ CYCLE_MIN_INTERVAL_MIN = 90     # 감사 사이클 최소 간격(분) — 페이
 # ledger 근거로 재조정한다. docs 대비 2~3배로 보수적으로 잡음.
 PER_RUN_MAX_USD_CODE = 2.5
 RUN_TIMEOUT_SEC_CODE = 40 * 60  # docs(20분)보다 김 — npm install/pytest 왕복 포함
+# 배치 실행 — scope 가 겹치는 queued 항목을 claude -p 1회에 묶는 상한(queue.next_batch).
+# 1 = 배치 비활성. 2026-11-29 사용자 승인으로 1→2(소수 라운드 관찰 목적). 3 상향은 재승인 필요.
+BATCH_MAX_UNITS = 2
 
 # ── 실행 시간대 (Asia/Seoul, KST) — 사용자가 접속하지 않는 시간대 기본값 ──
 # 확정 아님: 실제 비활동 시간대 확인 후 조정. 새벽대는 보수적으로 안전한 기본값.
@@ -56,16 +60,27 @@ def _main_checkout() -> Path:
         return PROJECT_ROOT
 
 
-WORKTREE_DIR = _main_checkout() / ".claude" / "worktrees" / "autopilot-phase7"
-STATE_DIR = PROJECT_ROOT / ".claude" / "autopilot"   # untracked (gitignore)
+MAIN_CHECKOUT_DIR = _main_checkout()   # RunPulse(trunk) — 수동 개발 + 운영 배포 소스, 콘솔의 배포(deploy.py)가 머지 대상으로 쓴다
+WORKTREE_DIR = MAIN_CHECKOUT_DIR / ".claude" / "worktrees" / "autopilot-phase7"
+
+# 큐(BACKLOG.md)·원장·락은 "지금 스크립트를 실행 중인 체크아웃"(PROJECT_ROOT)이 아니라
+# 이 고정 경로(오케스트레이터·관제 콘솔 전용 호스트) 기준으로 둔다 — 전에는 PROJECT_ROOT
+# 기준이라 어디서 실행하느냐에 따라 다른 BACKLOG.md를 읽고 써서, stage 전이가 쓰여도
+# 콘솔이 보는 복사본에는 반영되지 않는 사고가 실제로 있었다(AUD-dd4c72 등 18건).
+AUTOPILOT_HOST_DIR = Path(os.environ.get("RUNPULSE_AUTOPILOT_HOST", "/home/ubuntu/projects/RunPulse-p0"))
+STATE_DIR = AUTOPILOT_HOST_DIR / ".claude" / "autopilot"   # untracked (gitignore)
 LEDGER_PATH = STATE_DIR / "ledger.jsonl"
 LOCK_PATH = STATE_DIR / "run.lock"
 STOP_PATH = STATE_DIR / "STOP"
 PAUSE_PATH = STATE_DIR / "PAUSE"
 RUN_LOG_DIR = STATE_DIR / "runs"
 
-QUEUE_PATH = PROJECT_ROOT / "v0.3" / "data" / "phase-7-ui-renewal" / "BACKLOG.md"
-DECISIONS_PATH = PROJECT_ROOT / "v0.3" / "data" / "phase-7-ui-renewal" / "DECISIONS.md"
+QUEUE_PATH = AUTOPILOT_HOST_DIR / "v0.3" / "data" / "phase-7-ui-renewal" / "BACKLOG.md"
+# DECISIONS.md는 모델이 claude -p 세션 중 직접 쓰고 커밋하는 파일이라 WORKTREE_DIR 기준이
+# 맞다(run_unit.py._decisions_changed/_asked_outcome가 실제로 보는 파일과 일치시킴) —
+# 전에는 이 상수만 AUTOPILOT_HOST_DIR 기준이라 status.py 표시용이 실제 판정과 다른 파일을
+# 가리켰다.
+DECISIONS_PATH = WORKTREE_DIR / "v0.3" / "data" / "phase-7-ui-renewal" / "DECISIONS.md"
 
 MODEL = "sonnet"                # 자동 실행은 Sonnet 기본 — Opus 는 큰 설계·릴리스 감사에만 scripts/audit/budget.py 한도 안에서
 RUN_TIMEOUT_SEC = 20 * 60

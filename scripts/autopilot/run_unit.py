@@ -82,13 +82,13 @@ def _run_claude(item: queue.QueueItem) -> dict:
     }
 
 
-def _decisions_changed() -> bool:
+def _decisions_changed(pre_head: str) -> bool:
+    """DECISIONS.md 가 pre_head 이후 바뀌었나 — 커밋 여부와 무관하게 잡는다(세션이 메모를 커밋해도 놓치지 않음)."""
     r = subprocess.run(
-        ["git", "status", "--porcelain", "--", "DECISIONS.md"],
-        cwd=settings.WORKTREE_DIR / "v0.3" / "data" / "phase-7-ui-renewal",
-        capture_output=True, text=True,
+        ["git", "diff", "--quiet", pre_head, "--", settings.DECISIONS_PATH.name],
+        cwd=settings.DECISIONS_PATH.parent,
     )
-    return bool(r.stdout.strip())
+    return r.returncode != 0
 
 
 def _abs_venv(cmd: str) -> str:
@@ -144,55 +144,22 @@ def _timed_verify(item: queue.QueueItem) -> tuple[bool, str]:
     return ok, note
 
 
-def _handle_verify_failure(item: queue.QueueItem, note: str) -> tuple[str, dict]:
-    """verify 실패를 진단해 재시도(복구 조치 포함) 또는 실패 카드로 분기."""
-    m = re.match(r"`(.*)` 종료코드 (\d+)\n?", note, re.S)
-    cmd, rc, out = (m.group(1), int(m.group(2)), note[m.end():]) if m else ("", None, note)
-    kind = verify_doctor.diagnose(cmd, rc, out)
-    done = item.attempts + 1
-    extra: dict = {"fail_kind": "env" if kind == "env" else "verify", "fail_reason": verify_doctor.tag_reason(kind, out)}
-    if kind == "env":
-        fixed = worktree.provision() if done < 3 else []  # 환경 원인(링크 누락) 복구 — 못 고치면 재시도해도 같다
-        if fixed:
-            extra["fail_reason"] = f"환경 자동 복구({', '.join(fixed)}) 후 재시도: {out[:200]}"
-            return "queued", extra
-        eco, pkg = verify_doctor.missing_package(out)
-        if pkg:  # 링크로 못 고치는 외부 패키지 부재 — 임의 설치·맹목 재시도 대신 사용자에게 설치 여부를 묻는다
-            reason = f"verify 가 의존성 `{pkg}` 를 찾지 못함: {out[:300]}"
-            decisions.append([fail_handling.build_dep_card(item.item_id, eco, pkg, reason, item.text)])
-            extra.update(fail_kind="env", fail_reason=verify_doctor.tag_reason("env", out))
-            return "needs_decision", extra
-    elif not verify_doctor.should_stop(done, kind, item.fail_reason):
-        if kind == "missing_target":  # 없는 테스트 파일은 개발자가 만들어야 하므로 scope 에 허용
-            target = verify_doctor.missing_file(cmd, out)
-            if target and target not in item.scope:
-                extra["scope"] = list(item.scope) + [target]
-        elif kind == "absence_hit":  # 부재 검사가 범위 밖 파일에서 적중 — 고칠 수 있게 scope 에 넣고 재시도(scope 부족)
-            target = verify_doctor.fix_target(kind, out, item.scope) or verify_doctor.hit_target(cmd, item.scope, settings.WORKTREE_DIR)
-            if target:
-                extra["scope"] = list(item.scope) + [target]
-                extra["fail_reason"] = f"{extra['fail_reason']} [scope+{target}]"[:600]
-        return "queued", extra
-    target = verify_doctor.missing_file(cmd, out) if kind == "missing_target" else verify_doctor.fix_target(kind, out, item.scope)
-    if not target and kind == "absence_hit":
-        target = verify_doctor.hit_target(cmd, item.scope, settings.WORKTREE_DIR)
-    if target and kind != "missing_target" and f"scope+{target}" not in item.fail_reason:  # 원인 파일이 범위 밖 — 사람에게 묻기 전에 범위를 넓혀 한 번 더
-        extra["scope"] = list(item.scope) + [target]
-        extra["fail_reason"] = f"{extra['fail_reason']} [scope+{target}]"[:600]
-        return "queued", extra
-    reason = f"[진단 {kind}] 자동 재시도 {done}회 후 중단({verify_doctor.STOP_NOTE.get(kind, '재시도 한도 도달')}). {note}"
-    decisions.append([verify_card.build_verify_card(item.item_id, kind, reason, item.text, target)], fresh=True)
-    return "needs_decision", extra
+from .verify_failure import handle as _handle_verify_failure  # noqa: E402
 
 
 def _register_failed_card(item: queue.QueueItem, kind: str, reason: str) -> None:
     decisions.append([fail_handling.build_failed_card(item.item_id, kind, reason, item.text)])
 
 
-def _asked_outcome(item: queue.QueueItem) -> tuple[str, dict, str]:
+def _asked_outcome(item: queue.QueueItem, pre_head: str) -> tuple[str, dict, str]:
     """모델이 DECISIONS.md 에 새 질문을 씀 → 실패가 아니라 사용자 결정 요청. (stage, 추가 필드, 노트)."""
     sec = fail_handling.pick_section(
-        fail_handling.parse_sections(fail_handling.added_text(settings.WORKTREE_DIR)), item.item_id)
+        fail_handling.parse_sections(fail_handling.added_text(settings.WORKTREE_DIR, pre_head)), item.item_id)
+    return _asked_transition(item, sec)
+
+
+def _asked_transition(item: queue.QueueItem, sec: dict | None) -> tuple[str, dict, str]:
+    """결정 요청 섹션(없을 수 있음)을 카드로 올리고 (stage, 추가 필드, 노트)를 돌려준다 — 단일·배치 판정 공유."""
     asks = item.asks + 1
     if asks > fail_handling.ASK_LIMIT:
         reason = "결정이 항목 범위를 못 정함 — 항목 재정의 필요"
@@ -215,12 +182,15 @@ def run_once(
         return 1
 
     items = queue.parse(settings.QUEUE_PATH)
-    item = queue.next_runnable(items)
+    item = queue.next_runnable(items)  # 단일 경로의 선택은 기존 그대로
     if item is None:
         print("[queue] 실행할 항목 없음")
         return 0
+    batch = queue.next_batch(items)
+    batch = batch if len(batch) > 1 else [item]  # 묶음이 없으면 오늘과 완전히 같은 단일 실행
 
-    print(f"[queue] 다음 항목: [{item.item_id}] {item.text[:60]}")
+    print(f"[queue] 다음 항목: [{item.item_id}] {item.text[:60]}"
+          + (f" 외 {len(batch) - 1}건(배치)" if len(batch) > 1 else ""))
     if dry_run:
         print("[dry-run] 여기서 중단 — LLM 호출 없음")
         return 0
@@ -240,10 +210,13 @@ def run_once(
             ENV_BLOCK["cause"] = sync_blocked
             return 3
 
-        queue.update_item(settings.QUEUE_PATH, item.item_id, stage="in_progress",
-                          attempts=item.attempts + 1)
+        for it in batch:  # 도달하지 못한 배치 항목은 run_batch 가 queued 로 되돌린다
+            queue.update_item(settings.QUEUE_PATH, it.item_id, stage="in_progress", attempts=it.attempts + 1)
 
         pre_head = worktree._run(["git", "rev-parse", "HEAD"], cwd=settings.WORKTREE_DIR).stdout.strip()
+        if len(batch) > 1:
+            from . import run_batch  # 순환 import 회피 — run_batch 가 run_unit 을 import 한다
+            return run_batch.execute(batch, pre_head)
         outcome = _run_claude(item)
         if pre_head:
             trailers.scrub_range(settings.WORKTREE_DIR, pre_head)
@@ -252,8 +225,8 @@ def run_once(
         verify_note = ""
         extra: dict = {"fail_kind": "", "fail_reason": ""}
         if outcome["outcome"] == "success":
-            if _decisions_changed():
-                new_stage, extra, verify_note = _asked_outcome(item)
+            if pre_head and _decisions_changed(pre_head):
+                new_stage, extra, verify_note = _asked_outcome(item, pre_head)
             else:
                 verified, verify_note = _timed_verify(item)
                 new_stage = "review" if verified else "failed"

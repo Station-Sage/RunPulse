@@ -35,6 +35,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import settings
+
 _ITEM_RE = re.compile(r"^- \*\*\[([A-Za-z0-9_-]+)\]\*\* (.*)$")
 _META_RE = re.compile(r"^(\s*)<!-- autopilot: (\{.*\}) -->\s*$")
 
@@ -154,6 +156,35 @@ def next_runnable(items: list[QueueItem]) -> QueueItem | None:
     done = {it.item_id for it in items if it.stage == "done"}
     ready = [it for it in items if it.mode == "auto" and it.stage == "queued" and all(d in done for d in it.deps)]
     return next((it for it in ready if it.critical), ready[0] if ready else None)
+
+
+def next_batch(items: list[QueueItem], max_size: int | None = None) -> list[QueueItem]:
+    """scope 가 겹치는 실행 가능 항목들을 한 번의 claude -p 호출로 묶을 배치를 고른다.
+
+    불변식: next_batch(items)[0] == next_runnable(items) (배치 크기 1 이면 오늘과 동일 경로).
+    critical 은 항상 단독, scope 가 비어 있는 항목은 절대 묶이지 않고, kind 가 다르면 묶지 않는다.
+    """
+    max_size = max_size if max_size is not None else settings.BATCH_MAX_UNITS
+    done = {it.item_id for it in items if it.stage == "done"}
+    ready = [it for it in items if it.mode == "auto" and it.stage == "queued" and all(d in done for d in it.deps)]
+    if not ready:
+        return []
+    critical = [it for it in ready if it.critical]
+    if critical:
+        return [critical[0]]
+    anchor = ready[0]
+    if not anchor.scope or max_size <= 1:
+        return [anchor]
+    batch, union = [anchor], set(anchor.scope)
+    for it in ready[1:]:
+        if len(batch) >= max_size:
+            break
+        if it.critical or it.kind != anchor.kind or not it.scope:
+            continue
+        if union & set(it.scope):
+            batch.append(it)
+            union |= set(it.scope)
+    return batch
 
 
 def _block_end(lines: list[str], start: int) -> int:

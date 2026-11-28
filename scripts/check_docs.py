@@ -22,6 +22,8 @@
 18. Phase 4 Metrics Engine 파일 존재 & 인터페이스 검증    [phase]
 19. Phase 5 서비스 레이어 파일 존재 검증                  [phase]
 20. Phase 6 초기 적재 & 검증 파일 존재 & 인터페이스 검증  [phase]
+21. 감사 커버리지 인벤토리 화면 목록 일치                 [code]
+22. 결정-상태 불변식 (DECISIONS.md 대기 vs BACKLOG.md stage) [general]
 
 사용법:
   python3 scripts/check_docs.py              # 전체 실행

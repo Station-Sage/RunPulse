@@ -2386,6 +2386,10 @@
 
 - functions: test_reap_kills_only_registered_matching, test_cycle_skips_below_min_interval, test_cycle_logs_skip_when_pacing_blocks
 
+### `test_audit_decision_guard.py` (84줄) — decision_guard — DECISIONS.md 결정 상태 vs BACKLOG.md stage 불일치 검출.
+
+- functions: test_latest_statuses_picks_last_occurrence, test_pending_status_but_stage_not_needs_decision_is_flagged, test_pending_status_with_needs_decision_stage_is_clean, test_no_code_done_without_pending_wording_is_flagged, test_resolved_decision_with_done_stage_is_clean, test_missing_decisions_file_is_clean, test_free_text_pending_without_status_line_is_flagged, test_repeated_retry_memos_still_pending_is_flagged, test_later_resolution_section_clears_pending
+
 ### `test_audit_decisions.py` (41줄) — A2 — 구조화 결정함(pending_decisions.json) build/append/choose.
 
 - functions: test_build_fields, test_append_dedup_and_load, test_choose, test_build_fallback_fills_summary_and_default_options, test_tests_do_not_touch_live_decisions_store
@@ -2398,6 +2402,10 @@
 
 - functions: run, test_guards_leave_everything_untouched, test_diverged_and_merge_failure_report_failed, test_merge_builds_frontend_only_when_changed, test_full_pytest_gates_merge_with_lf_retry, test_flaky_failure_passes_on_lf_rerun
 
+### `test_audit_develop_step.py` (124줄) — develop_step — 배치 실행의 변경 집합 승격(앵커 1개가 아니라 stage 가 바뀐 항목 전부).
+
+- functions: test_snapshot_and_changed_only_see_auto_items, test_promote_review_marks_every_changed_item_done, test_promote_review_leaves_untouched_items_alone, test_failed_lists_only_items_failed_in_this_call, test_loop_batch_two_reviews_both_done_in_one_step, test_loop_batch_item_level_failure_does_not_halt, test_loop_batch_systemic_failure_still_halts, test_single_item_path_unchanged_for_review
+
 ### `test_audit_docs_ctx.py` (42줄)
 
 - functions: test_vision_text_strips_header, test_context_by_role, test_context_skips_missing_and_unsafe, test_vision_constant_loaded, test_augment_appends_docs_or_passthrough
@@ -2406,9 +2414,9 @@
 
 - functions: test_acwr_range_comes_from_metric_definition, test_ctl_scale_uses_one_year_peak, test_finish_goal_templates_skip_achievability, test_finish_goal_summary_mentions_short_period, test_target_pace_error, app, test_templates_and_create_reject_impossible_target, test_save_empty_session_note_deletes, test_derive_title_strips_markdown_and_spaces, test_coach_service_reexports_title, test_list_threads_tie_breaks_by_id, test_list_threads_page_has_more, test_threads_route_paging_and_validation, test_unexpected_exception_is_not_network, test_run_chain_marks_unexpected
 
-### `test_audit_failed_handling.py` (128줄) — failed 처리 — 분류·asked 카드·선택 반영(consume)·프롬프트 주입·콘솔 요약.
+### `test_audit_failed_handling.py` (151줄) — failed 처리 — 분류·asked 카드·선택 반영(consume)·프롬프트 주입·콘솔 요약.
 
-- functions: test_classify_verify, test_parse_and_asked_card, test_scope_choice_appends_scope_and_answered, test_done_and_dropped, test_failed_env_retry_resets_verify, test_redefine_text_becomes_scope, test_sync_has_only_drop_option, test_console_blocked_split, test_migrate_failed, test_migrate_verify_requeues_with_target, test_migrate_verify_in_scope_makes_card
+- functions: test_classify_verify, test_added_text_sees_committed_change_with_pre_head, test_parse_and_asked_card, test_scope_choice_appends_scope_and_answered, test_done_and_dropped, test_failed_env_retry_resets_verify, test_redefine_text_becomes_scope, test_sync_has_only_drop_option, test_console_blocked_split, test_migrate_failed, test_migrate_verify_requeues_with_target, test_migrate_verify_in_scope_makes_card
 
 ### `test_audit_g_held.py` (187줄) — V2-AUDIT-INDIV 묶음 G — 보류 항목 추천안 반영(P-14 롱런 요일, D-21 확장, A-36 스트림 다운샘플, D-32 표기).
 
@@ -2523,11 +2531,19 @@
 
 - functions: test_ignore_budget_false_blocks_when_over_daily_cap, test_ignore_budget_true_skips_budget_check
 
+### `test_autopilot_git_util.py` (32줄) — scripts/autopilot/git_util.find_commit — 항목 ID 커밋 판정(접두 충돌 방지 포함).
+
+- functions: test_find_commit_matches_exact_id_only, test_find_commit_respects_rev_range
+
 ### `test_autopilot_pacing.py` (115줄) — pacing.py — 세션·주간 rate_limit 기반 페이싱 판정.
 
 - functions: test_week_start_is_previous_thursday_22, test_session_ceiling_blocks_until_reset, test_expired_observation_ignored, test_weekly_pace_target_grows_with_time, test_weekly_over_target_blocks_and_under_allows, test_no_session_observation_is_allowed, test_session_pacing_toggle_via_tunables_json, test_weekly_block_resumes_at_nearer_five_hour_reset, test_weekly_target_is_ceiling_in_final_day, test_weekly_block_resumes_when_target_reaches_utilization, test_weekly_block_at_ceiling_resumes_at_reset, test_weekly_pacing_toggle_off_skips_weekly_gate, test_nested_unified_window_used_when_weekly_expired
 
-### `test_autopilot_queue.py` (172줄) — scripts/autopilot/queue.py 테스트 — kind="code" 확장(scope/verify) 라운드트립 중심.
+### `test_autopilot_prompts.py` (58줄) — scripts/autopilot/prompts.py — 배치 프롬프트·배치 예산 스케일링.
+
+- functions: test_single_item_batch_equals_build_prompt, test_batch_prompt_lists_items_in_order_with_ids, test_batch_prompt_contains_required_instructions, test_batch_prompt_embeds_per_item_scope_and_verify, test_batch_rejects_docs_items, test_build_cmd_default_budget_unchanged, test_build_cmd_budget_scales_with_batch_size
+
+### `test_autopilot_queue.py` (256줄) — scripts/autopilot/queue.py 테스트 — kind="code" 확장(scope/verify) 라운드트립 중심.
 
 - class **TestParseKindDefault**: test_missing_kind_defaults_to_docs
 - class **TestParseCodeKind**: test_reads_kind_scope_verify
@@ -2536,19 +2552,29 @@
 - class **TestMissingMeta**: test_find_and_add_meta, test_add_meta_rejects_existing
 - class **TestNextRunnableIgnoresKind**: test_code_and_docs_both_runnable
 - class **TestMoveItem**: test_up_swaps_with_previous_queued_skipping_done, test_top_moves_before_first_queued_and_keeps_meta, test_first_and_non_queued_rejected
+- class **TestNextBatch**: test_empty_when_nothing_runnable, test_disjoint_scopes_run_alone, test_overlapping_scopes_are_grouped, test_transitive_overlap_through_union, test_cap_stops_growth, test_empty_scope_never_joins_as_follower, test_empty_scope_anchor_runs_alone, test_different_kind_not_grouped, test_critical_is_always_alone, test_critical_not_pulled_into_batch, test_max_size_one_matches_next_runnable, test_deps_not_done_are_excluded, test_real_aud_chain_capped
 
 ### `test_autopilot_reconcile.py` (34줄) — review 항목 중 BASE_BRANCH 에 병합된 것만 done 으로 승격되는지.
 
 - functions: test_promote_merged, test_prune_pending
 
-### `test_autopilot_run_unit.py` (231줄) — scripts/autopilot/run_unit.py 테스트 — kind="code" 확장 부분만.
+### `test_autopilot_run_batch.py` (219줄) — scripts/autopilot/run_batch.py — 배치 1회 실행의 항목별 판정(임시 git repo, claude 호출은 가짜).
+
+- functions: repo, test_committed_item_goes_review_and_unreached_stays_queued, test_decision_section_makes_needs_decision, test_nothing_reached_on_failed_run_counts_attempt_and_fails_on_second, test_nothing_reached_first_failure_only_requeues, test_success_without_any_progress_is_not_retried_forever, test_leftover_commit_skipped_when_some_item_unreached, test_two_reviews_skip_leftover_autocommit, test_run_once_batch_end_to_end_mixed_outcomes, test_run_once_single_item_stays_on_legacy_path
+
+### `test_autopilot_run_unit.py` (305줄) — scripts/autopilot/run_unit.py 테스트 — kind="code" 확장 부분만.
 
 - class **TestBuildPrompt**: test_docs_kind_uses_docs_template, test_code_kind_uses_code_template_with_scope_and_verify, test_code_kind_prompt_requires_following_embedded_spec, test_code_kind_prompt_forbids_git_dash_c, test_code_kind_missing_scope_warns_instead_of_empty
 - class **TestBuildCmd**: test_docs_kind_uses_base_allowed_tools_and_budget, test_code_kind_uses_code_allowed_tools_and_budget
 - class **TestPostVerify**: test_docs_kind_skips_verification, test_code_kind_passes_when_command_succeeds, test_code_kind_fails_when_command_fails, test_code_kind_defaults_to_full_pytest_when_verify_empty
 - class **TestCommitLeftovers**: test_clean_worktree_is_noop, test_commits_in_scope_files_only, test_directory_scope_prefix_matches
 - class **TestVerifyFailureRequeue**: test_first_verify_failure_requeues_without_card, test_env_failure_provisions_then_requeues_without_card, test_env_failure_unfixable_fails_with_card, test_second_verify_failure_still_retries, test_third_verify_failure_fails_with_card
-- functions: test_abs_venv_rewrites_relative_venv_python, test_sync_block_holds_item_in_queue, test_verify_card_options_and_fresh_append, test_abs_venv_redirects_absolute_cd_to_worktree
+- class **TestDecisionsChangedCommitAware**: test_no_change_is_false, test_committed_change_is_detected, test_uncommitted_change_is_still_detected
+- functions: test_abs_venv_rewrites_relative_venv_python, test_sync_block_holds_item_in_queue, test_verify_card_options_and_fresh_append, test_abs_venv_redirects_absolute_cd_to_worktree, test_verify_card_has_review_recommendation_and_add_target, test_promote_add_target_and_retry_scope_note, test_verify_failure_widens_scope_once_then_cards
+
+### `test_autopilot_settings.py` (41줄) — settings.py 경로 상수 — QUEUE_PATH/STATE_DIR는 AUTOPILOT_HOST_DIR, DECISIONS_PATH는
+
+- functions: test_queue_is_under_autopilot_host_dir, test_decisions_path_is_under_worktree_dir, test_host_dir_env_override_changes_queue_path
 
 ### `test_autopilot_size_followup.py` (42줄)
 
@@ -2566,9 +2592,9 @@
 
 - functions: test_strip_trailers, test_scrub_range_rewrites
 
-### `test_autopilot_verify_doctor.py` (128줄) — verify 진단·lint·재시도 분기.
+### `test_autopilot_verify_doctor.py` (137줄) — verify 진단·lint·재시도 분기.
 
-- functions: test_diagnose, test_reason_tag_and_stop, test_retry_hint_contains_output, test_lint, test_handle_missing_target_extends_scope_then_stops, test_prompt_uses_hint, test_lint_absence_baseline_outside_scope, test_tag_reason_puts_errors_before_warnings, test_missing_package, test_lint_rejects_uninstalled_runner, test_handle_missing_dep_registers_install_card, test_count_absence_is_absence_hit, test_hit_target_finds_out_of_scope_file, test_handle_absence_hit_extends_scope
+- functions: test_diagnose, test_reason_tag_and_stop, test_retry_hint_contains_output, test_lint, test_handle_missing_target_extends_scope_then_stops, test_prompt_uses_hint, test_lint_absence_baseline_outside_scope, test_tag_reason_puts_errors_before_warnings, test_missing_package, test_lint_rejects_uninstalled_runner, test_handle_missing_dep_registers_install_card, test_count_absence_is_absence_hit, test_hit_target_finds_out_of_scope_file, test_handle_absence_hit_extends_scope, test_fix_target_real_and_absence_hit
 
 ### `test_autopilot_worktree_provision.py` (128줄) — worktree.provision — 워크트리에 없는 untracked 의존성(.venv·node_modules)을 메인 체크아웃에서 링크.
 
@@ -2762,21 +2788,25 @@
 
 - functions: test_pause_resume_stop, test_tunables_validation, test_start_clears_stopped_cycle_state, test_pause_keeps_cycle_state, test_resume_starts_loop_but_pause_does_not, test_resume_after_failed_halt_keeps_cursor, test_set_timer_whitelist_and_commands
 
+### `test_console_deploy.py` (140줄) — 배포(C5) — 머지·게이트·push·p0 반영·서비스 재시작을 run() 가짜로 검증(실제 git/systemctl 미호출).
+
+- functions: fake_run, test_candidates_filters_base_zero_ahead_symbolic_head_and_ops_host, test_preview_detects_ops_paths, test_deploy_blocks_on_dirty_trunk, test_deploy_aborts_merge_conflict, test_deploy_resets_on_gate_failure, test_deploy_success_without_ops_skips_p0, test_deploy_success_with_ops_merges_p0_and_restarts, test_deploy_skips_p0_when_host_dirty
+
 ### `test_console_flow.py` (143줄) — 진행 흐름(flow.build) 계산 + 루프 이벤트 기록.
 
 - functions: test_build_from_events, test_design_batches_are_summed, test_deploy_stage_and_old_round_ignored, test_fallback_from_progress_log, test_loop_records_events, test_event_trims_large_file, test_sub_states_reset_on_new_audit_pass, test_steps_only_current_phase_with_failures, test_sweep_stream_emits_step_events, test_sweep_fix_badge_only_during_fix_round, test_open_decisions_counts_only_open, test_deploy_hold_marks_stage5_with_reason
 
-### `test_console_items.py` (80줄) — 개발 항목 목록·상세(items) + 라우팅.
+### `test_console_items.py` (88줄) — 개발 항목 목록·상세(items) + 라우팅.
 
-- functions: test_item_list_groups_and_counts, test_item_detail_review_and_report, test_routes, test_pipeline_steps_from_stage_ledger_and_git, test_git_facts_parses_ids_and_base, test_done_items_sorted_by_recent_completion
+- functions: test_item_list_groups_and_counts, test_item_detail_review_and_report, test_routes, test_pipeline_steps_from_stage_ledger_and_git, test_git_facts_parses_ids_and_base, test_done_items_sorted_by_recent_completion, test_done_at_prefers_ledger_over_commit_time
 
 ### `test_console_overview.py` (47줄) — C1 — 관제 콘솔 overview/decision_list.
 
 - functions: test_queue_summary, test_overview_and_decisions, test_overview_has_release, test_redo_not_counted_and_closed_capped
 
-### `test_console_server.py` (231줄) — 관제 서버 — 라우팅·결정 선택 검증·HTTP 실호출(127.0.0.1 임시 포트).
+### `test_console_server.py` (243줄) — 관제 서버 — 라우팅·결정 선택 검증·HTTP 실호출(127.0.0.1 임시 포트).
 
-- functions: test_choose_validation, test_save_note_keeps_status, test_log_tail_and_route, test_http_origin_and_content_type, test_static_files_served, test_timers_and_tunable_values, test_notify_console_hint, test_change_choice_from_chosen_and_blocked_kinds, test_change_choice_applied_reopen_fail, test_review_action, test_failed_action, test_review_text_not_truncated, test_pause_action_writes_progress_log, test_pipeline_running_step, test_timed_verify_marks_and_clears_state, test_deploy_failed_applied_cannot_be_reopened, test_choose_promotes_item_immediately, test_failed_action_verify_requeue_carries_diagnosis, test_queued_action_moves_item_up
+- functions: test_choose_validation, test_save_note_keeps_status, test_log_tail_and_route, test_deploy_routes, test_http_origin_and_content_type, test_static_files_served, test_timers_and_tunable_values, test_notify_console_hint, test_change_choice_from_chosen_and_blocked_kinds, test_change_choice_applied_reopen_fail, test_review_action, test_failed_action, test_review_text_not_truncated, test_pause_action_writes_progress_log, test_pipeline_running_step, test_timed_verify_marks_and_clears_state, test_deploy_failed_applied_cannot_be_reopened, test_choose_promotes_item_immediately, test_failed_action_verify_requeue_carries_diagnosis, test_queued_action_moves_item_up
 
 ### `test_constraints.py` (65줄)
 
@@ -4359,7 +4389,7 @@
 
 - functions: check_all, main
 
-### `check_docs.py` (91줄) — 문서 정합성 검증 스크립트 (v0.3 Phase 6 확장판).
+### `check_docs.py` (93줄) — 문서 정합성 검증 스크립트 (v0.3 Phase 6 확장판).
 
 - functions: main
 
@@ -4379,9 +4409,9 @@
 
 - functions: check_doc_numbers, check_docstrings, check_phase2_extractors, check_phase3_sync
 
-### `check_docs_phase_b.py` (235줄) — check_docs 검사 18~21 — Phase 4 Metrics·Phase 5 서비스·Phase 6 적재·감사 인벤토리.
+### `check_docs_phase_b.py` (252줄) — check_docs 검사 18~22 — Phase 4 Metrics·Phase 5 서비스·Phase 6 적재·감사 인벤토리·결정-상태 불변식.
 
-- functions: check_phase4_metrics, check_phase5_services, check_phase6_load_validate, check_audit_inventory
+- functions: check_phase4_metrics, check_phase5_services, check_phase6_load_validate, check_audit_inventory, check_decision_stage_consistency
 
 ### `check_race_invariants.py` (32줄) — 대회 캘린더 불변식 3·4 검사 (check_data_consistency 에서 호출) — 3: 활성 목표의 대회는 A·planned|done, 4: 목표 캐시 = 대회 값.
 
@@ -4452,7 +4482,7 @@
 - functions: run
 
 ---
-총 978개 파일
+총 985개 파일
 
 ## docstring 누락
 
