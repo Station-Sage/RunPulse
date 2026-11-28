@@ -56,14 +56,20 @@ def execute(batch: list[queue.QueueItem], pre_head: str) -> int:
 
 
 def _judge(batch: list[queue.QueueItem], pre_head: str, outcome: dict) -> list[tuple]:
-    """항목별 (item, stage, 추가필드, 노트) 목록. 도달하지 못한 항목은 stage=queued·attempts 불변."""
+    """항목별 (item, stage, 추가필드, 노트) 목록. 도달하지 못한 항목은 stage=queued·attempts 불변 —
+    단, 뒤 순번이 밀린 사유를 알 수 있게 fail_kind="batch_blocked"로 가로막은 항목을 남긴다
+    (그냥 queued 로만 두면 관제 화면에서 '그냥 대기 중'과 구분이 안 돼 사람이 놓치기 쉽다)."""
     sections = fail_handling.parse_sections(fail_handling.added_text(settings.WORKTREE_DIR, pre_head))
     result, hit = [], []
+    blocker = ""
     for it in batch:
         sec = next((s for s in sections if s["id"] == it.item_id), None)
         committed = bool(pre_head) and bool(git_util.find_commit(it.item_id, settings.WORKTREE_DIR, f"{pre_head}..HEAD"))
         if sec is None and not committed:
-            result.append((it, "queued", {"attempts": it.attempts}, ""))
+            extra = {"attempts": it.attempts}
+            if blocker:
+                extra.update(fail_kind="batch_blocked", fail_reason=f"배치 동반 항목 {blocker}가 결정/검증에서 멈춰 착수하지 못함")
+            result.append((it, "queued", extra, ""))
             hit.append(False)
             continue
         if sec is not None:
@@ -73,6 +79,8 @@ def _judge(batch: list[queue.QueueItem], pre_head: str, outcome: dict) -> list[t
         else:
             verified, note = run_unit._timed_verify(it)
             stage, extra = ("review", {}) if verified else run_unit._handle_verify_failure(it, note)
+        if stage != "review":
+            blocker = it.item_id
         result.append((it, stage, extra, note))
         hit.append(True)
     if not any(hit):  # 성공이라 보고해도 항목을 하나도 못 끝냈으면 실패로 센다 — 안 세면 같은 배치를 무한 재시도

@@ -114,6 +114,25 @@ def test_decision_section_makes_needs_decision(repo, monkeypatch):
     assert st["AUD-1"][0] == "queued"
 
 
+def test_unreached_item_after_blocking_sibling_gets_batch_blocked_note(repo, monkeypatch):
+    """AUD-1이 결정 요청으로 멈추면, 그래서 착수 못한 AUD-2는 그냥 queued가 아니라 어떤 항목 때문인지 남는다."""
+    _write_backlog(repo, ["AUD-1", "AUD-2"])
+    pre = _head(repo)
+
+    def behave():
+        (repo / DECISIONS_REL).write_text(
+            "# DECISIONS\n\n## [AUD-1] 질문\n- **배경**: 확인 필요\n- **선택지**:\n  1. A\n  2. B\n", encoding="utf-8")
+        _git(repo, "add", DECISIONS_REL)
+        _git(repo, "commit", "-m", "docs: AUD-1 질문")
+    _fake_claude(monkeypatch, behave, [])
+    run_batch.execute(_items(["AUD-1", "AUD-2"]), pre)
+    st = _stages(repo)
+    assert st["AUD-1"][0] == "needs_decision"
+    assert st["AUD-2"] == ("queued", 0)
+    it2 = next(i for i in queue.parse(repo / "BACKLOG.md") if i.item_id == "AUD-2")
+    assert it2.fail_kind == "batch_blocked" and "AUD-1" in it2.fail_reason
+
+
 def test_nothing_reached_on_failed_run_counts_attempt_and_fails_on_second(repo, monkeypatch):
     _write_backlog(repo, ["AUD-1", "AUD-2"], attempts=1)
     pre = _head(repo)
