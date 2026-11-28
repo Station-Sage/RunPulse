@@ -155,6 +155,11 @@ def _asked_outcome(item: queue.QueueItem, pre_head: str) -> tuple[str, dict, str
     """모델이 DECISIONS.md 에 새 질문을 씀 → 실패가 아니라 사용자 결정 요청. (stage, 추가 필드, 노트)."""
     sec = fail_handling.pick_section(
         fail_handling.parse_sections(fail_handling.added_text(settings.WORKTREE_DIR, pre_head)), item.item_id)
+    return _asked_transition(item, sec)
+
+
+def _asked_transition(item: queue.QueueItem, sec: dict | None) -> tuple[str, dict, str]:
+    """결정 요청 섹션(없을 수 있음)을 카드로 올리고 (stage, 추가 필드, 노트)를 돌려준다 — 단일·배치 판정 공유."""
     asks = item.asks + 1
     if asks > fail_handling.ASK_LIMIT:
         reason = "결정이 항목 범위를 못 정함 — 항목 재정의 필요"
@@ -177,12 +182,15 @@ def run_once(
         return 1
 
     items = queue.parse(settings.QUEUE_PATH)
-    item = queue.next_runnable(items)
+    item = queue.next_runnable(items)  # 단일 경로의 선택은 기존 그대로
     if item is None:
         print("[queue] 실행할 항목 없음")
         return 0
+    batch = queue.next_batch(items)
+    batch = batch if len(batch) > 1 else [item]  # 묶음이 없으면 오늘과 완전히 같은 단일 실행
 
-    print(f"[queue] 다음 항목: [{item.item_id}] {item.text[:60]}")
+    print(f"[queue] 다음 항목: [{item.item_id}] {item.text[:60]}"
+          + (f" 외 {len(batch) - 1}건(배치)" if len(batch) > 1 else ""))
     if dry_run:
         print("[dry-run] 여기서 중단 — LLM 호출 없음")
         return 0
@@ -202,10 +210,13 @@ def run_once(
             ENV_BLOCK["cause"] = sync_blocked
             return 3
 
-        queue.update_item(settings.QUEUE_PATH, item.item_id, stage="in_progress",
-                          attempts=item.attempts + 1)
+        for it in batch:  # 도달하지 못한 배치 항목은 run_batch 가 queued 로 되돌린다
+            queue.update_item(settings.QUEUE_PATH, it.item_id, stage="in_progress", attempts=it.attempts + 1)
 
         pre_head = worktree._run(["git", "rev-parse", "HEAD"], cwd=settings.WORKTREE_DIR).stdout.strip()
+        if len(batch) > 1:
+            from . import run_batch  # 순환 import 회피 — run_batch 가 run_unit 을 import 한다
+            return run_batch.execute(batch, pre_head)
         outcome = _run_claude(item)
         if pre_head:
             trailers.scrub_range(settings.WORKTREE_DIR, pre_head)

@@ -80,6 +80,57 @@ _PROMPT_TEMPLATE_CODE = """\
 """
 
 
+_PROMPT_TEMPLATE_CODE_BATCH = """\
+당신은 RunPulse 프로젝트의 코드 구현 작업 여러 건을 무인(사람 없이)으로 한 번에 수행합니다.
+이 작업들은 같은 파일을 건드릴 수 있으므로 번호 순서대로, 하나씩 순차 처리합니다.
+
+처리 규칙 (반드시 지킬 것):
+- 작업은 아래 번호 순서대로 처리합니다. 작업 N 을 커밋하기 전에는 작업 N+1 을 시작하지 마세요.
+- 커밋 제목은 반드시 `type: <항목ID> — 설명` 으로 시작합니다(예: `feat: AUD-407aeb — 설명`).
+  이 제목이 "어느 항목까지 끝났는지" 판정하는 유일한 신호이므로 항목 ID 를 빠뜨리지 마세요.
+- 각 작업을 커밋하기 전에 그 작업의 검증 커맨드(작업별로 아래 나열됨)를 전부 실행해 통과를 확인합니다.
+- 판단이 필요한 갈림길을 만나면 그 항목만 v0.3/data/phase-7-ui-renewal/DECISIONS.md 맨 끝에
+  "## [<항목ID>] <제목>" 섹션으로 질문·선택지 2~3개·권고 1개를 append 하고, 그 지점까지 끝낸
+  작업들의 커밋만 남긴 채 즉시 종료합니다. 이후 작업은 전혀 건드리지 않습니다.
+- 작업 범위(scope) 밖의 파일(다른 기능 영역, CLAUDE.md, .claude/, 다른 브랜치 등)은 절대 건드리지 않습니다.
+  data/ 아래 실제 사용자 DB 는 열지 않습니다 — 테스트는 conftest.py 의 db_conn 픽스처(임시 DB) 또는 tmp_path 로만 검증합니다.
+- 먼저 CLAUDE.md, .claude/rules/coding-rules.md, .claude/rules/workflow-rules.md 를 읽고 그 규칙을 따릅니다
+  (파일 300줄 이하, Calculator 는 CalcContext API 만 사용하고 raw SQL 금지, 새 함수엔 테스트 최소 1개, conventional commits).
+- BACKLOG.md 의 어떤 항목(설명 문구·체크박스·`<!-- autopilot: ... -->` 메타 주석 포함)도 편집하지 않습니다.
+  큐 stage 전이는 이 실행이 끝난 뒤 run_unit.py 가 항목별로 검증 결과를 보고 판단합니다.
+- 작업마다 git commit 을 최소 1개 남깁니다. 커밋 메시지에 Co-Authored-By·Anthropic 메일·"Generated with Claude Code"
+  같은 트레일러/서명 줄을 넣지 마세요.
+- git 은 현재 작업 디렉터리에서 `git add <파일>` / `git commit -m ...` 처럼 **`-C` 옵션 없이** 실행하세요.
+- push 는 하지 않습니다. 이 브랜치({branch})는 검토 후 사람이 병합합니다.
+
+작업 목록 ({n}건, 번호 순서대로):
+
+{items_block}
+"""
+
+
+def _format_item_block(index: int, item: queue.QueueItem) -> str:
+    """배치 프롬프트의 작업 1건 블록 — 번호·항목 ID·설명·scope·verify."""
+    return (
+        f"### 작업 {index} [{item.item_id}]\n"
+        f"설명: {item.text}\n"
+        f"scope:\n{_format_list(item.scope, '(scope 미지정 — 보수적으로 판단)')}\n"
+        f"검증 커맨드:\n{_format_list(item.verify, fail_handling.DEFAULT_VERIFY)}"
+    )
+
+
+def build_batch_prompt(batch: list[queue.QueueItem]) -> str:
+    """배치 프롬프트. 크기 1 이면 기존 build_prompt 와 완전히 같은 문자열을 돌려준다(하위호환)."""
+    if len(batch) == 1:
+        return build_prompt(batch[0])
+    if any(it.kind != "code" for it in batch):
+        raise ValueError("배치 프롬프트는 kind=code 항목끼리만 묶을 수 있다")
+    items_block = "\n\n".join(_format_item_block(i + 1, it) for i, it in enumerate(batch))
+    return _PROMPT_TEMPLATE_CODE_BATCH.format(
+        n=len(batch), branch=settings.AUTOPILOT_BRANCH, items_block=items_block,
+    )
+
+
 def _format_list(items: list[str], empty: str) -> str:
     if not items:
         return f"  {empty}"
@@ -106,9 +157,10 @@ def _build(item: queue.QueueItem) -> str:
     )
 
 
-def build_cmd(prompt: str, kind: str) -> list[str]:
+def build_cmd(prompt: str, kind: str, batch_size: int = 1) -> list[str]:
     allowed = settings.CODE_ALLOWED_TOOLS if kind == "code" else settings.ALLOWED_TOOLS
-    budget = settings.PER_RUN_MAX_USD_CODE if kind == "code" else settings.PER_RUN_MAX_USD
+    base_budget = settings.PER_RUN_MAX_USD_CODE if kind == "code" else settings.PER_RUN_MAX_USD
+    budget = base_budget * max(1, batch_size)  # 배치는 항목 수만큼 예산을 선형으로 늘린다
     return [
         "claude", "-p", prompt,
         "--model", settings.MODEL,

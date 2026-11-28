@@ -35,6 +35,9 @@ CYCLE_MIN_INTERVAL_MIN = 90     # 감사 사이클 최소 간격(분) — 페이
 # ledger 근거로 재조정한다. docs 대비 2~3배로 보수적으로 잡음.
 PER_RUN_MAX_USD_CODE = 2.5
 RUN_TIMEOUT_SEC_CODE = 40 * 60  # docs(20분)보다 김 — npm install/pytest 왕복 포함
+# 배치 실행 — scope 가 겹치는 queued 항목을 claude -p 1회에 묶는 상한(queue.next_batch).
+# 1 = 배치 비활성. 2026-11-29 사용자 승인으로 1→2(소수 라운드 관찰 목적). 3 상향은 재승인 필요.
+BATCH_MAX_UNITS = 2
 
 # ── 실행 시간대 (Asia/Seoul, KST) — 사용자가 접속하지 않는 시간대 기본값 ──
 # 확정 아님: 실제 비활동 시간대 확인 후 조정. 새벽대는 보수적으로 안전한 기본값.

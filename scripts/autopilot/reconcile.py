@@ -5,16 +5,13 @@ promote_merged(path, branch=BASE_BRANCH, cwd=PROJECT_ROOT) → 승격한 항목 
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
 
-from scripts.autopilot import queue, settings
+from scripts.autopilot import git_util, queue, settings
 
 
 def _merged(item_id: str, branch: str, cwd: Path) -> bool:
-    r = subprocess.run(["git", "log", branch, "-E", f"--grep={re.escape(item_id)}([^0-9A-Za-z-]|$)", "-1", "--format=%H"],
-                       cwd=cwd, capture_output=True, text=True)
-    return r.returncode == 0 and bool(r.stdout.strip())
+    return bool(git_util.find_commit(item_id, cwd, branch))
 
 
 def promote_merged(path: Path | None = None, branch: str | None = None, cwd: Path | None = None) -> list[str]:
