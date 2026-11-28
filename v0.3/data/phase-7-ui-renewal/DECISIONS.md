@@ -1563,3 +1563,6 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 
 ### [AUD-0eeb77] 재시도 메모 8 (2026-11-28)
 - 재확인: 코드 변경 없음. 실패는 scope 밖 `session/[date]/+page.ts:33` 호출 1건뿐이며 메모 4 의 사람 결정이 필요하다. scope 파일은 모두 반영 완료라 미수정.
+
+### [AUD-10007c] 재시도 메모 2 (2026-11-28)
+- 재확인: 코어 값 출처 정의(컬럼 신설 vs metric_store 한정 vs 주 소스 일괄 표기)에 대한 사용자 결정이 아직 없다. 임의 선택하지 않고 코드 변경 없이 종료(권고 2번 유지). scope 파일(wellness_day.py·wellness_service.py·types/index.ts·api/wellness.ts·provider.ts·ProviderBadge.svelte·웰니스 [date] 페이지·테스트 3종)은 결정 전이라 미수정.
