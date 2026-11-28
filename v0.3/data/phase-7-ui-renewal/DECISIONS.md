@@ -1589,3 +1589,8 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 - **재발 방지**: `scripts/audit/decision_guard.py` + `check_docs.py` #22가 DECISIONS.md "대기" 기록과 BACKLOG.md stage 불일치를 상시 검사.
 - **범위 밖(후속 과제)**: `finish_unit.py`의 review→done 수동 플립은 `reconcile.py.promote_merged()`와 중복이지만 지금 당장 해롭지 않아 보류. origin의 `feat/autopilot-a1-state` 원격 브랜치 rename/삭제도 보류(로컬만 정리).
 - **상태**: 확정, 적용 완료(settings.py/run_unit.py/decisions.py/propose.py 수정 + RunPulse↔RunPulse-p0 드리프트 정리 + 라이브 큐 18건 복구, 2026-11-28).
+
+## [AUD-b53e23] verify 커맨드의 vitest 가 여전히 실행 불가 — 명세 교체 필요 (2026-11-29)
+배치 재실행에서도 같은 지점에서 막혔다. `npx --no-install vitest run …` 은 무인 세션에서 "This command requires approval" 로 차단되어 실행하지 못했다(우회 실행 안 함). `frontend/package.json` 에는 vitest 가 없고 `test:unit` 은 `node --test` 다. 이번 실행의 확인 결과: 같은 5개 파일 `node --test` 24/24 pass, `npm run check` 0 errors(51 warnings), `onEvidence` 전달이 TodayFormChart·FormChart·today/+page 에 있음. 코드 변경 없음. 뒤 순번 AUD-799f02 는 착수하지 않았다.
+- 선택지: (1) verify 첫 줄을 `cd frontend && node --test tests/formChart.test.mjs tests/todayChart.test.mjs tests/drill-special.test.mjs tests/a11yStatic.test.mjs tests/a11yScrubText.test.mjs` 로 교체한 뒤 재큐. (2) vitest 를 도입하고 테스트를 이식(테스트 러너 설계 변경). (3) 위 확인 결과로 사람이 done 처리.
+- **권고**: 1번. 교체 전에 다시 큐에 넣으면 같은 배치가 반복해서 멈추고 AUD-799f02 도 밀린다.
