@@ -2402,6 +2402,10 @@
 
 - functions: run, test_guards_leave_everything_untouched, test_diverged_and_merge_failure_report_failed, test_merge_builds_frontend_only_when_changed, test_full_pytest_gates_merge_with_lf_retry, test_flaky_failure_passes_on_lf_rerun
 
+### `test_audit_develop_step.py` (124줄) — develop_step — 배치 실행의 변경 집합 승격(앵커 1개가 아니라 stage 가 바뀐 항목 전부).
+
+- functions: test_snapshot_and_changed_only_see_auto_items, test_promote_review_marks_every_changed_item_done, test_promote_review_leaves_untouched_items_alone, test_failed_lists_only_items_failed_in_this_call, test_loop_batch_two_reviews_both_done_in_one_step, test_loop_batch_item_level_failure_does_not_halt, test_loop_batch_systemic_failure_still_halts, test_single_item_path_unchanged_for_review
+
 ### `test_audit_docs_ctx.py` (42줄)
 
 - functions: test_vision_text_strips_header, test_context_by_role, test_context_skips_missing_and_unsafe, test_vision_constant_loaded, test_augment_appends_docs_or_passthrough
@@ -2527,11 +2531,19 @@
 
 - functions: test_ignore_budget_false_blocks_when_over_daily_cap, test_ignore_budget_true_skips_budget_check
 
+### `test_autopilot_git_util.py` (32줄) — scripts/autopilot/git_util.find_commit — 항목 ID 커밋 판정(접두 충돌 방지 포함).
+
+- functions: test_find_commit_matches_exact_id_only, test_find_commit_respects_rev_range
+
 ### `test_autopilot_pacing.py` (115줄) — pacing.py — 세션·주간 rate_limit 기반 페이싱 판정.
 
 - functions: test_week_start_is_previous_thursday_22, test_session_ceiling_blocks_until_reset, test_expired_observation_ignored, test_weekly_pace_target_grows_with_time, test_weekly_over_target_blocks_and_under_allows, test_no_session_observation_is_allowed, test_session_pacing_toggle_via_tunables_json, test_weekly_block_resumes_at_nearer_five_hour_reset, test_weekly_target_is_ceiling_in_final_day, test_weekly_block_resumes_when_target_reaches_utilization, test_weekly_block_at_ceiling_resumes_at_reset, test_weekly_pacing_toggle_off_skips_weekly_gate, test_nested_unified_window_used_when_weekly_expired
 
-### `test_autopilot_queue.py` (172줄) — scripts/autopilot/queue.py 테스트 — kind="code" 확장(scope/verify) 라운드트립 중심.
+### `test_autopilot_prompts.py` (58줄) — scripts/autopilot/prompts.py — 배치 프롬프트·배치 예산 스케일링.
+
+- functions: test_single_item_batch_equals_build_prompt, test_batch_prompt_lists_items_in_order_with_ids, test_batch_prompt_contains_required_instructions, test_batch_prompt_embeds_per_item_scope_and_verify, test_batch_rejects_docs_items, test_build_cmd_default_budget_unchanged, test_build_cmd_budget_scales_with_batch_size
+
+### `test_autopilot_queue.py` (256줄) — scripts/autopilot/queue.py 테스트 — kind="code" 확장(scope/verify) 라운드트립 중심.
 
 - class **TestParseKindDefault**: test_missing_kind_defaults_to_docs
 - class **TestParseCodeKind**: test_reads_kind_scope_verify
@@ -2540,10 +2552,15 @@
 - class **TestMissingMeta**: test_find_and_add_meta, test_add_meta_rejects_existing
 - class **TestNextRunnableIgnoresKind**: test_code_and_docs_both_runnable
 - class **TestMoveItem**: test_up_swaps_with_previous_queued_skipping_done, test_top_moves_before_first_queued_and_keeps_meta, test_first_and_non_queued_rejected
+- class **TestNextBatch**: test_empty_when_nothing_runnable, test_disjoint_scopes_run_alone, test_overlapping_scopes_are_grouped, test_transitive_overlap_through_union, test_cap_stops_growth, test_empty_scope_never_joins_as_follower, test_empty_scope_anchor_runs_alone, test_different_kind_not_grouped, test_critical_is_always_alone, test_critical_not_pulled_into_batch, test_max_size_one_matches_next_runnable, test_deps_not_done_are_excluded, test_real_aud_chain_capped
 
 ### `test_autopilot_reconcile.py` (34줄) — review 항목 중 BASE_BRANCH 에 병합된 것만 done 으로 승격되는지.
 
 - functions: test_promote_merged, test_prune_pending
+
+### `test_autopilot_run_batch.py` (219줄) — scripts/autopilot/run_batch.py — 배치 1회 실행의 항목별 판정(임시 git repo, claude 호출은 가짜).
+
+- functions: repo, test_committed_item_goes_review_and_unreached_stays_queued, test_decision_section_makes_needs_decision, test_nothing_reached_on_failed_run_counts_attempt_and_fails_on_second, test_nothing_reached_first_failure_only_requeues, test_success_without_any_progress_is_not_retried_forever, test_leftover_commit_skipped_when_some_item_unreached, test_two_reviews_skip_leftover_autocommit, test_run_once_batch_end_to_end_mixed_outcomes, test_run_once_single_item_stays_on_legacy_path
 
 ### `test_autopilot_run_unit.py` (305줄) — scripts/autopilot/run_unit.py 테스트 — kind="code" 확장 부분만.
 
@@ -4421,7 +4438,7 @@
 - functions: run
 
 ---
-총 970개 파일
+총 974개 파일
 
 ## docstring 누락
 

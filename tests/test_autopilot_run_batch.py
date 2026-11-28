@@ -78,7 +78,7 @@ def _stages(repo):
 
 
 def _commit(repo, msg):
-    (repo / "x.py").write_text(f"x = {len(msg)}\n", encoding="utf-8")
+    (repo / "x.py").write_text(f"x = {msg!r}\n", encoding="utf-8")
     _git(repo, "add", "x.py")
     _git(repo, "commit", "-m", msg)
 
@@ -148,3 +148,72 @@ def test_leftover_commit_skipped_when_some_item_unreached(repo, monkeypatch):
     _fake_claude(monkeypatch, lambda: _commit(repo, "feat: AUD-1 — 처리"), [])
     run_batch.execute(_items(["AUD-1", "AUD-2"]), pre)
     assert called == []  # AUD-2 가 미도달 → 자동 커밋 보류
+
+
+def test_two_reviews_skip_leftover_autocommit(repo, monkeypatch):
+    _write_backlog(repo, ["AUD-1", "AUD-2"])
+    pre = _head(repo)
+    called = []
+    monkeypatch.setattr(leftovers, "commit_leftovers", lambda it, cwd: called.append(it.item_id) or "")
+
+    def behave():
+        _commit(repo, "feat: AUD-1 — 처리")
+        _commit(repo, "feat: AUD-2 — 처리")
+    _fake_claude(monkeypatch, behave, [])
+    run_batch.execute(_items(["AUD-1", "AUD-2"]), pre)
+    assert _stages(repo) == {"AUD-1": ("review", 0), "AUD-2": ("review", 0)}
+    assert called == []  # 검토 항목이 2개 → 미커밋 잔여물 귀속이 모호하므로 자동 커밋 보류
+
+
+def _write_queued_backlog(repo, ids):
+    lines = []
+    for i in ids:
+        meta = ('{"stage": "queued", "mode": "auto", "attempts": 0, "deps": [], "kind": "code", '
+                '"scope": ["x.py"], "verify": ["true"]}')
+        lines.append(f"- **[{i}]** 설명 {i}\n  <!-- autopilot: {meta} -->\n")
+    (repo / "BACKLOG.md").write_text("".join(lines), encoding="utf-8")
+
+
+def test_run_once_batch_end_to_end_mixed_outcomes(repo, monkeypatch):
+    """run_once 진입점 통합: 3건 배치 → A 커밋(review), B 결정 섹션(needs_decision), C 미도달(queued·attempts 불변)."""
+    from scripts.autopilot import queue as q
+    _write_queued_backlog(repo, ["AUD-1", "AUD-2", "AUD-3"])
+    monkeypatch.setattr(settings, "BATCH_MAX_UNITS", 3)
+    monkeypatch.setattr(settings, "STATE_DIR", repo / "state")
+    monkeypatch.setattr(settings, "LOCK_PATH", repo / "state" / "lock")
+    monkeypatch.setattr(run_unit.gate, "check", lambda **k: type("G", (), {"allowed": True, "reason": ""})())
+    monkeypatch.setattr(run_unit.worktree, "ensure", lambda: None)
+    monkeypatch.setattr(run_unit.worktree, "sync", lambda: None)
+
+    def behave():
+        _commit(repo, "feat: AUD-1 — 처리")
+        (repo / DECISIONS_REL).write_text(
+            "# DECISIONS\n\n## [AUD-2] 질문\n- **배경**: 확인 필요\n- **선택지**:\n  1. A\n  2. B\n", encoding="utf-8")
+        _git(repo, "add", DECISIONS_REL)
+        _git(repo, "commit", "-m", "docs: AUD-2 질문")
+    calls = []
+    _fake_claude(monkeypatch, behave, calls)
+
+    assert [i.item_id for i in q.parse(repo / "BACKLOG.md") if i.stage == "queued"] == ["AUD-1", "AUD-2", "AUD-3"]
+    assert run_unit.run_once() == 0
+    assert calls == ["AUD-1,AUD-2,AUD-3"]  # claude 는 한 번만 호출
+    assert _stages(repo) == {"AUD-1": ("review", 1), "AUD-2": ("needs_decision", 1), "AUD-3": ("queued", 0)}
+
+
+def test_run_once_single_item_stays_on_legacy_path(repo, monkeypatch):
+    """배치 크기 1(기본값)이면 run_batch 를 타지 않고 기존 단일 경로(_run_claude)를 쓴다."""
+    _write_queued_backlog(repo, ["AUD-1", "AUD-2"])
+    monkeypatch.setattr(settings, "BATCH_MAX_UNITS", 1)
+    monkeypatch.setattr(settings, "STATE_DIR", repo / "state")
+    monkeypatch.setattr(settings, "LOCK_PATH", repo / "state" / "lock")
+    monkeypatch.setattr(run_unit.gate, "check", lambda **k: type("G", (), {"allowed": True, "reason": ""})())
+    monkeypatch.setattr(run_unit.worktree, "ensure", lambda: None)
+    monkeypatch.setattr(run_unit.worktree, "sync", lambda: None)
+    batch_calls, single_calls = [], []
+    monkeypatch.setattr(run_batch, "_run_claude_batch", lambda cmd, timeout, label: batch_calls.append(label) or _outcome())
+    monkeypatch.setattr(run_unit, "_run_claude", lambda it: single_calls.append(it.item_id) or _outcome())
+    monkeypatch.setattr(settings, "DECISIONS_PATH", repo / DECISIONS_REL)  # 실제 워크트리 경로 대신 임시 repo 사용
+    monkeypatch.setattr(run_unit, "_timed_verify", lambda item: (True, ""))
+    monkeypatch.setattr(leftovers, "commit_leftovers", lambda it, cwd: "")
+    run_unit.run_once()
+    assert batch_calls == [] and single_calls == ["AUD-1"]
