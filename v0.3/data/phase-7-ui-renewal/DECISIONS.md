@@ -1574,3 +1574,8 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 
 ### [AUD-10007c] 재시도 메모 3 (2026-11-28)
 - 재확인: 코어 값 출처 정의(컬럼 신설 vs metric_store 한정 vs 주 소스 일괄 표기)에 대한 사용자 결정이 여전히 없다. 임의 선택하지 않고 코드 변경 없이 종료(권고 2번 유지). scope 파일은 결정 전이라 미수정.
+
+## [AUD-b53e23] verify 커맨드가 vitest 로 node:test 파일을 실행 — 통과 불가 (2026-11-28)
+구현(TodayFormChart→FormChart `onEvidence` 전달, 스크럽 라벨 드릴 버튼)은 커밋 d62e908e 에 이미 있다. `node --test` 로 5개 테스트 파일 24건 전부 pass, `npm run check` 0 ERRORS, `grep onEvidence` 일치. 그러나 verify 의 `npx vitest run tests/*.test.mjs` 는 해당 파일들이 `node:test` 기반이라 vitest 가 "No test suite found" 로 5건 모두 실패시킨다. 프로젝트의 `test:unit` 은 `node --test "tests/*.test.mjs"` 이며 vitest 는 쓰지 않는다. 범위 밖 파일(drill-special·a11y*)도 동일해 코드 쪽에서 고칠 수 없다.
+- 선택지: (1) verify 커맨드를 `cd frontend && node --test tests/formChart.test.mjs tests/todayChart.test.mjs tests/drill-special.test.mjs tests/a11yStatic.test.mjs tests/a11yScrubText.test.mjs` 로 교체. (2) 테스트 5개를 vitest(describe/it) 로 이식 — 테스트 러너 변경이라 설계 변경. (3) vitest 를 node:test 호환으로 설정 — 비표준.
+- **권고**: 1번. 코드 변경 없이 verify 명세만 바로잡는다.
