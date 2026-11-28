@@ -2788,9 +2788,9 @@
 
 - functions: test_pause_resume_stop, test_tunables_validation, test_start_clears_stopped_cycle_state, test_pause_keeps_cycle_state, test_resume_starts_loop_but_pause_does_not, test_resume_after_failed_halt_keeps_cursor, test_set_timer_whitelist_and_commands
 
-### `test_console_deploy.py` (131줄) — 배포(C5) — 머지·게이트·push·p0 반영·서비스 재시작을 run() 가짜로 검증(실제 git/systemctl 미호출).
+### `test_console_deploy.py` (140줄) — 배포(C5) — 머지·게이트·push·p0 반영·서비스 재시작을 run() 가짜로 검증(실제 git/systemctl 미호출).
 
-- functions: fake_run, test_candidates_filters_base_and_zero_ahead, test_preview_detects_ops_paths, test_deploy_blocks_on_dirty_trunk, test_deploy_aborts_merge_conflict, test_deploy_resets_on_gate_failure, test_deploy_success_without_ops_skips_p0, test_deploy_success_with_ops_merges_p0_and_restarts, test_deploy_skips_p0_when_host_dirty
+- functions: fake_run, test_candidates_filters_base_zero_ahead_symbolic_head_and_ops_host, test_preview_detects_ops_paths, test_deploy_blocks_on_dirty_trunk, test_deploy_aborts_merge_conflict, test_deploy_resets_on_gate_failure, test_deploy_success_without_ops_skips_p0, test_deploy_success_with_ops_merges_p0_and_restarts, test_deploy_skips_p0_when_host_dirty
 
 ### `test_console_flow.py` (143줄) — 진행 흐름(flow.build) 계산 + 루프 이벤트 기록.
 
@@ -2804,9 +2804,9 @@
 
 - functions: test_queue_summary, test_overview_and_decisions, test_overview_has_release, test_redo_not_counted_and_closed_capped
 
-### `test_console_server.py` (231줄) — 관제 서버 — 라우팅·결정 선택 검증·HTTP 실호출(127.0.0.1 임시 포트).
+### `test_console_server.py` (243줄) — 관제 서버 — 라우팅·결정 선택 검증·HTTP 실호출(127.0.0.1 임시 포트).
 
-- functions: test_choose_validation, test_save_note_keeps_status, test_log_tail_and_route, test_http_origin_and_content_type, test_static_files_served, test_timers_and_tunable_values, test_notify_console_hint, test_change_choice_from_chosen_and_blocked_kinds, test_change_choice_applied_reopen_fail, test_review_action, test_failed_action, test_review_text_not_truncated, test_pause_action_writes_progress_log, test_pipeline_running_step, test_timed_verify_marks_and_clears_state, test_deploy_failed_applied_cannot_be_reopened, test_choose_promotes_item_immediately, test_failed_action_verify_requeue_carries_diagnosis, test_queued_action_moves_item_up
+- functions: test_choose_validation, test_save_note_keeps_status, test_log_tail_and_route, test_deploy_routes, test_http_origin_and_content_type, test_static_files_served, test_timers_and_tunable_values, test_notify_console_hint, test_change_choice_from_chosen_and_blocked_kinds, test_change_choice_applied_reopen_fail, test_review_action, test_failed_action, test_review_text_not_truncated, test_pause_action_writes_progress_log, test_pipeline_running_step, test_timed_verify_marks_and_clears_state, test_deploy_failed_applied_cannot_be_reopened, test_choose_promotes_item_immediately, test_failed_action_verify_requeue_carries_diagnosis, test_queued_action_moves_item_up
 
 ### `test_constraints.py` (65줄)
 
@@ -4377,9 +4377,29 @@
 
 - functions: parse_ddl_tables, parse_db_schema, parse_arch_categories, check_all, main
 
-### `check_docs.py` (1065줄) — 문서 정합성 검증 스크립트 (v0.3 Phase 6 확장판).
+### `check_docs.py` (93줄) — 문서 정합성 검증 스크립트 (v0.3 Phase 6 확장판).
 
-- functions: check, section, error, warn, ok, check_backlog, check_files_index, check_line_count, check_pytest_collect, check_metric_dictionary, check_calculator_count, check_semantic_groups, check_test_file_count, check_outdated, check_phase_summary_files, check_schema_columns, check_category_triple, check_db_helpers_functions, check_doc_numbers, check_docstrings, check_phase2_extractors, check_phase3_sync, check_phase4_metrics, check_phase5_services, check_phase6_load_validate, check_audit_inventory, check_decision_stage_consistency, main
+- functions: main
+
+### `check_docs_consistency.py` (253줄) — check_docs 검사 8~13 — 테스트 파일 수·outdated 표현·스키마 DDL·카테고리 삼중·db_helpers 의존.
+
+- functions: check_test_file_count, check_outdated, check_phase_summary_files, check_schema_columns, check_category_triple, check_db_helpers_functions
+
+### `check_docs_core.py` (75줄) — check_docs 공용 상태·헬퍼 — 검사 등록 데코레이터, error/warn/ok 카운터, DDL·docstring 파서.
+
+- functions: check, section, error, warn, ok
+
+### `check_docs_general.py` (235줄) — check_docs 검사 1~7 — BACKLOG·files_index·줄수·pytest 수집·metric_dictionary·calculator/semantic 수.
+
+- functions: check_backlog, check_files_index, check_line_count, check_pytest_collect, check_metric_dictionary, check_calculator_count, check_semantic_groups
+
+### `check_docs_phase_a.py` (215줄) — check_docs 검사 14~17 — 설계서 숫자·docstring 누락·Phase 2 Extractor·Phase 3 Sync.
+
+- functions: check_doc_numbers, check_docstrings, check_phase2_extractors, check_phase3_sync
+
+### `check_docs_phase_b.py` (254줄) — check_docs 검사 18~22 — Phase 4 Metrics·Phase 5 서비스·Phase 6 적재·감사 인벤토리·결정-상태 불변식.
+
+- functions: check_phase4_metrics, check_phase5_services, check_phase6_load_validate, check_audit_inventory, check_decision_stage_consistency
 
 ### `check_race_invariants.py` (32줄) — 대회 캘린더 불변식 3·4 검사 (check_data_consistency 에서 호출) — 3: 활성 목표의 대회는 A·planned|done, 4: 목표 캐시 = 대회 값.
 
@@ -4442,7 +4462,7 @@
 - functions: run
 
 ---
-총 975개 파일
+총 980개 파일
 
 ## docstring 누락
 
