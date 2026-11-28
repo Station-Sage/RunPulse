@@ -601,11 +601,11 @@
 
 - functions: iso_weeks_in_year, week_neighbors
 
-### `story_service.py` (241줄) — Phase 7 Story 서비스 — 월/주/블록 단위 훈련 내러티브 조회.
+### `story_service.py` (247줄) — Phase 7 Story 서비스 — 월/주/블록 단위 훈련 내러티브 조회.
 
 - functions: get_story, build_story
 
-### `story_stats.py` (215줄) — Story 기간 통계 조회 — 거리·CTL·강도 분포·위험 피크·핵심 세션 (story_service 하위 모듈).
+### `story_stats.py` (227줄) — Story 기간 통계 조회 — 거리·CTL·강도 분포·위험 피크·핵심 세션 (story_service 하위 모듈).
 
 - (public API 없음)
 
@@ -631,7 +631,7 @@
 - class **TriggerResult**: 없음
 - functions: connection_skip, days_since_last_sync, plan_incremental, trigger_incremental
 
-### `today_hero.py` (227줄) — Today 히어로·주간 스트립 데이터 — briefing.state 판정, 세션·조정·결손 caveat, week_compliance.
+### `today_hero.py` (234줄) — Today 히어로·주간 스트립 데이터 — briefing.state 판정, 세션·조정·결손 caveat, week_compliance.
 
 - functions: race_days_left, build_week, build_briefing_state, briefing_core, build_race_summary, build_today_extras
 
@@ -679,7 +679,7 @@
 
 - functions: load_input, adapt_plan
 
-### `wellness_day.py` (209줄) — 웰니스 /:date 일 상세 — 헤드라인·근거·준비도·수면·Body Battery·기준선·7일 점·이전/다음 날짜.
+### `wellness_day.py` (233줄) — 웰니스 /:date 일 상세 — 헤드라인·근거·준비도·수면·Body Battery·기준선·7일 점·이전/다음 날짜.
 
 - functions: percentile_band, build_day
 
@@ -2406,9 +2406,9 @@
 
 - functions: test_acwr_range_comes_from_metric_definition, test_ctl_scale_uses_one_year_peak, test_finish_goal_templates_skip_achievability, test_finish_goal_summary_mentions_short_period, test_target_pace_error, app, test_templates_and_create_reject_impossible_target, test_save_empty_session_note_deletes, test_derive_title_strips_markdown_and_spaces, test_coach_service_reexports_title, test_list_threads_tie_breaks_by_id, test_list_threads_page_has_more, test_threads_route_paging_and_validation, test_unexpected_exception_is_not_network, test_run_chain_marks_unexpected
 
-### `test_audit_failed_handling.py` (102줄) — failed 처리 — 분류·asked 카드·선택 반영(consume)·프롬프트 주입·콘솔 요약.
+### `test_audit_failed_handling.py` (128줄) — failed 처리 — 분류·asked 카드·선택 반영(consume)·프롬프트 주입·콘솔 요약.
 
-- functions: test_classify_verify, test_parse_and_asked_card, test_scope_choice_appends_scope_and_answered, test_done_and_dropped, test_failed_env_retry_resets_verify, test_redefine_text_becomes_scope, test_sync_has_only_drop_option, test_console_blocked_split, test_migrate_failed
+- functions: test_classify_verify, test_parse_and_asked_card, test_scope_choice_appends_scope_and_answered, test_done_and_dropped, test_failed_env_retry_resets_verify, test_redefine_text_becomes_scope, test_sync_has_only_drop_option, test_console_blocked_split, test_migrate_failed, test_migrate_verify_requeues_with_target, test_migrate_verify_in_scope_makes_card
 
 ### `test_audit_g_held.py` (187줄) — V2-AUDIT-INDIV 묶음 G — 보류 항목 추천안 반영(P-14 롱런 요일, D-21 확장, A-36 스트림 다운샘플, D-32 표기).
 
@@ -2523,7 +2523,7 @@
 
 - functions: test_week_start_is_previous_thursday_22, test_session_ceiling_blocks_until_reset, test_expired_observation_ignored, test_weekly_pace_target_grows_with_time, test_weekly_over_target_blocks_and_under_allows, test_fallback_when_no_session_observation, test_fallback_ignores_entries_before_expired_window_reset, test_fallback_excludes_audit_ask_entries, test_fallback_limits_tunable_via_tunables_json, test_weekly_block_resumes_at_nearer_five_hour_reset, test_weekly_target_is_ceiling_in_final_day, test_weekly_block_resumes_when_target_reaches_utilization, test_weekly_block_at_ceiling_resumes_at_reset, test_weekly_pacing_toggle_off_skips_weekly_gate, test_nested_unified_window_used_when_weekly_expired
 
-### `test_autopilot_queue.py` (145줄) — scripts/autopilot/queue.py 테스트 — kind="code" 확장(scope/verify) 라운드트립 중심.
+### `test_autopilot_queue.py` (172줄) — scripts/autopilot/queue.py 테스트 — kind="code" 확장(scope/verify) 라운드트립 중심.
 
 - class **TestParseKindDefault**: test_missing_kind_defaults_to_docs
 - class **TestParseCodeKind**: test_reads_kind_scope_verify
@@ -2531,6 +2531,7 @@
 - class **TestFindMalformedMeta**: test_wrapped_meta_flagged, test_wellformed_meta_not_flagged, test_wrapped_meta_item_silently_becomes_manual
 - class **TestMissingMeta**: test_find_and_add_meta, test_add_meta_rejects_existing
 - class **TestNextRunnableIgnoresKind**: test_code_and_docs_both_runnable
+- class **TestMoveItem**: test_up_swaps_with_previous_queued_skipping_done, test_top_moves_before_first_queued_and_keeps_meta, test_first_and_non_queued_rejected
 
 ### `test_autopilot_reconcile.py` (34줄) — review 항목 중 BASE_BRANCH 에 병합된 것만 done 으로 승격되는지.
 
@@ -2765,9 +2766,9 @@
 
 - functions: test_queue_summary, test_overview_and_decisions, test_overview_has_release, test_redo_not_counted_and_closed_capped
 
-### `test_console_server.py` (185줄) — 관제 서버 — 라우팅·결정 선택 검증·HTTP 실호출(127.0.0.1 임시 포트).
+### `test_console_server.py` (217줄) — 관제 서버 — 라우팅·결정 선택 검증·HTTP 실호출(127.0.0.1 임시 포트).
 
-- functions: test_choose_validation, test_log_tail_and_route, test_http_origin_and_content_type, test_static_files_served, test_timers_and_tunable_values, test_notify_console_hint, test_change_choice_from_chosen_and_blocked_kinds, test_change_choice_applied_reopen_fail, test_review_action, test_failed_action, test_review_text_not_truncated, test_pause_action_writes_progress_log, test_pipeline_running_step, test_timed_verify_marks_and_clears_state, test_deploy_failed_applied_cannot_be_reopened
+- functions: test_choose_validation, test_log_tail_and_route, test_http_origin_and_content_type, test_static_files_served, test_timers_and_tunable_values, test_notify_console_hint, test_change_choice_from_chosen_and_blocked_kinds, test_change_choice_applied_reopen_fail, test_review_action, test_failed_action, test_review_text_not_truncated, test_pause_action_writes_progress_log, test_pipeline_running_step, test_timed_verify_marks_and_clears_state, test_deploy_failed_applied_cannot_be_reopened, test_choose_promotes_item_immediately, test_failed_action_verify_requeue_carries_diagnosis, test_queued_action_moves_item_up
 
 ### `test_constraints.py` (65줄)
 
@@ -4009,9 +4010,9 @@
 
 - functions: test_migrate_alone_fails_on_empty_db, test_create_tables_then_migrate_on_empty_db
 
-### `test_story_service.py` (142줄) — story_service — 기간 파싱, 월/주 Story 조회, 강도 분포 부족 처리, API 라우트.
+### `test_story_service.py` (152줄) — story_service — 기간 파싱, 월/주 Story 조회, 강도 분포 부족 처리, API 라우트.
 
-- functions: conn, test_parse_period, test_date_ranges, test_month_story, test_empty_month_does_not_raise, test_intensity_insufficient_without_zones, test_block_without_active_plan_raises, test_block_dates_follow_phase_weeks, test_route, test_week_story_does_not_raise, test_week_neighbors_cross_iso_year, test_week_story_year_boundary_and_future_next, test_month_milestones_capped_per_type
+- functions: conn, test_parse_period, test_date_ranges, test_month_story, test_empty_month_does_not_raise, test_intensity_insufficient_without_zones, test_block_without_active_plan_raises, test_block_dates_follow_phase_weeks, test_route, test_week_story_does_not_raise, test_week_neighbors_cross_iso_year, test_week_story_year_boundary_and_future_next, test_month_milestones_capped_per_type, test_chips_carry_link_targets
 
 ### `test_strava_403_ledger.py` (48줄) — Strava 403(구독 필요)이 원장에 subscription_required로 남는지.
 
@@ -4106,13 +4107,17 @@
 
 - functions: test_instant_naive_is_utc, test_instant_respects_suffix, test_instant_none_and_garbage, test_local_wins_and_fake_z_removed, test_utc_plus_offset, test_unknown_offset_falls_back_to_kst, test_nothing_usable
 
-### `test_today_hero.py` (139줄) — tests/test_today_hero.py — Today 히어로 state 판정·주간 스트립·게이지(10-today design §2.4·§7.3).
+### `test_today_hero.py` (169줄) — tests/test_today_hero.py — Today 히어로 state 판정·주간 스트립·게이지(10-today design §2.4·§7.3).
 
-- functions: conn, test_no_goal_is_no_plan, test_planned_session_not_run_is_pre, test_run_on_planned_day_is_done_with_ratio, test_run_on_rest_day_is_extra, test_rest_day_without_run, test_race_week_and_race_day_take_precedence, test_week_summary_km_and_key_sessions, test_readiness_delta_and_missing, test_race_summary_none_without_goal, test_race_summary_without_prediction, test_race_summary_uses_self_row_range, test_extras_include_race_summary
+- functions: conn, test_no_goal_is_no_plan, test_planned_session_not_run_is_pre, test_run_on_planned_day_is_done_with_ratio, test_run_on_rest_day_is_extra, test_rest_day_without_run, test_race_week_and_race_day_take_precedence, test_race_week_carries_todays_session_and_result, test_week_summary_km_and_key_sessions, test_readiness_delta_and_missing, test_race_summary_none_without_goal, test_race_summary_without_prediction, test_race_summary_uses_self_row_range, test_extras_include_race_summary, test_rest_by_adjustment_keeps_reason
 
 ### `test_today_narrative.py` (89줄) — today_narrative 테스트 — 위임 경로, 비러닝 별도 한 줄(ADR-051), 규칙 fallback.
 
 - functions: test_service_delegates_to_narrative_module, test_highlights_other_carries_non_running, test_prompt_includes_other_line, test_rule_fallback_source_and_no_other, test_cache_key_has_r3_suffix, test_empty_month_skips_ai_and_is_neutral, test_empty_month_with_other_data_names_period, test_chain_output_validated_like_queue
+
+### `test_today_readiness.py` (35줄) — tests/test_today_readiness.py — 오늘 준비도 게이지 응답 계약(값·전일 대비·provider).
+
+- functions: test_missing_metrics_are_none, test_gauge_carries_provider_and_delta
 
 ### `test_today_service.py` (445줄) — today_service 테스트 — Phase 7a D5 + Phase 7b L2 내러티브.
 
@@ -4261,13 +4266,17 @@
 
 - functions: test_idempotent_and_applies, test_completed_and_manual_rows_kept, test_v1_goal_untouched, test_heat_forecast_slows_pace_only_and_idempotent, test_heat_forecast_failure_changes_nothing
 
-### `test_wellness_day.py` (87줄) — tests/test_wellness_day.py — 웰니스 /:date 일 상세(헤드라인·기준선·nav·week)와 trend band.
+### `test_wellness_day.py` (105줄) — tests/test_wellness_day.py — 웰니스 /:date 일 상세(헤드라인·기준선·nav·week)와 trend band.
 
-- functions: conn, test_percentile_band_requires_min_n, test_headline_reasons_by_abs_z_and_status, test_headline_without_reasons_when_usual, test_baselines_exclude_current_day_and_omit_small_n, test_no_record_day_has_week_and_nav, test_as_of_only_for_today, test_detail_keeps_legacy_fields, test_trend_end_and_band
+- functions: conn, test_percentile_band_requires_min_n, test_headline_reasons_by_abs_z_and_status, test_headline_without_reasons_when_usual, test_baselines_exclude_current_day_and_omit_small_n, test_no_record_day_has_week_and_nav, test_as_of_only_for_today, test_detail_keeps_legacy_fields, test_trend_end_and_band, test_readiness_returns_inputs_and_algo_version, test_readiness_inputs_empty_without_json
 
 ### `test_wellness_facts.py` (73줄) — 웰니스 원값 근거(wellness_facts, ADR-059 D18) — 지표 해석·회복 인사이트 facts 포함, 건강 일반화 유지.
 
 - functions: test_day_values_and_own_averages, test_missing_day_or_short_history, test_metric_interp_recovery_slugs_include_wellness, test_wellness_numbers_pass_validation_and_health_terms_still_rejected, test_recovery_insight_facts_include_wellness_but_pain_flag_none
+
+### `test_wellness_provider_contract.py` (40줄) — tests/test_wellness_provider_contract.py — 웰니스 응답의 provider(출처) 계약.
+
+- functions: test_every_metric_entry_carries_provider, test_non_primary_provider_not_exposed
 
 ### `test_wellness_series.py` (95줄) — wellness_series: Garmin 실제 payload 구조 파싱·저장·파생 요약 (REVIEW-10 A6).
 
@@ -4403,7 +4412,7 @@
 - functions: run
 
 ---
-총 966개 파일
+총 968개 파일
 
 ## docstring 누락
 
