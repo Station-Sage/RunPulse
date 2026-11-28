@@ -59,6 +59,7 @@
 				<div>
 					<dt class="text-fg-muted"><a href={`/library/metrics/${r.slug}?date=${data.as_of}`} class="underline-offset-2 hover:underline">{r.label}</a><MetricTerm slug={r.slug} label={r.label} fallback={r.what} date={data.as_of} /></dt>
 					<dd class="text-fg-primary {r.mono ? 'font-mono' : ''}">{r.value}</dd>
+					<dd class="text-[11px] text-fg-muted" data-testid="balance-aux-method">{r.method}</dd>
 				</div>
 			{/each}
 		</dl>

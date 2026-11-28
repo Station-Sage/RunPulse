@@ -125,16 +125,38 @@ export interface AuxMeta {
 	label: string;
 	slug: string;
 	what: string;
+	/** 산출 기준(기간·공식 요약) — 표에 항상 보이는 한 줄. 계산식을 바꾸면 함께 고친다. */
+	method: string;
 }
-/** 표 하단 보조 지표 정의 — 라벨·메트릭 슬러그(상세 링크·ⓘ 설명)·한 줄 뜻. */
-export const AUX_META = {
-	tsb: { label: 'TSB', slug: 'tsb', what: '훈련 스트레스 균형 = 체력(CTL) − 피로(ATL). 양수면 회복된 상태, 음수면 피로가 쌓인 상태예요.' },
-	monotony: { label: '단조로움', slug: 'monotony', what: '주간 훈련량의 평균 ÷ 표준편차. 높을수록 매일 비슷하게 달려 변화가 적다는 뜻이에요.' },
-	tanda_required_km: { label: 'Tanda 필요 볼륨', slug: 'marathon_shape', what: 'Tanda 식으로 역산한, 마라톤 목표 페이스에 필요한 주간 거리예요.' },
-	tids_pattern: { label: '강도 분포 패턴', slug: 'tids', what: '최근 훈련 강도 비율의 유형(예: 양극화·피라미드)이에요.' }
+/** 표 하단 보조 지표 정의 — 라벨·메트릭 슬러그(상세 링크·ⓘ 설명)·한 줄 뜻·산출 기준. */
+export const AUX_TERMS = {
+	tsb: {
+		label: 'TSB',
+		slug: 'tsb',
+		what: '훈련 스트레스 균형 = 체력(CTL) − 피로(ATL). 양수면 회복된 상태, 음수면 피로가 쌓인 상태예요.',
+		method: '42일 부하 지수평균(CTL) − 7일 부하 지수평균(ATL)'
+	},
+	monotony: {
+		label: '단조로움',
+		slug: 'monotony',
+		what: '주간 훈련량의 평균 ÷ 표준편차. 높을수록 매일 비슷하게 달려 변화가 적다는 뜻이에요.',
+		method: '최근 7일 하루 부하(TRIMP, 휴식일은 0)의 평균 ÷ 표준편차'
+	},
+	tanda_required_km: {
+		label: 'Tanda 필요 볼륨',
+		slug: 'marathon_shape',
+		what: 'Tanda 식으로 역산한, 마라톤 목표 페이스에 필요한 주간 거리예요.',
+		method: '최근 8주 평균 페이스와 목표 페이스(마라톤 목표, 없으면 현재 VDOT)를 Tanda 식에 넣어 역산'
+	},
+	tids_pattern: {
+		label: '강도 분포 패턴',
+		slug: 'tids',
+		what: '최근 훈련 강도 비율의 유형(예: 양극화·피라미드)이에요.',
+		method: '최근 8주 러닝 시간을 마라톤 페이스 미만·마라톤~역치·역치 이상 3구간 비율로 분류'
+	}
 } as const satisfies Record<string, AuxMeta>;
 
-export type AuxKey = keyof typeof AUX_META;
+export type AuxKey = keyof typeof AUX_TERMS;
 
 export interface AuxRow extends AuxMeta {
 	key: AuxKey;
@@ -151,9 +173,9 @@ export function auxRows(aux: TrainingBalance['aux']): AuxRow[] {
 		tanda_required_km: aux.tanda_required_km == null ? '—' : `${aux.tanda_required_km.toFixed(1)} km/주`,
 		tids_pattern: aux.tids_pattern ?? '—'
 	};
-	return (Object.keys(AUX_META) as AuxKey[]).map((key) => ({
+	return (Object.keys(AUX_TERMS) as AuxKey[]).map((key) => ({
 		key,
-		...AUX_META[key],
+		...AUX_TERMS[key],
 		value: values[key],
 		mono: key !== 'tids_pattern'
 	}));
