@@ -59,6 +59,24 @@ def test_review_card_caches_and_split_plan_reaches_scope(tmp_path):
     assert any("parse_part.py" in s for s in it.scope)
 
 
+def test_review_card_retries_when_stuck_on_rule_fallback(tmp_path):
+    """review_source="rule"은 파싱 실패·페이싱 소진으로 떨어진 상태라 종결이 아니다 — 다시 열면 재시도해야 한다."""
+    q, dp, rec = _card(tmp_path)
+    calls = []
+    for _ in range(card_review.MAX_TRIES):
+        server.review_card(rec["id"], dp, ask=lambda *a: calls.append(1) or "not json")
+    stuck = next(r for r in decisions.load(dp) if r["id"] == rec["id"])
+    assert stuck["review_source"] == "rule" and len(calls) == card_review.MAX_TRIES
+
+    res = server.review_card(rec["id"], dp, ask=lambda *a: calls.append(1) or GOOD)
+    assert res["source"] == "agent" and len(calls) == card_review.MAX_TRIES + 1
+    fixed = next(r for r in decisions.load(dp) if r["id"] == rec["id"])
+    assert fixed["review_source"] == "agent"
+
+    assert server.review_card(rec["id"], dp, ask=lambda *a: calls.append(1) or GOOD)["source"] == "agent"
+    assert len(calls) == card_review.MAX_TRIES + 1  # agent 로 확정된 뒤로는 재호출 없음
+
+
 def test_legacy_split_card_without_path(tmp_path):
     _, _, rec = _card(tmp_path)
     rec.pop("path"); rec.pop("lines")

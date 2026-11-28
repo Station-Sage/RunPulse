@@ -106,21 +106,32 @@ def save_note(iid: str, text: str, dpath: Path | None = None) -> dict:
 
 
 def review_card(iid: str, dpath: Path | None = None, ask=None) -> dict:
-    """열린 split/verify 결정 카드를 처음 볼 때 에이전트가 검토한다(호출은 락 밖 — 수 분 걸릴 수 있음). 결과는 카드에 캐시."""
+    """열린 split/verify 결정 카드를 처음 볼 때 에이전트가 검토한다(호출은 락 밖 — 수 분 걸릴 수 있음). 결과는 카드에 캐시.
+
+    review_source="rule"은 파싱 실패·페이싱으로 규칙 기반에 떨어진 상태라 종결이 아니다 — "agent"(실제 검토 성공)만
+    종결로 보고, "rule"은 다시 열 때마다 재시도 기회를 준다(안 그러면 바쁜 시점에 소진된 카드가 영원히 고정됨).
+    """
     from scripts.autopilot import card_review
     cur = next((r for r in decisions.load(dpath) if r["id"] == iid), None)
     if cur is None:
         return {"ok": False, "error": "없는 결정"}
-    if cur["status"] != "open" or cur.get("kind") not in card_review.KINDS or cur.get("review_source"):
+    if cur["status"] != "open" or cur.get("kind") not in card_review.KINDS or cur.get("review_source") == "agent":
         return {"ok": True, "id": iid, "source": cur.get("review_source", "none")}
     work = json.loads(json.dumps(cur))
+    if work.get("review_source") == "rule":  # MAX_TRIES 소진분 — 다시 열렸으니 새 예산을 준다(그 외엔 review_tries 그대로 누적)
+        work.pop("review_source", None)
+        work["review_tries"] = 0
     res = card_review.review(work, ask=ask)
     if res["source"] in ("agent", "rule", "pending"):
         with control.LOCK:
             recs = decisions.load(dpath)
             tgt = next((r for r in recs if r["id"] == iid), None)
-            if tgt is not None and tgt["status"] == "open" and not tgt.get("review_source"):
-                tgt.update({k: work[k] for k in ("review", "options", "recommendation", "recommend_why", "review_source", "split_plan", "review_tries") if k in work})
+            if tgt is not None and tgt["status"] == "open" and tgt.get("review_source") != "agent":
+                for k in ("review", "options", "recommendation", "recommend_why", "review_source", "split_plan", "review_tries"):
+                    if k in work:
+                        tgt[k] = work[k]
+                    else:
+                        tgt.pop(k, None)
                 decisions.save(recs, dpath)
                 control.audit("decision_review", {"id": iid, "source": res["source"]}, True)
     return {"ok": True, "id": iid, "source": res["source"]}
