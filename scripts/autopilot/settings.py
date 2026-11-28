@@ -60,7 +60,8 @@ def _main_checkout() -> Path:
         return PROJECT_ROOT
 
 
-WORKTREE_DIR = _main_checkout() / ".claude" / "worktrees" / "autopilot-phase7"
+MAIN_CHECKOUT_DIR = _main_checkout()   # RunPulse(trunk) — 수동 개발 + 운영 배포 소스, 콘솔의 배포(deploy.py)가 머지 대상으로 쓴다
+WORKTREE_DIR = MAIN_CHECKOUT_DIR / ".claude" / "worktrees" / "autopilot-phase7"
 
 # 큐(BACKLOG.md)·원장·락은 "지금 스크립트를 실행 중인 체크아웃"(PROJECT_ROOT)이 아니라
 # 이 고정 경로(오케스트레이터·관제 콘솔 전용 호스트) 기준으로 둔다 — 전에는 PROJECT_ROOT

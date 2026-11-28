@@ -89,18 +89,32 @@ function renderItems(r){
  reopenIt()}
 function reopenIt(){for(const id of Object.keys(openIt)){const el=document.getElementById('dt-'+id);if(el&&!el.innerHTML){if(itHtml[id])el.innerHTML=itHtml[id];else{delete openIt[id];toggleIt(id)}}}}
 async function loadItems(){const r=await api('/api/items');if(r&&r.items){pipeMap={};for(const it of r.items)pipeMap[it.id]=it}if(tab==='items')renderItems(r)}
+let dpOpen={},dpHtml={};
+function dpRowHtml(c){return `<div class="card" style="padding:8px 12px"><div class="row" data-dpr="${esc(c.branch)}" style="cursor:pointer"><span><b>${esc(c.branch)}</b> <span class="tag">${c.ahead}건 앞섬</span></span><span class="mut">▾</span></div><div class="mut">${esc(c.last_message)}</div><div id="dpd-${esc(c.branch)}"></div></div>`}
+async function toggleDp(branch){
+ const el=document.getElementById('dpd-'+branch);if(!el)return;
+ if(dpOpen[branch]){delete dpOpen[branch];delete dpHtml[branch];el.innerHTML='';return}
+ el.innerHTML='<div class="mut">불러오는 중…</div>';
+ const p=await api('/api/deploy/preview/'+encodeURIComponent(branch));
+ dpOpen[branch]=1;
+ dpHtml[branch]=`${p.ops?'<div class="tag warn">관제·오토파일럿 코드 포함 — 운영 호스트(RunPulse-p0)에도 반영되고 서비스가 재시작됩니다</div>':''}<pre>${esc(p.stat||'')}</pre>${lst(p.commits)}<button class="b d" data-dpd="${esc(branch)}">배포 확정</button><div id="dpr-${esc(branch)}"></div>`;
+ el.innerHTML=dpHtml[branch]}
+function renderDeploy(list){
+ $('#dp').innerHTML=(list&&list.length)?`<b>배포 대기 브랜치</b>`+list.map(dpRowHtml).join(''):'<div class="mut">trunk(renew/data-architecture)에 반영할 브랜치가 없습니다.</div>';
+ for(const b of Object.keys(dpOpen)){const el=document.getElementById('dpd-'+b);if(el&&dpHtml[b])el.innerHTML=dpHtml[b]}}
+async function loadDeploy(){renderDeploy(await api('/api/deploy/candidates'))}
 function showLog(l){
  if(!Array.isArray(l))return;const e=$('#log');const sel=getSelection();if(sel&&!sel.isCollapsed&&e.contains(sel.anchorNode))return;const top=e.scrollTop<24;
  e.textContent=l.slice(-60).reverse().join('\n');if(top)e.scrollTop=0}
 async function pollLog(){if(tab!=='log'||document.hidden)return;showLog(await api('/api/log'));$('#logst').textContent='실시간 · '+new Date().toLocaleTimeString('ko-KR',{hour12:false})}
-const TABS=['now','log','items','dec','rev'];
+const TABS=['now','log','items','dec','rev','deploy'];
 function fitLog(){const l=$('#log');if(!l||$('#t-log').classList.contains('hid'))return;l.style.height=Math.max(200,innerHeight-l.getBoundingClientRect().top-scrollY-62)+'px'}
 addEventListener('resize',fitLog);
 function setTab(k){
  if(!TABS.includes(k))k='now';tab=k;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));
  for(const x of TABS)$('#t-'+x).classList.toggle('hid',x!==k);
- fitLog();if(k==='log')pollLog();if(k==='items')loadItems()}
+ fitLog();if(k==='log')pollLog();if(k==='items')loadItems();if(k==='deploy')loadDeploy()}
 function tabFromHash(){const[h,q]=location.hash.slice(1).split('?');istage=(new URLSearchParams(q||'').get('stage'))||'';return h==='todo'?'dec':h}
 async function load(){
  const [o,d,l,t,tv]=await Promise.all([api('/api/overview'),api('/api/decisions'),api('/api/log'),api('/api/timers'),api('/api/tunables')]);
@@ -118,6 +132,7 @@ document.addEventListener('click',async e=>{
  const rr=e.target.closest('[data-rr]');if(rr){openRole[rr.dataset.rr]=!openRole[rr.dataset.rr];if(window.lastO)renderNow(window.lastO);return}
  const g=e.target.closest('[data-tg]');if(g){openPh[g.dataset.tg]=!openPh[g.dataset.tg];if(window.lastO)renderNow(window.lastO);return}
  const it=e.target.closest('[data-it]');if(it&&!e.target.closest('button')){toggleIt(it.dataset.it);return}
+ const dpr=e.target.closest('[data-dpr]');if(dpr&&!e.target.closest('button')){toggleDp(dpr.dataset.dpr);return}
  const t=e.target.closest('button');if(!t)return;
  if(t.dataset.t){history.replaceState(null,'','#'+t.dataset.t);setTab(t.dataset.t);return}
  let r;
@@ -130,6 +145,11 @@ document.addEventListener('click',async e=>{
  else if(t.dataset.fid){if(t.dataset.fa==='drop'&&!confirm('폐기할까요?'))return;r=await api('/api/failed/'+t.dataset.fid,{action:t.dataset.fa,text:(($('#fx-'+t.dataset.fid)||{}).value||'')})}
  else if(t.dataset.qid){r=await api('/api/queued/'+t.dataset.qid,{action:t.dataset.qa})}
  else if(t.dataset.rv){if(t.dataset.ra==='rework'&&!confirm('재작업 큐로 되돌릴까요?'))return;r=await api('/api/review/'+t.dataset.rv,{action:t.dataset.ra})}
+ else if(t.dataset.dpd){if(!confirm(t.dataset.dpd+' 를 배포할까요? trunk에 머지하고 게이트 통과 시 push합니다.'))return;t.disabled=true;
+  r=await api('/api/deploy',{branch:t.dataset.dpd});
+  const rl=document.getElementById('dpr-'+t.dataset.dpd);
+  if(rl)rl.innerHTML=(r.log||[]).map(s=>`<div class="mut">${s.ok?'✔':'✘'} ${esc(s.step)}${s.detail?': '+esc(s.detail):''}</div>`).join('');
+  toast(r.ok?'배포 완료':'배포 중단됨',!r.ok);if(r.ok)loadDeploy();return}
  else return;
  if(r&&r.ok){toast(t.dataset.fid&&t.dataset.fa==='requeue'?'의견을 지시로 추가하고 큐에 넣었습니다':({pause:'일시중지 요청됨 — 진행 로그에 기록',resume:'재개 요청됨',start:'시작 요청됨',stop:'즉시 중지됨'})[t.dataset.a]||'적용됨');for(const k of['tx-'+t.dataset.dc,'fx-'+t.dataset.fid])delete drafts[k]}else if(r&&r.error)toast(r.error);load()});
 document.addEventListener('focusin',e=>{typing=e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'});

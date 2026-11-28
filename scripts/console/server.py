@@ -1,6 +1,6 @@
 """관제 콘솔 HTTP 서버(C2) — stdlib http.server, 127.0.0.1 전용(외부 노출은 cloudflared + Cloudflare Access 가 담당).
 
-GET  /api/overview /api/items /api/item/<id> /api/decisions /api/log /api/timers /api/roles, POST /api/control /api/timer /api/tunables /api/roles /api/decisions/<id> /api/decisions/<id>/note /api/decisions/<id>/review /api/review/<id> /api/failed/<id> /api/queued/<id>.
+GET  /api/overview /api/items /api/item/<id> /api/decisions /api/log /api/timers /api/roles /api/deploy/candidates /api/deploy/preview/<branch>, POST /api/control /api/timer /api/tunables /api/roles /api/decisions/<id> /api/decisions/<id>/note /api/decisions/<id>/review /api/review/<id> /api/failed/<id> /api/queued/<id> /api/deploy.
 라우팅은 route() 순수 함수로 분리해 소켓 없이 테스트한다. POST 는 JSON 만, Origin 이 있으면 Host 와 같아야 한다(CSRF 방어).
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 
 from scripts.audit import consume, decisions, loop, progress, roles, steward, versioning
 from scripts.autopilot import queue, settings, verify_doctor
-from scripts.console import control, items, overview
+from scripts.console import control, deploy, items, overview
 
 STATIC_DIR = Path(__file__).parent / "static"
 FILES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
@@ -176,10 +176,12 @@ def failed_action(iid: str, action: str, text: str = "", queue_path: Path | None
 def route(method: str, path: str, body: dict | None = None) -> tuple[int, dict | list]:
     body = body or {}
     if method == "GET":
-        routes = {"/api/overview": overview.overview, "/api/decisions": overview.decision_list, "/api/items": items.item_list, "/api/log": log_tail, "/api/timers": timers, "/api/tunables": tunable_values, "/api/roles": roles.load}
+        routes = {"/api/overview": overview.overview, "/api/decisions": overview.decision_list, "/api/items": items.item_list, "/api/log": log_tail, "/api/timers": timers, "/api/tunables": tunable_values, "/api/roles": roles.load, "/api/deploy/candidates": deploy.candidates}
         if path.startswith("/api/item/"):
             d = items.item_detail(path.rsplit("/", 1)[1])
             return (200, d) if d else (404, {"error": "없는 항목"})
+        if path.startswith("/api/deploy/preview/"):
+            return 200, deploy.preview(path.rsplit("/", 1)[1])
         fn = routes.get(path)
         return (200, fn()) if fn else (404, {"error": "not found"})
     if path == "/api/control":
@@ -192,6 +194,8 @@ def route(method: str, path: str, body: dict | None = None) -> tuple[int, dict |
         r = control.set_timer(str(body.get("name", "")), bool(body.get("on")))
     elif path == "/api/tunables":
         r = control.set_tunables(body.get("values") or {})
+    elif path == "/api/deploy":
+        r = deploy.deploy(str(body.get("branch", "")))
     elif path.startswith("/api/review/"):
         r = review_action(path.rsplit("/", 1)[1], str(body.get("action", "")))
     elif path.startswith("/api/queued/"):
