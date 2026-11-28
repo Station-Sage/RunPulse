@@ -57,3 +57,38 @@ def build_readiness(conn: sqlite3.Connection, day: str) -> dict:
             "freshness": assess(conn, name, day, row) if name in FRESHNESS_SPEC else None,
         }
     return out
+
+
+# 게이지별 필수 입력 — TrainingBalanceCard 의 축별 reason_text 와 같은 형태로 사유 문장을 내려준다.
+_WELLNESS_INPUTS = (
+    ("수면", "sleep_score"), ("HRV", "hrv_weekly_avg"),
+    ("Body Battery", "body_battery_high"), ("스트레스", "avg_stress"),
+)
+_LOAD_INPUTS = dict(
+    cirs=(("훈련 부하(CTL)", "ctl"), ("부하 비율(ACWR)", "acwr")),
+    tsb=(("훈련 부하(CTL)", "ctl"), ("피로도(ATL)", "atl")),
+)
+
+
+def _wellness_row(conn: sqlite3.Connection, day: str) -> dict:
+    cur = conn.execute("SELECT * FROM daily_wellness WHERE date = ?", (day,))
+    row = cur.fetchone()
+    return dict(zip([d[0] for d in cur.description], row)) if row else dict()
+
+
+def build_readiness_gaps(conn: sqlite3.Connection, day: str) -> dict:
+    """{utrs|cirs|tsb: 부족한 입력을 설명하는 문장 | None}. 게이지 값이 있으면 None.
+
+    UTRS 는 당일 웰니스(수면·HRV 등), CIRS·TSB 는 훈련 부하 지표가 비었을 때 그 이름을 알려 준다.
+    """
+    out = dict.fromkeys(GAUGE_METRICS)
+    for name in GAUGE_METRICS:
+        if _value(conn, day, name)[0] is not None:
+            continue
+        if name == "utrs":
+            w = _wellness_row(conn, day)
+            missing = [label for label, col in _WELLNESS_INPUTS if w.get(col) is None]
+        else:
+            missing = [label for label, m in _LOAD_INPUTS[name] if _value(conn, day, m)[0] is None]
+        out[name] = ", ".join(missing) + " 입력을 기다리는 중이에요" if missing else "입력은 모두 있어요 · 계산 대기 중이에요"
+    return out

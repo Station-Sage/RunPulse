@@ -631,7 +631,7 @@
 - class **TriggerResult**: 없음
 - functions: connection_skip, days_since_last_sync, plan_incremental, trigger_incremental
 
-### `today_hero.py` (234줄) — Today 히어로·주간 스트립 데이터 — briefing.state 판정, 세션·조정·결손 caveat, week_compliance.
+### `today_hero.py` (235줄) — Today 히어로·주간 스트립 데이터 — briefing.state 판정, 세션·조정·결손 caveat, week_compliance.
 
 - functions: race_days_left, build_week, build_briefing_state, briefing_core, build_race_summary, build_today_extras
 
@@ -639,9 +639,9 @@
 
 - functions: get_today_narrative
 
-### `today_readiness.py` (59줄) — Today 게이지 데이터 — UTRS/CIRS/TSB의 값·전일 대비·서버 등급(status/status_label)·provider.
+### `today_readiness.py` (94줄) — Today 게이지 데이터 — UTRS/CIRS/TSB의 값·전일 대비·서버 등급(status/status_label)·provider.
 
-- functions: build_readiness
+- functions: build_readiness, build_readiness_gaps
 
 ### `today_reason_wording.py` (117줄) — Today 히어로 조정·보류 사유의 AI 다듬기 표면 (ADR-059 1단계) — 판정은 규칙 그대로, 문장만 원인과 오늘 세션을 잇는다.
 
@@ -4119,6 +4119,10 @@
 
 - functions: test_missing_metrics_are_none, test_gauge_carries_provider_and_delta
 
+### `test_today_readiness_gaps.py` (27줄) — tests/test_today_readiness_gaps.py — 빈 게이지의 부족 입력 사유(build_readiness_gaps).
+
+- functions: test_empty_db_names_missing_inputs_per_gauge, test_present_gauge_has_no_gap, test_wellness_partial_lists_only_missing
+
 ### `test_today_service.py` (445줄) — today_service 테스트 — Phase 7a D5 + Phase 7b L2 내러티브.
 
 - class **TestGetTodayStatus**: test_empty_data_returns_none_metrics, test_with_metrics, test_providers_surfaced_for_metric_cell
@@ -4412,7 +4416,7 @@
 - functions: run
 
 ---
-총 968개 파일
+총 969개 파일
 
 ## docstring 누락
 

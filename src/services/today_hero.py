@@ -222,13 +222,14 @@ def build_today_extras(conn: sqlite3.Connection, config: dict | None = None,
     """`/today` 응답의 v2 확장 필드: as_of / briefing_state / readiness / week_compliance / race_summary."""
     from datetime import datetime
 
-    from src.services.today_readiness import build_readiness
+    from src.services.today_readiness import build_readiness, build_readiness_gaps
     day = day or _date.today().isoformat()
     week = build_week(conn, day)
     return {
         "as_of": {"basis": "morning", "date": day, "computed_at": datetime.now().isoformat(timespec="seconds")},
         "briefing_state": build_briefing_state(conn, day, week, config),
         "readiness": build_readiness(conn, day),
+        "readiness_gaps": build_readiness_gaps(conn, day),
         "week_compliance": week,
         "race_summary": build_race_summary(conn, day),
     }

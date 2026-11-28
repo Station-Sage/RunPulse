@@ -802,6 +802,9 @@ export interface TodayReadinessV2 {
 	tsb: GaugeEntry | null;
 }
 
+/** 게이지가 비었을 때 부족한 입력을 설명하는 서버 사유(값이 있으면 null). */
+export type ReadinessGaps = Record<'utrs' | 'cirs' | 'tsb', string | null>;
+
 export type WeekDayState = 'pre_plan' | 'rest' | 'done' | 'partial' | 'missed' | 'skipped' | 'cross' | 'upcoming';
 
 export interface WeekDay {
@@ -832,6 +835,7 @@ export interface TodayResponse {
 	data_health?: DataHealth;
 	as_of?: { basis: 'morning'; date: string; computed_at: string };
 	readiness?: TodayReadinessV2;
+	readiness_gaps?: ReadinessGaps;
 	week_compliance?: WeekCompliance;
 	race_summary?: RaceSummary | null;
 	unlock?: import('../unlock').UnlockMap;
