@@ -170,3 +170,87 @@ class TestMoveItem:
         assert queue.move_item(p, "A", "top") == "이미 맨 앞"
         assert queue.move_item(p, "B", "up") == "대기 항목이 아님"
         assert queue.move_item(p, "D", "down") == "없는 동작"
+
+
+class TestNextBatch:
+    """next_batch — scope 겹침 기준 배치. 크기 1 이면 next_runnable 과 동일해야 한다(회귀 가드)."""
+
+    def _it(self, iid, scope, kind="code", critical=False, stage="queued", mode="auto", deps=None):
+        return queue.QueueItem(item_id=iid, text="t", stage=stage, mode=mode, kind=kind,
+                               scope=list(scope), critical=critical, deps=list(deps or []))
+
+    def _ids(self, batch):
+        return [i.item_id for i in batch]
+
+    def _assert_head_matches_runnable(self, items, max_size=3):
+        nxt = queue.next_runnable(items)
+        batch = queue.next_batch(items, max_size=max_size)
+        assert (batch[0].item_id if batch else None) == (nxt.item_id if nxt else None)
+
+    def test_empty_when_nothing_runnable(self):
+        assert queue.next_batch([]) == []
+        assert queue.next_batch([self._it("A", ["a.py"], stage="done")]) == []
+
+    def test_disjoint_scopes_run_alone(self):
+        items = [self._it("A", ["a.py"]), self._it("B", ["b.py"]), self._it("C", ["c.py"])]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["A"]
+        self._assert_head_matches_runnable(items)
+
+    def test_overlapping_scopes_are_grouped(self):
+        items = [self._it("A", ["hub.py", "a.py"]), self._it("B", ["hub.py"]), self._it("C", ["c.py"])]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["A", "B"]
+
+    def test_transitive_overlap_through_union(self):
+        # A-B 는 hub 로, B-C 는 x 로 겹침 → 전이적으로 한 배치
+        items = [self._it("A", ["hub.py"]), self._it("B", ["hub.py", "x.py"]), self._it("C", ["x.py"])]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["A", "B", "C"]
+
+    def test_cap_stops_growth(self):
+        items = [self._it(f"I{i}", ["hub.py"]) for i in range(5)]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["I0", "I1", "I2"]
+
+    def test_empty_scope_never_joins_as_follower(self):
+        items = [self._it("A", ["hub.py"]), self._it("docs-like", [], kind="code")]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["A"]
+
+    def test_empty_scope_anchor_runs_alone(self):
+        items = [self._it("A", []), self._it("B", ["b.py"])]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["A"]
+
+    def test_different_kind_not_grouped(self):
+        items = [self._it("A", ["hub.py"], kind="code"), self._it("B", ["hub.py"], kind="docs")]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["A"]
+
+    def test_critical_is_always_alone(self):
+        items = [self._it("A", ["hub.py"]), self._it("C", ["hub.py"], critical=True)]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["C"]
+        self._assert_head_matches_runnable(items)
+
+    def test_critical_not_pulled_into_batch(self):
+        items = [self._it("A", ["hub.py"]), self._it("B", ["hub.py"], critical=True)]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["B"]
+
+    def test_max_size_one_matches_next_runnable(self):
+        items = [self._it("A", ["hub.py"]), self._it("B", ["hub.py"])]
+        assert self._ids(queue.next_batch(items, max_size=1)) == ["A"]
+        self._assert_head_matches_runnable(items, max_size=1)
+
+    def test_deps_not_done_are_excluded(self):
+        # Z 가 아직 done 이 아니고 실행도 안 되는 상태(in_progress) → A 는 제외, B 만 실행 가능
+        items = [self._it("A", ["hub.py"], deps=["Z"]), self._it("Z", ["z.py"], stage="in_progress"),
+                 self._it("B", ["hub.py"])]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["B"]
+        self._assert_head_matches_runnable(items)
+
+    def test_real_aud_chain_capped(self):
+        # 실측 큐 패턴: today_hero.py / TodayHero.svelte 허브를 통해 4건이 전이적으로 묶이는 경우
+        items = [
+            self._it("AUD-407aeb", ["today_hero.py", "TodayHero.svelte"]),
+            self._it("AUD-077258", ["TodayHero.svelte", "today.py"]),
+            self._it("AUD-bd18e4", ["today.py", "hero_util.py"]),
+            self._it("AUD-7166fb", ["hero_util.py", "x.py"]),
+        ]
+        assert self._ids(queue.next_batch(items, max_size=3)) == ["AUD-407aeb", "AUD-077258", "AUD-bd18e4"]
+        assert self._ids(queue.next_batch(items, max_size=10)) == [
+            "AUD-407aeb", "AUD-077258", "AUD-bd18e4", "AUD-7166fb"]
+        self._assert_head_matches_runnable(items)
