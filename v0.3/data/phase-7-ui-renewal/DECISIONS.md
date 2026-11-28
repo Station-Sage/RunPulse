@@ -1548,3 +1548,6 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 
 ### [AUD-0eeb77] 재시도 메모 4 (2026-11-28)
 - 코드 변경 없음(구현·freshness 테스트 갱신은 이미 반영). verify 마지막 줄의 유일한 실패 원인은 scope 밖 `routes/coach/plan/[id]/session/[date]/+page.ts:33` 의 직접 호출이다. 같은 실패가 반복되므로 사람이 (1) verify 허용 목록에 `routes/coach/plan/\[id\]/session` 추가 또는 (2) 해당 파일을 scope 에 넣어 `planDetailLoad.ts` 경유로 바꾸는 쪽을 정해야 한다.
+
+### [AUD-0eeb77] 재시도 메모 5 (2026-11-28)
+- 재확인: grep 위반은 session/[date]/+page.ts:33 한 곳뿐. scope 밖이라 미수정, 메모 4 의 사람 결정 대기.
