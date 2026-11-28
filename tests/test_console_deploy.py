@@ -16,17 +16,22 @@ def fake_run(table: dict):
     return run
 
 
-def test_candidates_filters_base_and_zero_ahead():
-    run = fake_run({
-        "git for-each-ref": _r("origin/renew/data-architecture\norigin/feat/x\norigin/HEAD\n"),
-    })
+def test_candidates_filters_base_zero_ahead_and_symbolic_head():
+    # 심볼릭 origin/HEAD는 %(symref)가 채워져 나온다 — 이게 "origin"으로 오인되던 실제 버그 재현
+    refs = (
+        "refs/remotes/origin/HEAD refs/remotes/origin/renew/data-architecture\n"
+        "refs/remotes/origin/renew/data-architecture \n"
+        "refs/remotes/origin/feat/x \n"
+    )
 
     def run2(cmd, cwd=None, **kw):
+        if cmd[:2] == ["git", "for-each-ref"]:
+            return _r(refs)
         if cmd[:2] == ["git", "rev-list"]:
-            return _r("3\n") if "feat/x" in cmd[-1] else _r("0\n")
+            return _r("3\n") if cmd[-1].endswith("feat/x") else _r("0\n")
         if cmd[:2] == ["git", "log"]:
             return _r("feat: 작업\n")
-        return run(cmd, cwd=cwd, **kw)
+        return _r()
 
     out = deploy.candidates(run=run2)
     assert len(out) == 1 and out[0]["branch"] == "feat/x" and out[0]["ahead"] == 3

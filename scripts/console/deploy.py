@@ -36,14 +36,22 @@ def _head(cwd, run=subprocess.run) -> str:
 
 
 def candidates(run=subprocess.run) -> list[dict]:
-    """fetch 후 trunk에 없는 원격 브랜치 — 이름·앞선 커밋 수·최근 메시지. 앞선 게 없으면 뺀다."""
+    """fetch 후 trunk에 없는 원격 브랜치 — 이름·앞선 커밋 수·최근 메시지. 앞선 게 없으면 뺀다.
+
+    origin/HEAD 같은 심볼릭 참조는 %(symref)가 비어있지 않아 제외한다 — refname:short이
+    git 버전에 따라 "origin/HEAD" 대신 "origin"으로 축약돼 나와 브랜치로 오인하는 걸 막는다.
+    """
     _run(["git", "fetch", "origin", "--prune"], MAIN_DIR, run)
-    refs = _out(["git", "for-each-ref", "refs/remotes/origin", "--format=%(refname:short)"], MAIN_DIR, run)
+    refs = _out(["git", "for-each-ref", "refs/remotes/origin", "--format=%(refname) %(symref)"], MAIN_DIR, run)
     out = []
-    for ref in refs.splitlines():
-        name = ref.removeprefix("origin/")
+    for line in refs.splitlines():
+        refname, _, symref = line.partition(" ")
+        if symref:
+            continue
+        name = refname.removeprefix("refs/remotes/origin/")
         if name in _SKIP:
             continue
+        ref = f"origin/{name}"
         ahead = _out(["git", "rev-list", "--count", f"origin/{BASE_BRANCH}..{ref}"], MAIN_DIR, run)
         if not ahead.isdigit() or ahead == "0":
             continue
