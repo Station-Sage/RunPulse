@@ -35,7 +35,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import settings
+from . import queue_state, settings
 
 _ITEM_RE = re.compile(r"^- \*\*\[([A-Za-z0-9_-]+)\]\*\* (.*)$")
 _META_RE = re.compile(r"^(\s*)<!-- autopilot: (\{.*\}) -->\s*$")
@@ -65,7 +65,7 @@ class QueueItem:
     meta_line_no: int = -1   # 메타 주석 줄 번호, 없으면 -1
 
 
-def parse(path: Path) -> list[QueueItem]:
+def parse(path: Path, *, overlay: bool = True) -> list[QueueItem]:
     if not path.exists():
         return []
     lines = path.read_text(encoding="utf-8").splitlines()
@@ -108,7 +108,21 @@ def parse(path: Path) -> list[QueueItem]:
             j += 1
         items.append(item)
         i += 1
+    if overlay and queue_state.declares_external(path):
+        _overlay_state(path, items)
     return items
+
+
+def _overlay_state(path: Path, items: list[QueueItem]) -> None:
+    """external 모드: 상태 필드를 상태 파일 값으로 덮는다. 상태 레코드가 없는 항목은 메타 값을 시드로 쓴다."""
+    recs = queue_state.load(queue_state.state_path_for(path))
+    for it in items:
+        rec = recs.get(it.item_id)
+        if not rec:
+            continue
+        for k in queue_state.STATE_FIELDS:
+            if k in rec:
+                setattr(it, k, rec[k])
 
 
 def find_malformed_meta(path: Path) -> list[str]:
@@ -216,7 +230,7 @@ def move_item(path: Path, item_id: str, where: str) -> str:
 
 def update_item(path: Path, item_id: str, **fields) -> None:
     """항목의 메타 주석 한 줄만 갱신. 문서의 나머지 내용은 손대지 않는다."""
-    items = parse(path)
+    items = parse(path, overlay=False)  # 메타 줄 위치만 필요 — 상태 파일이 아직 없어도 첫 기록을 허용
     target = next((it for it in items if it.item_id == item_id), None)
     if target is None or target.meta_line_no < 0:
         raise ValueError(f"메타 주석 없는 항목은 갱신 불가: {item_id}")
@@ -232,13 +246,19 @@ def update_item(path: Path, item_id: str, **fields) -> None:
     for k in _EXTRA_FIELDS:
         setattr(target, k, fields.get(k, getattr(target, k)))
 
+    external = queue_state.declares_external(path)
+    if external:
+        st = {k: fields[k] for k in queue_state.STATE_FIELDS if k in fields}
+        if st:
+            queue_state.update(queue_state.state_path_for(path), item_id, st)
     lines = path.read_text(encoding="utf-8").splitlines()
     indent_m = _META_RE.match(lines[target.meta_line_no])
     indent = indent_m.group(1) if indent_m else "  "
     # kind/scope/verify는 값이 있을 때만 적는다 — docs(기본값) 항목의 메타 줄 모양을
     # 지금까지와 동일하게 유지해 기존 항목 diff를 안 만든다.
-    meta = {"stage": target.stage, "mode": target.mode,
-             "attempts": target.attempts, "deps": target.deps}
+    meta = {"mode": target.mode, "deps": target.deps}
+    if not external:  # external 모드에서는 상태(stage·attempts)를 메타에 쓰지 않는다
+        meta.update({"stage": target.stage, "attempts": target.attempts})
     if target.kind != "docs":
         meta["kind"] = target.kind
     if target.scope:
@@ -247,7 +267,7 @@ def update_item(path: Path, item_id: str, **fields) -> None:
         meta["verify"] = target.verify
     if target.critical:
         meta["critical"] = True
-    for k in _EXTRA_FIELDS:
+    for k in (() if external else _EXTRA_FIELDS):
         if getattr(target, k):
             meta[k] = getattr(target, k)
     lines[target.meta_line_no] = f"{indent}<!-- autopilot: {json.dumps(meta, ensure_ascii=False)} -->"
