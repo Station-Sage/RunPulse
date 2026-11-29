@@ -1,4 +1,5 @@
 // Training Balance 표시 문구(순수) — 상태·기준·주석 텍스트, 요약 문장, 표 행. 테스트: tests/balanceView.test.mjs
+import { formatPace } from './format.ts';
 import { metricDetailHref } from './metricDetail.ts';
 import type { BalanceAxis, BalanceBasis, BalanceStatus, TrainingBalance } from './types/trainingBalance.ts';
 
@@ -162,6 +163,17 @@ export interface AuxRow extends AuxMeta {
 	key: AuxKey;
 	value: string;
 	mono: boolean;
+	/** 값의 산출 근거 한 줄(현재는 Tanda 만). */
+	note: string | null;
+}
+
+/** 'Tanda 필요 볼륨' 기준 문구 — 목표 레이스 또는 현재 VDOT 의 마라톤 페이스. 근거가 없으면 null.
+ *  서버 페이스는 초 단위 반올림이라 완주 기록으로 환산하지 않는다(몇십 초 어긋남). */
+export function tandaNote(aux: TrainingBalance['aux']): string | null {
+	const pace = aux.tanda_target_pace_s_km;
+	if (aux.tanda_required_km == null || pace == null || !aux.tanda_basis) return null;
+	const who = aux.tanda_basis === 'goal' ? '목표 레이스' : '현재 VDOT 마라톤';
+	return `${who} 페이스 ${formatPace(pace)} 기준`;
 }
 
 const fixed = (v: number | null, d: number) => (v == null ? '—' : v.toFixed(d));
@@ -177,7 +189,8 @@ export function auxRows(aux: TrainingBalance['aux']): AuxRow[] {
 		key,
 		...AUX_TERMS[key],
 		value: values[key],
-		mono: key !== 'tids_pattern'
+		mono: key !== 'tids_pattern',
+		note: key === 'tanda_required_km' ? tandaNote(aux) : null
 	}));
 }
 

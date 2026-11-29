@@ -20,7 +20,7 @@
 <PageHead title="훈련 균형 · Library" heading={null} />
 
 <div class="flex h-12 items-center gap-2 border-b border-border-subtle px-4">
-	<a href="{base}/library/metrics" class="shrink-0 text-fg-muted" aria-label="메트릭 브라우저로">‹</a>
+	<a href="{base}/library/metrics" class="tap -ml-2 inline-flex shrink-0 items-center justify-center text-fg-muted" aria-label="메트릭 브라우저로">‹</a>
 	<nav aria-label="경로" class="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted">
 		<a href="{base}/library" class="hover:text-fg-secondary">Library</a>
 		<span aria-hidden="true">›</span>

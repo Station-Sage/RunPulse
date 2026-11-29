@@ -9,6 +9,7 @@
 	import { metricCoachHref } from '$lib/coachMetricPrefill';
 	import Icon from '$lib/components/Icon.svelte';
 	import AiMark from '$lib/components/AiMark.svelte';
+	import ProviderBadge from '$lib/components/ProviderBadge.svelte';
 	import { isAiWorded } from '$lib/aiWording';
 
 	let {
@@ -155,6 +156,17 @@
 		</section>
 	{/if}
 
+	{#if data.input_sources?.length}
+		<section class="flex flex-col gap-1.5" data-testid="breakdown-input-sources">
+			<h2 class="text-xs uppercase tracking-wide text-fg-muted">입력 출처</h2>
+			<ul class="flex flex-col gap-1">
+				{#each data.input_sources as s (s.key)}
+					<li class="flex items-center justify-between text-sm"><span>{s.label}</span><ProviderBadge provider={s.provider} /></li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
 	<!-- ③원천 -->
 	{#if data.sources.length > 0}
 		<section class="flex flex-col gap-1.5">
@@ -163,9 +175,9 @@
 				<div class="flex items-center justify-between rounded-md bg-surface-2 px-3 py-2 text-sm">
 					<div class="flex flex-col">
 						{#if src.type === 'activity' && src.id != null && onDrillTerm && src.unit === 'TRIMP'}
-							<button type="button" class="text-left text-semantic-teal hover:underline" data-testid="source-activity" onclick={() => onDrillTerm(`m.trimp@a${src.id}`)}>{src.label} ›</button>
+							<button type="button" class="tap-min text-left text-semantic-teal hover:underline" data-testid="source-activity" onclick={() => onDrillTerm(`m.trimp@a${src.id}`)}>{src.label} ›</button>
 						{:else if src.type === 'wellness_day' && src.date}
-							<a href="{base}/library/wellness/{src.date}" class="text-left text-semantic-teal hover:underline" data-testid="source-wellness">{src.label} ›</a>
+							<a href="{base}/library/wellness/{src.date}" class="tap-min text-left text-semantic-teal hover:underline" data-testid="source-wellness">{src.label} ›</a>
 						{:else}
 							<span>{src.label}</span>
 						{/if}
@@ -217,6 +229,6 @@
 		{:else}
 			<span data-testid="footer-compare-none">RunPulse 단독 산출</span>
 		{/if}
-		<a href={metricCoachHref(base, data.slug, data.scope.id)} class="text-fg-secondary underline" data-testid="footer-coach">Coach에게 묻기 →</a>
+		<a href={metricCoachHref(base, data.slug, data.scope.id)} class="tap-min text-fg-secondary underline" data-testid="footer-coach">Coach에게 묻기 →</a>
 	</section>
 </div>

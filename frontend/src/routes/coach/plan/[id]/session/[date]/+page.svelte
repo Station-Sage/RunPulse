@@ -53,18 +53,18 @@
 		<div class="flex flex-col items-center gap-2 px-4 py-10 text-center">
 			<p class="text-fg-secondary">세션을 불러올 수 없습니다</p>
 			<p class="text-xs text-fg-muted">{data.errorMessage}</p>
-			<a href="{base}/coach/plan/{data.goalId}" class="mt-2 text-sm text-semantic-amber hover:underline">‹ 플랜 상세</a>
+			<a href="{base}/coach/plan/{data.goalId}" class="tap-min mt-2 text-sm text-semantic-amber hover:underline">‹ 플랜 상세</a>
 		</div>
 	{:else if data.session}
 		<!-- 헤더 -->
 		<div class="border-b border-border-subtle px-4 py-4">
-			<div class="mb-1 flex items-center gap-1 text-xs text-fg-muted">
+			<nav aria-label="경로" class="mb-1 flex items-center gap-1 text-xs text-fg-muted">
 				<a href="{base}/coach" class="hover:underline">코치</a>
 				<span>/</span>
 				<a href="{base}/coach/plan/{data.session.goal.id}" class="hover:underline">{data.session.goal.name}</a>
 				<span>/</span>
 				<span>{data.session.week_index}주차 {dayLabel(data.date)}</span>
-			</div>
+			</nav>
 			{#if data.session.goal.status === 'cancelled'}
 				<span class="mr-1 inline-block rounded-full bg-surface-3 px-2 py-0.5 text-xs text-fg-muted" data-testid="plan-cancelled-badge">취소된 플랜</span>
 			{/if}

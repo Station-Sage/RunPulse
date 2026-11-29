@@ -105,7 +105,7 @@
 
 <!-- 헤더: 2단 브레드크럼(48px) -->
 <div class="flex h-12 items-center gap-2 border-b border-border-subtle px-4">
-	<a href="{metricsBackHref(base)}" class="shrink-0 text-fg-muted" aria-label="메트릭 브라우저로">‹</a>
+	<a href="{metricsBackHref(base)}" class="tap -ml-2 inline-flex shrink-0 items-center justify-center text-fg-muted" aria-label="메트릭 브라우저로">‹</a>
 	<nav aria-label="경로" class="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted">
 		<a href="{base}/library" class="hover:text-fg-secondary">Library</a>
 		<span aria-hidden="true">›</span>
@@ -121,7 +121,7 @@
 		<a href="{base}/library/providers/{data.trend.compare_group.key}" class="ml-auto shrink-0 rounded-full border border-border-subtle px-2.5 py-1 text-xs text-fg-secondary">소스 비교</a>
 	{/if}
 	{#if fromToday(page.url.search)}
-		<a href="{base}/today" class="ml-auto shrink-0 rounded-full border border-border-subtle px-2.5 py-1 text-xs text-fg-secondary">‹ Today로</a>
+		<a href="{base}/today" class="tap-min ml-auto shrink-0 rounded-full border border-border-subtle px-2.5 py-1 text-xs text-fg-secondary">‹ Today로</a>
 	{/if}
 </div>
 

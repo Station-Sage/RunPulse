@@ -29,6 +29,7 @@ import sqlite3
 from datetime import datetime, timedelta
 
 from src.metrics.bands import BANDS, grade
+from src.services.input_provenance import input_sources
 from src.services.metric_display import HIGHER_IS_BETTER, display_name
 from src.services.metrics_explain_activity import explain_trimp_activity
 from src.services.metrics_explain_conclusion import build_conclusion
@@ -240,6 +241,7 @@ def get_metric_explain(conn: sqlite3.Connection, scope_type: str, scope_id: str,
             "terms": terms,
         },
         "sources": sources,
+        **({"input_sources": inputs} if scope_type == "daily" and (inputs := input_sources(conn, scope_id, slug)) else {}),
         "provider": {
             "kind": "runpulse_calc",
             "version": self_row.get("algorithm_version", ""),

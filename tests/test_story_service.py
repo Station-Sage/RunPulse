@@ -150,3 +150,17 @@ def test_chips_carry_link_targets(conn):
     assert longest["activity_id"] == aid and longest["slug"] is None
     assert all("slug" in c and "activity_id" in c for c in s["chips"])
     assert all(c["slug"] == "ctl" for c in s["chips"] if c["label"].startswith("CTL"))
+
+
+def test_compare_range_and_zone_basis(conn):
+    """AUD-4bf512 — 비교 행의 목록 범위와 강도 분포 존 출처·활동 수."""
+    aid = conn.execute(
+        "INSERT INTO activity_summaries (source, source_id, name, activity_type, start_time, distance_m, duration_sec)"
+        " VALUES ('intervals', 'z1', 'Run', 'running', '2025-03-05T07:00:00', 10000, 3600)").lastrowid
+    conn.execute("INSERT INTO metric_store (scope_type, scope_id, metric_name, json_value, provider, is_primary)"
+                 " VALUES ('activity', ?, 'hr_zones_detail', '[600,600,1200,600,600]', 'intervals', 1)", (str(aid),))
+    story = ss.build_story(conn, "2025-03")
+    assert story["compare"][0]["range"] == {"from": "2025-03-01", "to": "2025-03-31",
+                                            "prev_from": "2025-02-01", "prev_to": "2025-02-28"}
+    assert story["intensity"]["activities"] == 1
+    assert story["intensity"]["zone_basis"] == [{"provider": "intervals", "basis": "intervals_zones"}]

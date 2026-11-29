@@ -11,6 +11,8 @@
 	import WellnessCores from '$lib/components/WellnessCores.svelte';
 	import WellnessTrends from '$lib/components/WellnessTrends.svelte';
 	import MetricTerm from '$lib/components/MetricTerm.svelte';
+	import SourceBadge from '$lib/components/SourceBadge.svelte';
+	import ProviderBadge from '$lib/components/ProviderBadge.svelte';
 	import { metricDetailHref } from '$lib/metricDetail';
 	import { termInfo } from '$lib/metricTerms';
 	import type { WellnessDayPageData } from './+page';
@@ -68,7 +70,7 @@
 				</p>
 				{#if d.readiness.utrs}
 					<p class="mt-1 text-xs text-fg-muted" data-testid="readiness-evidence">
-						<a href={metricDetailHref(base, 'utrs', data.date)} class="underline">근거 보기</a>
+						<a href={metricDetailHref(base, 'utrs', data.date)} class="tap-min underline">근거 보기</a>
 						{#if d.readiness.utrs.inputs?.length}
 							· {d.readiness.utrs.inputs.map((i) => `${i.key} ${Math.round(i.value)}`).join(' · ')}
 						{/if}
@@ -101,6 +103,7 @@
 							{Math.round(r.value)}
 						</p>
 						<p class="mt-1 text-xs text-fg-muted">{r.status_label}</p>
+						<p class="mt-1">{#if r.provider?.startsWith('runpulse')}<SourceBadge kind="calc" detail={r.algo_version ? `계산 v${r.algo_version}` : undefined} />{:else}<ProviderBadge provider={r.provider} />{/if}</p>
 					{:else}
 						<p class="mt-1 text-sm text-fg-muted">데이터 수집 중</p>
 					{/if}

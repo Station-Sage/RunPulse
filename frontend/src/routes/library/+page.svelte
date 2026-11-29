@@ -60,7 +60,7 @@
 		<section class="px-4" aria-label="최근 활동">
 			<div class="mb-2 flex items-center justify-between">
 				<h2 class="text-xs font-medium uppercase tracking-wide text-fg-muted">최근 활동</h2>
-				<a href="{base}/library/activities" class="text-xs text-fg-muted hover:text-fg-secondary">전체 보기 →</a>
+				<a href="{base}/library/activities" class="tap-min text-xs text-fg-muted hover:text-fg-secondary">전체 보기 →</a>
 			</div>
 			<LibraryBlock load={() => getActivities({ per_page: 5 })} skeletonClass="h-40">
 				{#snippet children(res)}
@@ -76,7 +76,7 @@
 		<section class="px-4" aria-label="신발" data-testid="library-shoes">
 			<div class="mb-2 flex items-center justify-between">
 				<h2 class="text-xs font-medium uppercase tracking-wide text-fg-muted">신발</h2>
-				<a href="{base}/library/shoes" class="text-xs text-fg-muted hover:text-fg-secondary">전체 보기 →</a>
+				<a href="{base}/library/shoes" class="tap-min text-xs text-fg-muted hover:text-fg-secondary">전체 보기 →</a>
 			</div>
 			<LibraryBlock load={() => getShoes(false)} skeletonClass="h-24">
 				{#snippet children(res)}

@@ -1,5 +1,7 @@
 // frontend/src/lib/predictionCompare.ts
 // 레이스 예측 3경로 비교 표시용 순수 함수(P7-PRED-72). 테스트: frontend/tests/predictionCompare.test.mjs
+import type { PredictionProfile } from './types/index';
+import { providerLabel } from './provider.ts';
 
 export interface CompareRow {
 	key: 'garmin' | 'ref' | 'self' | 'r4' | 'r4_asym';
@@ -82,4 +84,17 @@ export function hrBasisLine(hrmax: number | null | undefined, lthr: number | nul
 	if (hrmax != null) parts.push(`최대 ${Math.round(hrmax)}`);
 	if (lthr != null) parts.push(`LTHR ${Math.round(lthr)}`);
 	return parts.length ? parts.join(' · ') : null;
+}
+
+/** 심박 근거 행별 출처 줄(AUD-5feed0) — 값이 있든 없든 HRmax·LTHR 각각 항상 한 줄. */
+export function hrSourceLines(hp: NonNullable<PredictionProfile['hr_profile']>): { self: string[]; ref: string[] } {
+	const self = [
+		hp.self.hrmax != null ? 'HRmax · 최근 1년 활동 최대심박(자체 계산)' : 'HRmax · 활동 심박 기록 없음',
+		hp.self.lthr_source === 'races' ? 'LTHR · 최근 대회 심박(자체 계산)' : 'LTHR · 최대심박의 91.7% 공식(자체 계산)'
+	];
+	const ref = hp.ref;
+	if (!ref) return { self, ref: ['출처 없음 · 기기 심박 기준값이 들어오지 않았어요'] };
+	const who = providerLabel(ref.source as Parameters<typeof providerLabel>[0]);
+	const line = (label: string, v: number | null) => `${label} · ${v != null ? who : '값 없음'}`;
+	return { self, ref: [line('HRmax', ref.hrmax), line('LTHR', ref.lthr)] };
 }

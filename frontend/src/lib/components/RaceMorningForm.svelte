@@ -18,7 +18,7 @@
 <section aria-label="레이스 아침 폼" class="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface-2 p-4">
 	<div class="flex items-center justify-between">
 		<span class="text-sm font-semibold">레이스 아침 폼</span>
-		<a href="{base}/library/metrics/tsb" class="text-xs text-fg-muted underline-offset-2 hover:underline">TSB 추이 ›</a>
+		<a href="{base}/library/metrics/tsb" class="tap-min text-xs text-fg-muted underline-offset-2 hover:underline">TSB 추이 ›</a>
 	</div>
 	<div class="grid grid-cols-2 gap-3">
 		{#each proj.scenarios as sc (sc.key)}

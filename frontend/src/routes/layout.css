@@ -259,6 +259,24 @@ body {
 	min-height: 2.75rem;
 	min-width: 2.75rem;
 }
+/* AUD-6aa0c3 — 작은 글씨 링크·접기 제목의 24px 하한(WCAG 2.5.8). 문장 속 링크는 예외라 쓰지 않는다.
+   44px 가 필요한 주요 버튼은 .tap. display 는 inline-block 이라 말줄임(truncate)이 유지된다. */
+.tap-min {
+	display: inline-block;
+	min-height: 1.5rem;
+	min-width: 1.5rem;
+	line-height: 1.5rem;
+}
+summary.tap-min {
+	display: list-item;
+}
+/* 경로(breadcrumb) 링크는 화면마다 클래스를 붙이지 않고 여기서 한 번에 */
+nav[aria-label='경로'] a {
+	display: inline-block;
+	min-height: 1.5rem;
+	min-width: 1.5rem;
+	line-height: 1.5rem;
+}
 .sheet-bottom {
 	max-height: 85dvh;
 	overflow-y: auto;

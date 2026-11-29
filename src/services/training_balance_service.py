@@ -97,6 +97,7 @@ def _aux(conn: sqlite3.Connection, as_of: str, shape_js: dict, tids_js: dict) ->
         p = metrics_service.get_daily_metric_as_of(conn, name, as_of, max_age_days=7)
         return p["value"] if p else None
     return {"tsb": num("tsb"), "monotony": num("monotony"), "tanda_required_km": shape_js.get("tanda_required_km"),
+            "tanda_basis": shape_js.get("basis"), "tanda_target_pace_s_km": shape_js.get("target_pace_s_km"),
             "tids_pattern": tids_js.get("pattern"), "race_share_of_quality": None}  # D3: 레이스 분리는 후속
 
 

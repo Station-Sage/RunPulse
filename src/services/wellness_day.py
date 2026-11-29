@@ -66,6 +66,15 @@ def _stats(vals: list[float]) -> tuple[float, float] | None:
     return mean, math.sqrt(var)
 
 
+def _provider(conn: sqlite3.Connection, name: str, day: str) -> str | None:
+    row = conn.execute(
+        "SELECT provider FROM metric_store WHERE scope_type='daily' AND scope_id=?"
+        " AND metric_name=? AND is_primary=1 AND numeric_value IS NOT NULL",
+        (day, name),
+    ).fetchone()
+    return None if row is None else row[0]
+
+
 def _metric(conn: sqlite3.Connection, name: str, day: str) -> float | None:
     row = conn.execute(
         "SELECT numeric_value FROM metric_store WHERE scope_type='daily' AND scope_id=?"
@@ -103,6 +112,7 @@ def _readiness(conn: sqlite3.Connection, day: str) -> dict:
             continue
         inputs, algo = _readiness_inputs(conn, name, day)
         out[name] = {"value": v, "status": g["status"], "status_label": g["label"],
+                     "provider": _provider(conn, name, day),
                      "inputs": inputs, "algo_version": algo}
     return out
 
@@ -225,9 +235,12 @@ def build_day(conn: sqlite3.Connection, day: str, today: str) -> dict:
         "readiness": readiness,
         "sleep": {"score": core.get("sleep_score"), "duration_sec": core.get("sleep_duration_sec"),
                   "mean30_sec": (baselines.get("sleep_duration_sec") or {}).get("mean30"),
-                  "stages": _stages(conn, day)},
+                  "stages": _stages(conn, day),
+                  # 점수·시간은 daily_wellness 코어 값이라 출처 미상, 단계만 metric_store provider 가 있다.
+                  "stages_provider": next((p for k in _STAGE_KEYS if (p := _provider(conn, f"sleep_{k}_sec", day))), None)},
         "body_battery": {"high": core.get("body_battery_high"), "low": core.get("body_battery_low"),
-                         "charged": _metric(conn, "sleep_body_battery_change", day)},
+                         "charged": _metric(conn, "sleep_body_battery_change", day),
+                         "charged_provider": _provider(conn, "sleep_body_battery_change", day)},
         "baselines": baselines,
         "as_of": {"avg_stress": as_of_t, "steps": as_of_t} if as_of_t else None,
     }

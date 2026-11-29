@@ -1625,3 +1625,18 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 
 ### [AUD-dd4c72] 사용자 확정 (2026-11-29)
 - **사용자 확정**: 재정의 적용 — 재개발 투입(C안, 콘솔에서 확정).
+
+## [AUD 수동 개발] 오토파일럿 미완 18건 직접 구현 (2026-11-29, fix/aud-manual-18)
+- **사용자 확정(대화)**:
+  - AUD-10007c: metric_store 에 provider 가 있는 값만 서비스 배지, daily_wellness 코어 값은 "출처 미상"(스키마 변경 없음).
+  - AUD-f57640: 콘솔 '폐기'를 번복하고 직접 개발(카드 전체 링크 + 출처 배지).
+  - AUD-bc11a9: 쓰는 곳이 없어진 `session.goal_id` 는 추가하지 않고 완료. 다음 세션 카드 링크만 `ctaRoutes` 헬퍼로 통일.
+  - AUD-6aa0c3: 실측 추천안 승인 — 전역 규칙 없이 반복 부품만 고친다(`.tap-min` 24px, 경로 링크 공통 규칙, 뒤로가기 `.tap`, ⓘ 24px, 문장 속 링크는 예외). 재발 검사 `scripts/synth_smoke/pw/tap_targets.mjs`. 합성 DB 32개 화면에서 24px 미만 1건(카드 전체 링크), 간격 기준 위반 0건.
+- **구현 판단**:
+  - 히어로 새 상태 `pre_plan`·`skipped`·`completed`. 플랜 기간 안에서 행이 없는 날은 기존대로 `rest`.
+  - 플랜 기준값(`plan_baseline`): 시작된 최근 재계획 앵커, 없으면 목표 생성일. 기준일 앞 7일 안의 값, 임계 CTL ±10% · VDOT ±1.0.
+  - 출처(`input_provenance`): 값 일치로 코어 값 출처를 추정하지 않는다.
+  - Tanda 근거는 페이스만 표시(서버 페이스가 초 단위 반올림이라 완주 기록 환산은 어긋남).
+  - AUD-0eeb77: grep 검사를 피하려던 `getTodaysAdjustment` 함수 참조 우회를 직접 호출로 원복.
+- **후속**: 예측 요약의 입력 provider 배지(AUD-5feed0 1안), 웰니스 코어 값 출처 컬럼(AUD-10007c 1안), 출처 배지 detail(버전·시각, AUD-0734c9).
+

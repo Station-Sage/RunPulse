@@ -6,7 +6,10 @@
 	import { base } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import type { StoryData } from '$lib/api/story';
-	import { deltaPctText, isoWeekId, riskPeakText, storyScope, thisMonthId } from '$lib/storyPeriod';
+	import { deltaPctText, isoWeekId, riskPeakText, storyScope, thisMonthId, zoneBasisText } from '$lib/storyPeriod';
+	import { rangeListPath } from '$lib/activityFilters';
+	import { providerLabel } from '$lib/provider';
+	import type { ProviderKey } from '$lib/types';
 	import Icon from '$lib/components/Icon.svelte';
 	import AiMark from '$lib/components/AiMark.svelte';
 	import { milestoneIconName } from '$lib/milestoneIcon';
@@ -39,6 +42,7 @@
 			: []
 	);
 	const risk = $derived(s.risk_peak ? riskPeakText(s.risk_peak) : null);
+	const zoneBasis = $derived(zoneBasisText(s.intensity, (p) => providerLabel(p as ProviderKey)));
 </script>
 
 <PageHead title={`${s.period.label} 훈련 이야기`} headingHidden />
@@ -96,8 +100,13 @@
 					<li class="flex items-center justify-between rounded bg-surface-2 p-2 text-sm">
 						<span>{c.label}</span>
 						<span class="text-right">
-							<span class="font-semibold">{c.value}</span>
-							<span class="block text-xs text-fg-muted">{deltaPctText(c.delta_pct)} (이전 {c.prev})</span>
+							{#if c.range}
+								<a href="{base}{rangeListPath(c.range.from, c.range.to)}" class="tap inline-flex items-center justify-end font-semibold underline" aria-label="{c.label} {c.value} — 이 기간 활동 보기" data-testid="story-compare-link">{c.value}</a>
+								<span class="block text-xs text-fg-muted">{deltaPctText(c.delta_pct)} <a href="{base}{rangeListPath(c.range.prev_from, c.range.prev_to)}" class="tap inline-flex items-center underline" aria-label="이전 {c.label} {c.prev} — 이전 기간 활동 보기" data-testid="story-compare-prev-link">(이전 {c.prev})</a></span>
+							{:else}
+								<span class="font-semibold">{c.value}</span>
+								<span class="block text-xs text-fg-muted">{deltaPctText(c.delta_pct)} (이전 {c.prev})</span>
+							{/if}
 						</span>
 					</li>
 				{/each}
@@ -119,6 +128,7 @@
 							<span class="w-10 text-right">{pct}%</span>
 						</div>
 					{/each}
+					{#if zoneBasis}<p class="text-xs text-fg-muted" data-testid="story-zone-basis">{zoneBasis}</p>{/if}
 				</div>
 			{/if}
 		</section>

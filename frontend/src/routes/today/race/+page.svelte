@@ -38,7 +38,7 @@
 <DrillPanel scopeType="daily" scopeId={localDateString()}>
 <div class="mx-auto flex max-w-5xl flex-col gap-4 p-4">
 	<div class="flex items-center justify-between">
-		<a href="{base}/today" class="text-sm text-fg-muted hover:text-fg-primary">‹ 오늘</a>
+		<a href="{base}/today" class="tap-min text-sm text-fg-muted hover:text-fg-primary">‹ 오늘</a>
 		<PageHead title="레이스 허브" class="text-base font-semibold" />
 		<span class="w-10"></span>
 	</div>

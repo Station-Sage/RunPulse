@@ -156,3 +156,9 @@ export function serializeFilters(s: ActivityFilterState): string {
 export function appliedCount(s: Pick<ActivityFilterState, 'sport' | 'type' | 'distMin'>): number {
 	return [s.sport, s.type, s.distMin].filter(Boolean).length;
 }
+
+/** 기간 근거 링크 — 그 기간의 러닝 활동 목록. 종목을 비우면 전체. */
+export function rangeListPath(from: string, to: string, sport = 'running'): string {
+	const state: ActivityFilterState = { preset: null, month: '', from, to, sport, type: '', sort: 'date', distMin: '', q: '' };
+	return `/library/activities${serializeFilters(state)}`;
+}

@@ -27,7 +27,7 @@ def test_as_of_cuts_future_values():
     d = date(2026, 1, 15)
     assert get_vdot_adj(c, d) == 40.0
     assert get_marathon_shape_pct(c, d) == 40.0
-    assert get_latest_fitness(c, d) == {"ctl": 40.0, "atl": 41.0, "tsb": -1.0}
+    assert get_latest_fitness(c, d) == {"ctl": 40.0, "atl": 41.0, "tsb": -1.0, "ctl_as_of": "2026-01-01"}
 
 
 def test_as_of_before_data_is_empty():

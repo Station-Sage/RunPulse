@@ -30,7 +30,7 @@
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 p-4">
 	<div class="flex items-center justify-between">
-		<a href="{base}/today/race" class="text-sm text-fg-muted hover:text-fg-primary">‹ 레이스 허브</a>
+		<a href="{base}/today/race" class="tap-min text-sm text-fg-muted hover:text-fg-primary">‹ 레이스 허브</a>
 		<PageHead title="예측에 쓰는 대회" class="text-base font-semibold" />
 		<span class="w-10"></span>
 	</div>

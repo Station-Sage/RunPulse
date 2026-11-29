@@ -10,6 +10,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, timedelta
 
+from src.services.plan_baseline import plan_baseline
 from src.training import week_compliance
 from src.training.adjuster import adjust_todays_plan
 from src.training.goals import get_active_goal, get_goal
@@ -155,6 +156,8 @@ def get_active_plan(conn: sqlite3.Connection, goal_id: int | None = None) -> dic
         "week_index": week_index,
         "workouts": workouts,
         "ctl_current": ctl_current,
+        "ctl_as_of": fitness.get("ctl_as_of"),
+        "baseline": plan_baseline(conn, goal) if goal["status"] == "active" else None,
         "ctl_scale": ctl_scale(conn, ctl_current),
         "compliance_pct": compliance_pct,
         "compliance": _plan_compliance(conn, goal),

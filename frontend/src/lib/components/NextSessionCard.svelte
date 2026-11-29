@@ -6,6 +6,7 @@
 	import { weekProgressLabel, workoutLabel } from '$lib/format';
 	import { base } from '$app/paths';
 	import { planNewHref, roadmapLabel } from '$lib/planPrefill';
+	import { planDetail, sessionDetail } from '$lib/ctaRoutes';
 	import { sessionTargetParts } from '$lib/sessionTarget';
 	import { adjustmentBadge } from '$lib/adjustmentView';
 	import { invalidate } from '$app/navigation';
@@ -83,14 +84,14 @@
 {:else if nextSession === null}
 	<div class="rounded-xl bg-surface-2 p-3">
 		<p class="mb-1 text-xs text-fg-muted">
-			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}<CtlEvidence ctl={plan.ctl_current} {today} />
+			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}<CtlEvidence ctl={plan.ctl_current} asOf={plan.ctl_as_of} {today} />
 		</p>
 		<p class="text-sm text-fg-secondary">이번 주 남은 세션이 없습니다</p>
 	</div>
 {:else}
 	<div class="flex flex-col gap-2">
 		<p class="text-xs text-fg-muted">
-			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}<CtlEvidence ctl={plan.ctl_current} {today} />
+			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}<CtlEvidence ctl={plan.ctl_current} asOf={plan.ctl_as_of} {today} />
 		</p>
 
 		<div class="rounded-xl bg-surface-2 p-3">
@@ -120,14 +121,14 @@
 
 			<div class="mt-2 flex gap-3">
 				<a
-					href="{base}/coach/plan/{plan.goal.id}/session/{nextSession.date}"
-					class="text-xs text-fg-secondary hover:text-fg-primary"
+					href="{base}{sessionDetail(plan.goal.id, nextSession.date)}"
+					class="tap-min text-xs text-fg-secondary hover:text-fg-primary"
 				>
 					세션 상세 →
 				</a>
 				<a
-					href="{base}/coach/plan/{plan.goal.id}"
-					class="text-xs text-fg-secondary hover:text-fg-primary"
+					href="{base}{planDetail(plan.goal.id)}"
+					class="tap-min text-xs text-fg-secondary hover:text-fg-primary"
 				>
 					전체 계획 보기 →
 				</a>

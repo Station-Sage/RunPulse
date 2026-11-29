@@ -9,6 +9,8 @@
 	import { inlineConfirm } from '$lib/overlay';
 	import Icon from '$lib/components/Icon.svelte';
 	import AdjustmentCard from '$lib/components/plan/AdjustmentCard.svelte';
+	import PlanBaselineStrip from '$lib/components/plan/PlanBaselineStrip.svelte';
+	import SourceBadge from '$lib/components/SourceBadge.svelte';
 	import { invalidate, invalidateAll } from '$app/navigation';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import PlanWeeksTable from '$lib/components/plan/PlanWeeksTable.svelte';
@@ -23,6 +25,7 @@
 	import { ctlBar } from '$lib/planDetailView';
 	import { createStreamFollower } from '$lib/streamed';
 
+	let baselineLinked = $state(false);
 	let undoBusy = $state(false);
 	let confirmUndo = $state<number | null>(null);
 	async function undoLast(id: number) {
@@ -112,14 +115,14 @@
 				<p class="text-fg-secondary">플랜을 불러올 수 없습니다</p>
 				<p class="text-xs text-fg-muted">{data.errorMessage}</p>
 			{/if}
-			<a href="{base}/coach" class="mt-2 text-sm text-semantic-amber hover:underline">‹ 코치 홈</a>
+			<a href="{base}/coach" class="tap-min mt-2 text-sm text-semantic-amber hover:underline">‹ 코치 홈</a>
 		</div>
 	{:else if data.plan}
 		<!-- 헤더 -->
 		<div class="border-b border-border-subtle px-4 py-4">
 			<div class="mb-1 flex items-center gap-2">
-				<a href="{base}{PLAN_NEW}" class="ml-auto text-xs text-fg-muted hover:underline" data-testid="plan-new-link">새 플랜</a>
-				<a href="{base}/coach/plan?past=1" class="text-xs text-fg-muted hover:underline">지난 플랜</a>
+				<a href="{base}{PLAN_NEW}" class="tap-min ml-auto text-xs text-fg-muted hover:underline" data-testid="plan-new-link">새 플랜</a>
+				<a href="{base}/coach/plan?past=1" class="tap-min text-xs text-fg-muted hover:underline">지난 플랜</a>
 			</div>
 			<h1 class="text-base font-semibold">{data.plan.goal.name}</h1>
 			{#if data.plan.goal.status === 'cancelled'}
@@ -131,7 +134,7 @@
 					· 레이스 {data.plan.goal.race_date}
 				{/if}
 				{#if data.plan.goal.target_time_sec}
-					· 목표 {formatDuration(data.plan.goal.target_time_sec)}
+					· 목표 {formatDuration(data.plan.goal.target_time_sec)} <SourceBadge kind="user_input" />
 				{/if}
 			</p>
 			{#if entry.value?.last}
@@ -147,7 +150,7 @@
 						</span>
 					{/if}
 				</p>
-			{:else if entry.value?.eligible}
+			{:else if entry.value?.eligible && !baselineLinked}
 				<a href="{base}/coach/plan/replan" class="mt-2 inline-flex min-h-11 items-center text-xs text-semantic-amber hover:underline">남은 일정 다시 맞추기 · 훈련 방식 변경 →</a>
 			{/if}
 
@@ -156,13 +159,22 @@
 				{@const bar = ctlBar(data.plan.ctl_current, data.plan.ctl_scale)}
 				<div class="mt-3">
 					<div class="mb-1 flex items-center justify-between text-xs text-fg-muted">
-						<span>현재 CTL{#if bar} <span class="text-[11px]">· {bar.caption}</span>{/if}</span>
+						<span>현재 CTL <SourceBadge kind="calc" detail={data.plan.ctl_as_of ? `${data.plan.ctl_as_of} 값` : undefined} />{#if bar} <span class="text-[11px]">· {bar.caption}</span>{/if}</span>
 						<span class="font-medium text-fg-secondary">{Math.round(data.plan.ctl_current)}</span>
 					</div>
 					{#if bar}<div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-3" data-testid="ctl-bar">
 						<div class="h-full rounded-full bg-semantic-teal" style="width: {bar.pct}%"></div>
 					</div>{/if}
 				</div>
+			{/if}
+
+			{#if data.plan.baseline}
+				<PlanBaselineStrip
+					baseline={data.plan.baseline}
+					raceDate={entry.value?.eligible ? data.plan.goal.race_date : null}
+					{today}
+					onBanner={(linked) => (baselineLinked = linked)}
+				/>
 			{/if}
 
 			{#if data.plan.compliance && data.plan.compliance.sessions.total > 0}

@@ -26,6 +26,12 @@ export function euroRo(word: string): string {
 	return `${word}${final === 0 || final === 8 ? '로' : '으로'}`;
 }
 
+/** '2026-09-29' → '9월 29일 (화)' */
+export function shortDate(date: string): string {
+	const [y, m, d] = date.split('-').map(Number);
+	return `${m}월 ${d}일 (${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`;
+}
+
 /** "아침 기준 · 9월 27일 (일)" — 하루 한 번 아침 스냅샷임을 밝히는 B3 헤더 문구. */
 export function morningAsOf(date: string): string {
 	const [y, m, d] = date.split('-').map(Number);
@@ -41,7 +47,7 @@ export interface HeroView {
 	/** adjustment/hold 줄이 AI 다듬은 문장인지(AiMark 표시). */
 	aiWorded: boolean;
 	tone: 'neutral' | 'caution' | 'done';
-	cta: 'plan_new' | 'activity' | 'race_hub' | null;
+	cta: 'plan_new' | 'plan' | 'activity' | 'race_hub' | null;
 }
 
 /** 휴식·레이스 당일 근거 재료 — 서버가 내려준 게이지 값·목표만(임계값 판정 없음). */
@@ -104,6 +110,17 @@ function heroBase(b: BriefingStateFields, adj: HeroAdjustment | null, adjustment
 			return { headline: `오늘 ${km} 달렸어요`, sub: '', adjustment: null, hold: null, tone: 'done', cta: 'activity' };
 		case 'rest':
 			return { headline: '오늘은 휴식', sub: restEvidenceText(ev), adjustment, hold, tone: adj ? 'caution' : 'neutral', cta: ev?.goal ? 'race_hub' : null };
+		case 'pre_plan': {
+			const date = b.session?.date;
+			return { headline: '플랜이 아직 시작 전이에요', sub: date ? `${shortDate(date)}부터 시작해요${b.session?.title ? ` · 첫 훈련 ${b.session.title}` : ''}` : '',
+				adjustment: null, hold: null, tone: 'neutral', cta: 'plan' };
+		}
+		case 'skipped':
+			return { headline: '오늘은 건너뛰었어요', sub: b.session?.title ? `원래 계획 · ${b.session.title}` : '',
+				adjustment: null, hold: null, tone: 'neutral', cta: 'plan' };
+		case 'completed':
+			return { headline: '오늘 완료 ✓ (수동 기록)', sub: b.session?.title ? `계획 · ${b.session.title}` : '',
+				adjustment: null, hold: null, tone: 'done', cta: 'plan' };
 		case 'race_week':
 			if (b.today_result) { // 이미 뛴 날은 done 계열 문구가 레이스 주간 문구보다 앞선다
 				const ratio = b.today_result.plan_ratio_pct;
