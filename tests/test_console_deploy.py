@@ -1,4 +1,5 @@
 """배포(C5) — 머지·게이트·push·p0 반영·서비스 재시작을 run() 가짜로 검증(실제 git/systemctl 미호출)."""
+import sys
 from types import SimpleNamespace
 
 from scripts.console import deploy
@@ -138,3 +139,21 @@ def test_deploy_skips_p0_when_host_dirty(tmp_path):
     steps = [s["step"] for s in r["log"]]
     assert r["ok"] is True and steps == ["merge", "gate", "push", "ops_merge"]
     assert r["log"][-1]["ok"] is False
+
+
+def test_ops_gate_runs_trunk_tests_with_console_interpreter():
+    calls = []
+
+    def run(cmd, cwd=None, **kw):
+        calls.append((cmd, cwd, kw.get("timeout")))
+        return _r()
+
+    assert deploy._ops_gate(run) == (True, "")
+    cmd, cwd, timeout = calls[0]
+    assert cmd[:3] == ["env", f"OPS_PYTHON={sys.executable}", "scripts/test_ops.sh"]
+    assert cwd == deploy.MAIN_DIR and timeout >= 300
+
+
+def test_audit_changes_count_as_ops():
+    assert deploy._touches_ops(["scripts/audit/loop.py"])
+    assert not deploy._touches_ops(["audit/reports/a.json", "src/a.py"])
