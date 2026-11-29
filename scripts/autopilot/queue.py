@@ -25,8 +25,9 @@
   stage=review로 넘어간다(하나라도 실패하면 failed). 비어있으면
   ".venv/bin/python -m pytest tests/ -q" 기본값을 쓴다.
 
-기존 BACKLOG.md 포맷(`- **[ID]** ...`)을 그대로 쓰므로 사람이 읽는 문서 하나가
-SSOT다 — 별도 JSON 큐 파일을 두지 않는다(문서 중복·불일치 방지).
+정의(mode·deps·scope·verify 등)는 BACKLOG.md 메타에 두고, BACKLOG 헤더에
+`<!-- autopilot-state: external -->` 선언이 있으면 런타임 상태(stage·attempts·fail_* 등)는
+queue_state.json 이 권위다(S1·S2a). 선언이 없으면 상태도 메타 줄에 함께 둔다(이행 전 동작).
 """
 from __future__ import annotations
 
