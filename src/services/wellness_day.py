@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 
 from src.metrics.bands import grade
 from src.utils.timefmt import to_iso_instant
+from src.utils.wellness_source import providers_for
 
 MIN_N = 7
 Z_MIN = 0.5  # 근거로 삼을 최소 |z|
@@ -221,7 +222,9 @@ def build_day(conn: sqlite3.Connection, day: str, today: str) -> dict:
     row = conn.execute("SELECT * FROM daily_wellness WHERE date = ?", (day,)).fetchone()
     core = dict(row) if row else {}
     is_today = day == today
-    base = {"has_record": bool(row), "is_today": is_today, "nav": _nav(conn, day), "week": _week(conn, day)}
+    base = {"has_record": bool(row), "is_today": is_today, "nav": _nav(conn, day), "week": _week(conn, day),
+            # 코어 값의 항목별 출처 {컬럼: provider} — 키가 없으면 출처 미상(ADR-073)
+            "providers": providers_for(conn, day)}
     if not row:
         return {**base, "headline": None, "readiness": _readiness(conn, day), "sleep": None,
                 "body_battery": None, "baselines": {}, "as_of": None}
@@ -236,7 +239,7 @@ def build_day(conn: sqlite3.Connection, day: str, today: str) -> dict:
         "sleep": {"score": core.get("sleep_score"), "duration_sec": core.get("sleep_duration_sec"),
                   "mean30_sec": (baselines.get("sleep_duration_sec") or {}).get("mean30"),
                   "stages": _stages(conn, day),
-                  # 점수·시간은 daily_wellness 코어 값이라 출처 미상, 단계만 metric_store provider 가 있다.
+                  # 점수·시간의 출처는 providers, 단계는 metric_store provider.
                   "stages_provider": next((p for k in _STAGE_KEYS if (p := _provider(conn, f"sleep_{k}_sec", day))), None)},
         "body_battery": {"high": core.get("body_battery_high"), "low": core.get("body_battery_low"),
                          "charged": _metric(conn, "sleep_body_battery_change", day),

@@ -10,8 +10,14 @@
 	let {
 		sleep,
 		date,
-		meanN = null
-	}: { sleep: NonNullable<WellnessDetailData['sleep']>; date: string; meanN?: number | null } = $props();
+		meanN = null,
+		providers = {}
+	}: {
+		sleep: NonNullable<WellnessDetailData['sleep']>;
+		date: string;
+		meanN?: number | null;
+		providers?: NonNullable<WellnessDetailData['providers']>;
+	} = $props();
 	const segs = $derived(stageSegments(sleep.stages));
 	const STAGE_BG: Record<string, string> = {
 		deep: 'var(--color-series-1)',
@@ -29,7 +35,10 @@
 		<a href={metricDetailHref(base, 'sleep_score', date)} class="text-xs text-fg-muted after:absolute after:inset-0 after:rounded-xl" data-testid="sleep-card-link">수면 <span aria-hidden="true">›</span></a>
 		<span class="font-mono text-2xl font-semibold leading-none">{sleep.score ?? '—'}<span class="ml-1 text-xs font-normal text-fg-muted">점</span></span>
 	</div>
-	<p class="mt-2 flex items-center gap-2 font-mono text-lg"><a href={metricDetailHref(base, 'sleep_duration_sec', date)} class="tap relative z-10 inline-flex items-center">{fmtDur(sleep.duration_sec)}</a><ProviderBadge provider={null} /></p>
+	<p class="mt-2 flex items-center gap-2 font-mono text-lg"><a href={metricDetailHref(base, 'sleep_duration_sec', date)} class="tap relative z-10 inline-flex items-center">{fmtDur(sleep.duration_sec)}</a><ProviderBadge provider={providers.sleep_duration_sec} /></p>
+	{#if sleep.score != null && providers.sleep_score !== providers.sleep_duration_sec}
+		<p class="mt-1 flex items-center gap-1 text-[10px] text-fg-muted">점수 <ProviderBadge provider={providers.sleep_score} /></p>
+	{/if}
 	{#if delta != null}
 		<p class="text-xs text-fg-muted">30일 평균 {fmtDur(sleep.mean30_sec)} 대비 {delta} <span>({mean30Basis(meanN)})</span></p>
 	{/if}

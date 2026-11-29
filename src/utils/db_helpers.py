@@ -16,6 +16,8 @@ import sqlite3
 from datetime import datetime
 from typing import Any, Optional
 
+from src.utils import wellness_source
+
 log = logging.getLogger(__name__)
 
 
@@ -476,13 +478,14 @@ _WELLNESS_COLUMNS = [
 
 
 def upsert_daily_wellness(
-    conn: sqlite3.Connection, data: dict, *, overwrite: bool = False
+    conn: sqlite3.Connection, data: dict, *, overwrite: bool = False, provider: str | None = None
 ) -> int:
     """daily_wellness UPSERT. UNIQUE(date) 기준.
 
     Merge 전략: 기본은 기존 NULL인 필드만 채움.
     overwrite=True는 새 non-null 값으로 갱신한다. 하루 중 여러 번 동기화되는
     소스(Garmin)가 부분 하루치 값(걸음수, 스트레스, RHR 등)을 최종값으로 갱신하기 위함.
+    실제로 쓴 컬럼만 provider 를 출처로 남긴다(None 이면 그 컬럼의 옛 출처 삭제).
     """
     date_val = data.get("date")
     if not date_val:
@@ -515,6 +518,7 @@ def upsert_daily_wellness(
                 f"UPDATE daily_wellness SET {set_clause} WHERE date = ?",
                 list(updates.values()) + [date_val],
             )
+            wellness_source.record(conn, date_val, updates, provider)
 
         return existing_dict["id"]
     else:
@@ -525,6 +529,7 @@ def upsert_daily_wellness(
             f"INSERT INTO daily_wellness ({', '.join(cols)}) VALUES ({placeholders})",
             vals,
         )
+        wellness_source.record(conn, date_val, [c for c in cols if data[c] is not None], provider)
         return cur.lastrowid
 
 

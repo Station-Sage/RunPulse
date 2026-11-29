@@ -584,3 +584,10 @@
 
 - 문제: `test $(grep … | wc -l) -eq 0` 같은 개수형 부재 검사는 hit 위치를 출력하지 않아 absence_hit 로 진단되지 않았고, hit 파일이 scope 밖이면 모델이 고칠 수 없어 3회 실패 후 결정 카드로 올라왔다.
 - 결정(사용자 승인): (1) 개수형 부재 검사도 absence_hit. (2) `hit_target` 이 내부 grep 을 재실행해 scope 밖 hit 파일을 찾고, 재시도 전에 scope 에 자동 추가한다. (3) 추가할 대상이 없으면 조기에 결정 카드. (4) develop 완료와 verify 통과를 한 줄 로그로 합치고 test 단계 시작 로그는 남기지 않는다(flow.py 는 verify_state 로 4단계 표시 유지).
+
+## ADR-073: 웰니스 코어 값의 출처는 값을 쓰는 시점에 항목별로 기록한다 (2026-11-29, AUD-96df8d)
+- 배경: `daily_wellness` 는 Garmin·Intervals 값을 한 행에 병합하고 출처를 남기지 않아 화면이 '출처 미상'이었다. AUD-10007c 의 "스키마 변경 없음" 결정을 사용자 확정으로 바꾼다.
+- 결정: v52 `daily_wellness_source(date, column_name, provider)`. 컬럼 추가 대신 별도 테이블(항목이 늘어도 스키마 불변). 기록은 `src/utils/wellness_source.py` 한 곳, 실제로 쓴 값만. provider 모르는 쓰기는 옛 출처 삭제. 병합 우선순위는 불변.
+- 과거 데이터: `scripts/backfill_wellness_source.py` — 원본 응답에 그 항목 값을 가진 서비스가 하나뿐인 날만. 값 비교 추정 금지. 기본 dry-run.
+- 함께 수정: Garmin 체중이 없는 `source` 컬럼 조건 때문에 저장되지 않던 버그 → upsert(overwrite).
+- 가드: `tests/test_wellness_source_guard.py` — 새 직접 쓰기 SQL 은 실패.

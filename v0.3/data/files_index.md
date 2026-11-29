@@ -236,7 +236,7 @@
 - class **ExportError**: 없음
 - functions: check_free_space, build_archive
 
-### `export_groups.py` (100줄) — 내보내기 그룹 정의 — 허용 목록(allow-list). 목록에 없는 테이블은 절대 내보내지 않는다(data-export §2.1).
+### `export_groups.py` (101줄) — 내보내기 그룹 정의 — 허용 목록(allow-list). 목록에 없는 테이블은 절대 내보내지 않는다(data-export §2.1).
 
 - class **TableDef**: 없음
 - class **GroupDef**: 없음
@@ -289,7 +289,7 @@
 
 - functions: race_date_window, check_checkin, check_plan_request, target_pace_error
 
-### `input_provenance.py` (58줄) — 계산 지표 입력의 출처(provider) — 게이지 배지와 분해(explain) 시트가 같이 쓴다(AUD-7497cf·10007c).
+### `input_provenance.py` (60줄) — 계산 지표 입력의 출처(provider) — 게이지 배지와 분해(explain) 시트가 같이 쓴다(AUD-7497cf·10007c).
 
 - functions: metric_provider, input_sources
 
@@ -687,7 +687,7 @@
 
 - functions: load_input, adapt_plan
 
-### `wellness_day.py` (246줄) — 웰니스 /:date 일 상세 — 헤드라인·근거·준비도·수면·Body Battery·기준선·7일 점·이전/다음 날짜.
+### `wellness_day.py` (249줄) — 웰니스 /:date 일 상세 — 헤드라인·근거·준비도·수면·Body Battery·기준선·7일 점·이전/다음 날짜.
 
 - functions: percentile_band, build_day
 
@@ -1013,9 +1013,9 @@
 
 - class **GarminBulkLoader**: load
 
-### `garmin_daily_extensions.py` (425줄) — Garmin 일별 확장 API — race_predictions, training_status, fitness_metrics,
+### `garmin_daily_extensions.py` (417줄) — Garmin 일별 확장 API — race_predictions, training_status, fitness_metrics,
 
-- functions: sync_daily_race_predictions, sync_daily_training_status, sync_daily_fitness_metrics, sync_daily_user_summary, sync_daily_all_day_stress, sync_daily_body_battery_events, sync_daily_heart_rates, sync_daily_hydration, sync_daily_weigh_ins, sync_daily_running_tolerance
+- functions: sync_daily_race_predictions, sync_daily_training_status, sync_daily_fitness_metrics, sync_daily_user_summary, sync_daily_all_day_stress, sync_daily_body_battery_events, sync_daily_heart_rates, sync_daily_hydration, weigh_in_kg, sync_daily_weigh_ins, sync_daily_running_tolerance
 
 ### `garmin_helpers.py` (91줄) — Garmin 동기화 공통 헬퍼.
 
@@ -1062,7 +1062,7 @@
 
 - functions: fetch_and_save_interval_laps
 
-### `intervals_wellness_sync.py` (108줄) — Intervals.icu 웰니스 / 피트니스 동기화.
+### `intervals_wellness_sync.py` (109줄) — Intervals.icu 웰니스 / 피트니스 동기화.
 
 - functions: sync_wellness
 
@@ -1095,7 +1095,7 @@
 
 - functions: orphan_activity_count, reextract_laps_streams
 
-### `reprocess.py` (304줄) — Raw payload(Layer 0)에서 Layer 1/2 재구축.
+### `reprocess.py` (305줄) — Raw payload(Layer 0)에서 Layer 1/2 재구축.
 
 - functions: reprocess_all
 
@@ -1707,7 +1707,7 @@
 
 - functions: get_training_paces, get_race_predictions, get_marathon_volume_targets, get_race_volume_targets, vdot_to_t_pace, t_pace_to_vdot
 
-### `db_helpers.py` (761줄) — RunPulse v0.3 DB 헬퍼 유틸리티.
+### `db_helpers.py` (766줄) — RunPulse v0.3 DB 헬퍼 유틸리티.
 
 - functions: upsert_payload, get_payload, upsert_activity, get_activity, get_activity_list, upsert_metric, upsert_metrics_batch, get_primary_metric, get_primary_metrics, get_all_providers, get_metrics_by_category, get_metric_history, upsert_daily_wellness, get_db_status, upsert_laps_batch, upsert_streams_batch, load_activity_streams, upsert_best_efforts_batch
 
@@ -1848,6 +1848,10 @@
 ### `vo2max_source.py` (53줄) — Garmin VO2max 값 선택 — 일별 정밀값(maxmet)과 활동별 정수값 중 더 최근 측정 우선 (DESIGN-GARMIN-VO2MAX-PRECISE D3).
 
 - functions: garmin_vo2max_between, garmin_vo2max_asof
+
+### `wellness_source.py` (49줄) — daily_wellness 값의 항목별 출처(provider) 기록·조회 — daily_wellness_source (v52, ADR-073).
+
+- functions: record, providers_for, fill_if_null
 
 ### `worker_count.py` (53줄) — 웹 프로세스 워커 수 추정 — gunicorn `--workers`/`-w`, `GUNICORN_CMD_ARGS`, `WEB_CONCURRENCY`. 메모리 상태 기능의 단일 워커 전제 점검용.
 
@@ -2376,7 +2380,7 @@
 
 ### `test_aud_manual_services.py` (123줄) — AUD 수동 개발분 — 히어로 상태(2fc0cf·3c3a14), CTL 기준일(98113e), 플랜 기준값(dd4c72), 입력 출처(7497cf),
 
-- functions: conn, test_before_plan_start_is_pre_plan_with_first_session, test_user_skip_is_skipped_with_original_session, test_manual_completion_without_activity_is_completed, test_latest_fitness_picks_newest_per_metric, test_plan_baseline_delta_and_missing, test_plan_baseline_uses_started_replan_anchor, test_input_sources_unknown_for_wellness_core, test_input_sources_empty_for_external_gauge_value, test_balance_aux_carries_tanda_basis
+- functions: conn, test_before_plan_start_is_pre_plan_with_first_session, test_user_skip_is_skipped_with_original_session, test_manual_completion_without_activity_is_completed, test_latest_fitness_picks_newest_per_metric, test_plan_baseline_delta_and_missing, test_plan_baseline_uses_started_replan_anchor, test_input_sources_unknown_for_wellness_core_without_record, test_input_sources_empty_for_external_gauge_value, test_balance_aux_carries_tanda_basis
 
 ### `test_audit_agents.py` (25줄)
 
@@ -3041,6 +3045,10 @@
 ### `test_db_schema_v50.py` (31줄) — 스키마 v50 — context_episodes.kind CHECK 에 injury 추가(재생성, 행·id·인덱스 보존, 멱등).
 
 - functions: test_rebuild_preserves_rows_and_indexes, test_fresh_db_has_injury
+
+### `test_db_schema_v52.py` (23줄) — 스키마 v52 — daily_wellness_source(가산·멱등).
+
+- functions: test_additive_and_idempotent, test_fresh_db_has_table
 
 ### `test_db_setup.py` (234줄) — db_setup 테스트.
 
@@ -4360,6 +4368,18 @@
 
 - functions: conn, test_get_wellness_detail_full, test_get_wellness_detail_core, test_get_wellness_detail_metrics_by_category, test_get_wellness_detail_sleep_category, test_get_wellness_detail_hr_category, test_get_wellness_detail_body_category, test_get_wellness_detail_stress_category, test_get_wellness_detail_readiness_summary, test_get_wellness_detail_no_data, test_get_wellness_detail_default_date, test_get_wellness_trend_full, test_get_wellness_trend_includes_utrs, test_get_wellness_trend_with_gaps, test_get_wellness_trend_empty
 
+### `test_wellness_source.py` (87줄) — 웰니스 값 출처 기록 — 실제로 쓴 값만, 쓰기 경로별(ADR-073).
+
+- functions: test_fill_only_keeps_existing_source, test_overwrite_changes_source_only_on_write, test_write_without_provider_clears_stale_source, test_intervals_live_sync_records_non_null_only, test_user_summary_steps_fill_records_only_when_filled, test_weigh_in_is_saved, test_api_and_gauge_inputs_expose_source, test_reprocess_clear_removes_sources, test_unmigrated_db_is_noop
+
+### `test_wellness_source_backfill.py` (59줄) — 출처 백필 — 값을 가진 서비스가 하나뿐일 때만, 기본 dry-run(ADR-073).
+
+- functions: test_single_source_only, test_dry_run_writes_nothing_and_keeps_existing, test_unparsable_service_skips_the_day, test_cli_apply_makes_backup
+
+### `test_wellness_source_guard.py` (23줄) — 가드 — daily_wellness 를 직접 쓰는 곳은 출처를 함께 기록해야 한다(ADR-073).
+
+- functions: test_direct_writes_are_known
+
 ### `test_wlei.py` (105줄)
 
 - class **TestWLEI**: test_basic, test_hot_weather, test_cold_weather, test_no_trimp, test_json_value, test_confidence
@@ -4413,6 +4433,10 @@
 
 - functions: main
 
+### `backfill_wellness_source.py` (132줄) — 과거 daily_wellness 값의 출처 백필 (ADR-073) — 기본 dry-run, --apply 로만 쓴다(적용 전 DB 백업).
+
+- functions: run_backfill, main
+
 ### `check_data_consistency.py` (222줄) — RunPulse 데이터 정합성 검증 v1.5
 
 - functions: check_all, main
@@ -4437,7 +4461,7 @@
 
 - functions: check_doc_numbers, check_docstrings, check_phase2_extractors, check_phase3_sync
 
-### `check_docs_phase_b.py` (252줄) — check_docs 검사 18~22 — Phase 4 Metrics·Phase 5 서비스·Phase 6 적재·감사 인벤토리·결정-상태 불변식.
+### `check_docs_phase_b.py` (255줄) — check_docs 검사 18~22 — Phase 4 Metrics·Phase 5 서비스·Phase 6 적재·감사 인벤토리·결정-상태 불변식.
 
 - functions: check_phase4_metrics, check_phase5_services, check_phase6_load_validate, check_audit_inventory, check_decision_stage_consistency
 
@@ -4510,7 +4534,7 @@
 - functions: run
 
 ---
-총 991개 파일
+총 997개 파일
 
 ## docstring 누락
 

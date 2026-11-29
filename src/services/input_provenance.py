@@ -1,13 +1,14 @@
 """계산 지표 입력의 출처(provider) — 게이지 배지와 분해(explain) 시트가 같이 쓴다(AUD-7497cf·10007c).
 
-metric_store 에 있는 입력만 출처를 안다. daily_wellness 코어 값(수면·HRV·Body Battery·스트레스)은 출처 컬럼이
-없고 여러 소스가 같은 행에 병합되므로 provider=None("출처 미상") — 추정해서 채우지 않는다.
+metric_store 입력은 행의 provider, daily_wellness 코어 값(수면·HRV·Body Battery·스트레스)은
+daily_wellness_source 에 기록된 출처를 쓴다. 기록이 없으면 provider=None("출처 미상") — 추정해서 채우지 않는다.
 """
 from __future__ import annotations
 
 import sqlite3
 
 from src.utils.db_helpers import get_primary_metric
+from src.utils.wellness_source import providers_for
 
 _RUNPULSE = "runpulse:formula_v1"
 # 게이지 → (key, 라벨, 원천). 원천 'wellness'=daily_wellness 컬럼, 'metric'=metric_store 지표.
@@ -48,11 +49,12 @@ def input_sources(conn: sqlite3.Connection, day: str, gauge: str) -> list[dict]:
     cur = conn.execute("SELECT * FROM daily_wellness WHERE date = ?", (day,))
     found = cur.fetchone()
     wellness = dict(zip([d[0] for d in cur.description], found)) if found else {}
+    sources = providers_for(conn, day)
     out = []
     for key, label, origin, name in _INPUTS.get(gauge, ()):
         if origin == "wellness":
             if wellness.get(name) is not None:
-                out.append({"key": key, "label": label, "provider": None})
+                out.append({"key": key, "label": label, "provider": sources.get(name)})
         elif (provider := metric_provider(conn, day, name)) is not None:
             out.append({"key": key, "label": label, "provider": provider})
     return out

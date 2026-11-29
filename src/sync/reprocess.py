@@ -104,6 +104,7 @@ def _clear_derived_data(conn: sqlite3.Connection, source: str | None):
         conn.execute("DELETE FROM activity_streams")
         conn.execute("DELETE FROM activity_best_efforts")
         conn.execute("DELETE FROM daily_wellness")
+        conn.execute("DELETE FROM daily_wellness_source")
     conn.commit()
     log.info("Cleared derived data for source=%s", source or "all")
 
@@ -282,7 +283,7 @@ def _reprocess_wellness(conn, source, stats):
 
             core = extractor.extract_wellness_core(date_str, **payloads)
             if core:
-                save_daily_wellness(conn, date_str, core, overwrite=(src == "garmin"))
+                save_daily_wellness(conn, date_str, core, overwrite=(src == "garmin"), provider=src)
                 stats["wellness"] += 1
 
             metrics = extractor.extract_wellness_metrics(date_str, **payloads)

@@ -6,7 +6,8 @@ import json
 import sqlite3
 from typing import TYPE_CHECKING
 
-from src.utils.db_helpers import upsert_metric
+from src.utils import wellness_source
+from src.utils.db_helpers import upsert_daily_wellness, upsert_metric
 from src.sync.garmin_helpers import _store_raw_payload, _upsert_daily_detail_metric
 from src.sync.wellness_series import ingest_hr_day
 from src.sync.garmin_ref_sync import sync_lactate_threshold, sync_race_predictions
@@ -167,10 +168,7 @@ def sync_daily_user_summary(
     # daily_wellness 는 날짜당 1행(source 컬럼 없음) — 존재하는 steps 만 비어 있을 때 보완
     steps = data.get("totalSteps") or data.get("steps")
     if steps is not None:
-        conn.execute(
-            "UPDATE daily_wellness SET steps = COALESCE(steps, ?) WHERE date = ?",
-            (steps, date_str),
-        )
+        wellness_source.fill_if_null(conn, date_str, "steps", steps, "garmin")
 
     # daily_detail_metrics 추가 필드
     extra: dict[str, object] = {
@@ -343,6 +341,19 @@ def sync_daily_hydration(
                 pass
 
 
+def weigh_in_kg(data) -> float | None:
+    """weigh-ins 응답에서 당일 가장 최근 측정값(kg). 없으면 None."""
+    entries = (
+        data if isinstance(data, list)
+        else data.get("dateWeightList") or data.get("weightSamples") or []
+    )
+    latest = entries[-1] if entries else None
+    if not latest:
+        return None
+    weight_g = latest.get("weight")
+    return weight_g / 1000 if weight_g and weight_g > 500 else latest.get("weightInKg")
+
+
 def sync_daily_weigh_ins(
     conn: sqlite3.Connection,
     client: "Garmin",
@@ -359,29 +370,10 @@ def sync_daily_weigh_ins(
 
     _store_raw_payload(conn, "weigh_ins_day", date_str, data)
 
-    entries = (
-        data if isinstance(data, list)
-        else data.get("dateWeightList") or data.get("weightSamples") or []
-    )
-    if not entries:
-        return
-
-    # 당일 가장 최근 측정값 사용
-    latest = entries[-1] if entries else None
-    if not latest:
-        return
-
-    weight_g = latest.get("weight")
-    weight_kg = weight_g / 1000 if weight_g and weight_g > 500 else latest.get("weightInKg")
+    weight_kg = weigh_in_kg(data)
     if weight_kg:
-        try:
-            conn.execute(
-                """UPDATE daily_wellness SET weight_kg = ?
-                   WHERE date = ? AND source = 'garmin'""",
-                (float(weight_kg), date_str),
-            )
-        except sqlite3.OperationalError:
-            pass
+        upsert_daily_wellness(
+            conn, {"date": date_str, "weight_kg": float(weight_kg)}, overwrite=True, provider="garmin")
         try:
             _upsert_daily_detail_metric(
                 conn, date_str, "weigh_in_kg", metric_value=float(weight_kg)

@@ -155,7 +155,7 @@ def sync_wellness(
 
             core = extractor.extract_wellness_core(ds, wellness=w)
             if core:
-                save_daily_wellness(conn, ds, core)
+                save_daily_wellness(conn, ds, core, provider="intervals")
 
             metrics = extractor.extract_wellness_metrics(ds, wellness=w)
             if metrics:

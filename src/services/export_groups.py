@@ -49,7 +49,8 @@ EXPORT_GROUPS: tuple[GroupDef, ...] = (
         _t("activity_streams", fk=True), _t("activity_stream_meta", fk=True),
         _t("wellness_series", "date", optional=True))),
     GroupDef("metrics", "지표·웰니스·예측·마일스톤", (
-        _t("metric_store", "scope_id"), _t("daily_wellness", "date"), _t("prediction_snapshots", "as_of"),
+        _t("metric_store", "scope_id"), _t("daily_wellness", "date"), _t("daily_wellness_source", "date", optional=True),
+        _t("prediction_snapshots", "as_of"),
         _t("milestones", "date")), default=True),
     GroupDef("plans", "목표·훈련 계획", (
         _t("goals"), _t("planned_workouts", "date"), _t("plan_adjustments"), _t("plan_progression"),

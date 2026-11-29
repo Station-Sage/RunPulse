@@ -1115,6 +1115,7 @@ export interface WellnessDetailData {
 		stages_provider?: ProviderKey | null;
 	} | null;
 	body_battery: { high: number | null; low: number | null; charged: number | null; charged_provider?: ProviderKey | null } | null;
+	providers?: Record<string, ProviderKey>; // 코어 값 항목별 출처(daily_wellness 컬럼명). 키가 없으면 출처 미상
 	baselines: Record<string, WellnessBaseline>;
 	as_of: { avg_stress: string; steps: string } | null;
 }

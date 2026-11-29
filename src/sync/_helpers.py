@@ -96,10 +96,10 @@ def save_best_efforts(
 
 
 def save_daily_wellness(
-    conn: sqlite3.Connection, date_str: str, core: dict, *, overwrite: bool = False
+    conn: sqlite3.Connection, date_str: str, core: dict, *, provider: str, overwrite: bool = False
 ) -> int:
     core["date"] = date_str
-    return upsert_daily_wellness(conn, core, overwrite=overwrite)
+    return upsert_daily_wellness(conn, core, overwrite=overwrite, provider=provider)
 
 
 def save_daily_fitness(

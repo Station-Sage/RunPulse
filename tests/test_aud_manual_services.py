@@ -105,7 +105,7 @@ def test_plan_baseline_uses_started_replan_anchor(conn):
     assert (b["as_of"], b["source"], b["drifted"]) == ("2026-09-21", "replan", False)
 
 
-def test_input_sources_unknown_for_wellness_core(conn):
+def test_input_sources_unknown_for_wellness_core_without_record(conn):
     conn.execute("INSERT INTO daily_wellness (date, sleep_score) VALUES (?, 80)", (DAY,))
     _metric(conn, DAY, "utrs", 70)
     _metric(conn, DAY, "tsb", -3, provider="intervals", primary=1)

@@ -39,9 +39,9 @@
 	const moved = $derived(movedNotice(data.movedFrom, d.date));
 	const vitals = $derived(
 		[
-			['체중', d.core.weight_kg != null ? `${d.core.weight_kg.toFixed(1)}kg` : null],
-			['활동 칼로리', typeof d.core.active_calories === 'number' ? `${Math.round(d.core.active_calories)}kcal` : null]
-		].filter((v): v is [string, string] => v[1] != null)
+			{ label: '체중', column: 'weight_kg', text: d.core.weight_kg != null ? `${d.core.weight_kg.toFixed(1)}kg` : null },
+			{ label: '활동 칼로리', column: 'active_calories', text: typeof d.core.active_calories === 'number' ? `${Math.round(d.core.active_calories)}kcal` : null }
+		].filter((v) => v.text != null)
 	);
 </script>
 
@@ -116,14 +116,18 @@
 
 		{#if d.sleep}
 			<section class="px-4 pt-4" aria-label="수면">
-				<WellnessSleep sleep={d.sleep} date={data.date} meanN={d.baselines?.sleep_duration_sec?.n ?? null} />
+				<WellnessSleep sleep={d.sleep} providers={d.providers} date={data.date} meanN={d.baselines?.sleep_duration_sec?.n ?? null} />
 			</section>
 		{/if}
 
 		<section class="px-4 pt-4" aria-label="핵심 지표">
 			<WellnessCores detail={d} />
 			{#if vitals.length}
-				<p class="mt-2 text-xs text-fg-muted">{vitals.map(([k, v]) => `${k} ${v}`).join(' · ')}</p>
+				<ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-muted">
+					{#each vitals as v (v.column)}
+						<li class="flex items-center gap-1">{v.label} {v.text} <ProviderBadge provider={d.providers?.[v.column]} /></li>
+					{/each}
+				</ul>
 			{/if}
 		</section>
 	{/if}

@@ -13,6 +13,10 @@
 	const bb = $derived(detail.body_battery);
 	const hrv = $derived(bl.hrv_last_night);
 	const rhr = $derived(bl.resting_hr);
+	const src = $derived(detail.providers ?? {});
+	// 최고·최저의 출처가 다르면 최저 배지를 따로 보인다
+	const bbHigh = $derived(bb?.high != null ? src.body_battery_high : src.body_battery_low);
+	const bbLowOther = $derived(bb?.high != null && bb?.low != null && src.body_battery_low !== src.body_battery_high);
 	const href = (slug: string) => metricDetailHref(base, slug, detail.date);
 	const hrvInBand = $derived(
 		hrv?.garmin_band && core.hrv_last_night != null
@@ -36,7 +40,7 @@
 			{:else}
 				<p class="mt-1 text-xs text-fg-muted">기준선 수집 중</p>
 			{/if}
-			<p class="mt-1"><ProviderBadge provider={null} /></p>
+			<p class="mt-1"><ProviderBadge provider={src.hrv_last_night} /></p>
 		</a>
 	{/if}
 	{#if core.resting_hr != null}
@@ -44,7 +48,7 @@
 			<span class="text-xs text-fg-muted">안정 심박</span>
 			<p class="mt-1 font-mono text-lg font-semibold leading-none">{Math.round(core.resting_hr)}<span class="ml-0.5 text-xs font-normal text-fg-muted">bpm</span></p>
 			<p class="mt-1 text-xs text-fg-muted">{rhr ? `평소 ${rhr.p25}–${rhr.p75}` : '기준선 수집 중'}</p>
-			<p class="mt-1"><ProviderBadge provider={null} /></p>
+			<p class="mt-1"><ProviderBadge provider={src.resting_hr} /></p>
 		</a>
 	{/if}
 	{#if bb && (bb.high != null || bb.low != null)}
@@ -56,7 +60,7 @@
 			<p class="mt-1 text-xs text-fg-muted">
 				최저 {bb.low ?? '—'}{bb.charged != null ? ` · 수면 중 +${Math.round(bb.charged)}` : ''}
 			</p>
-			<p class="mt-1 flex flex-wrap items-center gap-1"><ProviderBadge provider={null} />{#if bb.charged != null && bb.charged_provider}<span class="text-[10px] text-fg-muted">충전</span><ProviderBadge provider={bb.charged_provider} />{/if}</p>
+			<p class="mt-1 flex flex-wrap items-center gap-1"><ProviderBadge provider={bbHigh} />{#if bbLowOther}<span class="text-[10px] text-fg-muted">최저</span><ProviderBadge provider={src.body_battery_low} />{/if}{#if bb.charged != null && bb.charged_provider}<span class="text-[10px] text-fg-muted">충전</span><ProviderBadge provider={bb.charged_provider} />{/if}</p>
 		</a>
 	{/if}
 	{#if core.avg_stress != null}
@@ -64,7 +68,7 @@
 			<span class="text-xs text-fg-muted">평균 스트레스</span>
 			<p class="mt-1 font-mono text-lg font-semibold leading-none">{Math.round(core.avg_stress)}</p>
 			{#if detail.as_of}<p class="mt-1 text-xs text-fg-muted">{detail.as_of.avg_stress} 기준</p>{/if}
-			<p class="mt-1"><ProviderBadge provider={null} /></p>
+			<p class="mt-1"><ProviderBadge provider={src.avg_stress} /></p>
 		</a>
 	{/if}
 	{#if core.steps != null}
@@ -72,7 +76,7 @@
 			<span class="text-xs text-fg-muted">걸음수</span>
 			<p class="mt-1 font-mono text-lg font-semibold leading-none">{core.steps.toLocaleString('ko-KR')}</p>
 			{#if detail.as_of}<p class="mt-1 text-xs text-fg-muted">{detail.as_of.steps} 기준</p>{/if}
-			<p class="mt-1"><ProviderBadge provider={null} /></p>
+			<p class="mt-1"><ProviderBadge provider={src.steps} /></p>
 		</div>
 	{/if}
 </div>

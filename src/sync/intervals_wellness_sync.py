@@ -3,12 +3,20 @@
 import sqlite3
 from datetime import datetime, timedelta
 
-from src.utils import api
+from src.utils import api, wellness_source
 from src.utils.db_helpers import upsert_metric
 from src.utils.raw_payload import store_raw_payload as _store_rp
 
 from src.sync.extractors.intervals_extractor import IntervalsExtractor
 from .intervals_auth import base_url, auth
+
+
+# daily_wellness 컬럼 → Intervals wellness 응답 키 (INSERT 컬럼 순서와 같아야 한다)
+WELLNESS_FIELDS = {
+    "sleep_score": "sleepScore", "sleep_duration_sec": "sleepSecs", "hrv_last_night": "hrv",
+    "resting_hr": "restingHR", "body_battery_high": "bodyBattery", "avg_stress": "avgStress",
+    "steps": "steps", "weight_kg": "weight",
+}
 
 
 def _store_raw(
@@ -54,6 +62,7 @@ def sync_wellness(config: dict, conn: sqlite3.Connection, days: int) -> int:
         _store_raw(conn, "wellness", date_str, entry)
 
         # 수면/HRV → daily_wellness (v0.3 스키마)
+        values = {col: entry.get(key) for col, key in WELLNESS_FIELDS.items()}
         try:
             conn.execute(
                 """INSERT INTO daily_wellness
@@ -70,18 +79,10 @@ def sync_wellness(config: dict, conn: sqlite3.Connection, days: int) -> int:
                        steps = COALESCE(excluded.steps, steps),
                        weight_kg = COALESCE(excluded.weight_kg, weight_kg),
                        updated_at = datetime('now')""",
-                (
-                    date_str,
-                    entry.get("sleepScore"),
-                    entry.get("sleepSecs"),
-                    entry.get("hrv"),
-                    entry.get("restingHR"),
-                    entry.get("bodyBattery"),
-                    entry.get("avgStress"),
-                    entry.get("steps"),
-                    entry.get("weight"),
-                ),
+                (date_str, *values.values()),
             )
+            # COALESCE 라 non-null 값만 실제로 쓰였다
+            wellness_source.record(conn, date_str, [c for c, v in values.items() if v is not None], "intervals")
             count += 1
         except sqlite3.Error as e:
             print(f"[intervals] 웰니스 삽입 실패 {date_str}: {e}")
