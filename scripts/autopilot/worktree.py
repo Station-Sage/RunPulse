@@ -15,25 +15,30 @@ from pathlib import Path
 
 from . import settings
 
-# git 에 추적되지 않는 실행 의존성 — verify 가 격리 워크트리에서 돌려면 메인 체크아웃 것을 심볼릭 링크로 걸어야 한다.
+# git 에 추적되지 않는 실행 의존성 — verify 가 격리 워크트리에서 돌려면 운영 호스트(콘솔 폴더) 것을 심볼릭 링크로 걸어야 한다.
 PROVISION_PATHS = (".venv", "frontend/node_modules", "scripts/synth_smoke/pw/node_modules")
 
 
 def provision(wt: Path | None = None, src: Path | None = None) -> list[str]:
-    """누락된 untracked 의존성(.venv·node_modules)을 메인 체크아웃에서 링크한다. 새로 건 경로 목록을 반환.
+    """untracked 의존성(.venv·node_modules)을 운영 호스트(콘솔 폴더)에서 링크한다. 새로 건 경로 목록을 반환.
 
-    깨진 링크는 다시 건다. 링크는 `node_modules/` 패턴에 안 걸리므로 워크트리 info/exclude 에 올려 dirty 판정을 막는다.
+    운영 앱 폴더의 패키지는 쓰지 않는다 — 워크트리의 패키지 설치가 운영 빌드를 바꾸지 않게. 깨졌거나 다른 곳을 가리키는
+    링크는 다시 걸고, 실제 디렉터리는 건드리지 않는다. 링크는 `node_modules/` 패턴에 안 걸리므로 워크트리 info/exclude 에 올려 dirty 판정을 막는다.
     """
-    wt, src = wt or settings.WORKTREE_DIR, src or settings._main_checkout()
+    wt, src = wt or settings.WORKTREE_DIR, src or settings.AUTOPILOT_HOST_DIR
     done: list[str] = []
     if not wt.exists() or wt.resolve() == src.resolve():
         return done
     for rel in PROVISION_PATHS:
         target, link = src / rel, wt / rel
-        if not target.exists() or link.exists():
+        if not target.exists():
             continue
         if link.is_symlink():
+            if link.resolve() == target.resolve():
+                continue
             link.unlink()
+        elif link.exists():
+            continue
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(target)
         done.append(rel)
