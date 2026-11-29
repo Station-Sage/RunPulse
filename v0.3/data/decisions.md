@@ -591,3 +591,9 @@
 - 과거 데이터: `scripts/backfill_wellness_source.py` — 원본 응답에 그 항목 값을 가진 서비스가 하나뿐인 날만. 값 비교 추정 금지. 기본 dry-run.
 - 함께 수정: Garmin 체중이 없는 `source` 컬럼 조건 때문에 저장되지 않던 버그 → upsert(overwrite).
 - 가드: `tests/test_wellness_source_guard.py` — 새 직접 쓰기 SQL 은 실패.
+
+## ADR-074: 앱과 콘솔은 폴더·지침·작업 내역·메모리를 나눈다 (2026-11-29, SEPARATION-STEP0)
+
+- 배경: 한 프로젝트에서 앱 개발과 콘솔 개발의 지침·작업 내역·메모리가 섞였다.
+- 결정(사용자): `RunPulse` = 앱 개발+운영, `RunPulse-console`(구 `RunPulse-p0`) = 콘솔·감사·오토파일럿 개발+실행. 콘솔 작업 내역은 `docs/ops/`, 폴더 역할은 `CLAUDE.local.md`(git 제외). 무인 claude 실행은 개인 설정·외부 연결·자동 메모리를 싣지 않는다(`scripts/autopilot/isolation.py`). 워크트리 패키지는 콘솔 폴더에서 링크한다.
+- 다음: 작업자 격리(컨테이너) → 자동 배포 → 운영 도구 저장소 분리. 오토파일럿·콘솔은 분리 뒤 재설계 예정.

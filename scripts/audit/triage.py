@@ -19,7 +19,8 @@ from scripts.autopilot import verify_doctor
 
 ROOT = Path(__file__).resolve().parents[2]
 
-ALLOWED_SCOPE = ("frontend/src/", "frontend/tests/", "tests/", "docs/", "scripts/audit/")
+# 운영 도구(scripts/)는 자동 승인하지 않는다 — 에이전트가 자기를 관리하는 코드를 고쳐 호스트 권한으로 실행되는 길을 막는다.
+ALLOWED_SCOPE = ("frontend/src/", "frontend/tests/", "tests/", "docs/")
 RISK = re.compile(r"스키마|schema|DDL|migrat|마이그레이션|삭제|delete|drop|auth|인증|권한|결제|config|ADR|decisions|"
                   r"알고리즘|calculator|메트릭 정의|예측|개인정보|배포|deploy|API 계약|breaking", re.I)
 _DESIGN = VISION + """

@@ -8,6 +8,7 @@ RunPulse-console(운영 호스트)에도 반영해 서비스를 재시작한다.
 from __future__ import annotations
 
 import subprocess
+import sys
 
 from scripts.autopilot import settings
 from scripts.console import control
@@ -15,7 +16,7 @@ from scripts.console import control
 MAIN_DIR = settings.MAIN_CHECKOUT_DIR
 HOST_DIR = settings.AUTOPILOT_HOST_DIR
 BASE_BRANCH = settings.BASE_BRANCH
-OPS_PREFIXES = ("scripts/console/", "scripts/autopilot/", "audit/")
+OPS_PREFIXES = ("scripts/console/", "scripts/autopilot/", "scripts/audit/")
 _SKIP = {BASE_BRANCH, "HEAD", "main", "dev"}
 
 
@@ -26,8 +27,8 @@ def _skip(run=subprocess.run) -> set[str]:
     return _SKIP | ({host_branch} if host_branch else set())
 
 
-def _run(cmd: list[str], cwd, run=subprocess.run):
-    return run(cmd, cwd=cwd, capture_output=True, text=True, timeout=60)
+def _run(cmd: list[str], cwd, run=subprocess.run, timeout: int = 60):
+    return run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
 
 
 def _out(cmd: list[str], cwd, run=subprocess.run) -> str:
@@ -90,7 +91,9 @@ def _gate(run=subprocess.run) -> tuple[bool, str]:
 
 
 def _ops_gate(run=subprocess.run) -> tuple[bool, str]:
-    r = _run(["scripts/test_ops.sh"], MAIN_DIR, run)
+    # trunk 폴더의 .venv 는 컨테이너 마운트 지점이라 비어 있다 — 콘솔을 돌리는 인터프리터로 trunk 의 테스트를 실행한다.
+    cmd = ["env", f"OPS_PYTHON={sys.executable}", "scripts/test_ops.sh", "-p", "no:cacheprovider"]
+    r = _run(cmd, MAIN_DIR, run, timeout=600)
     if r.returncode != 0:
         return False, "test_ops.sh 실패:\n" + (r.stdout + r.stderr)[-2000:]
     return True, ""

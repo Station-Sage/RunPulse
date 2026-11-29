@@ -31,3 +31,13 @@ def test_ignore_budget_true_skips_budget_check(tmp_path, monkeypatch):
     ])
     result = gate.check(ignore_night_window=True, ignore_idle=True, ignore_budget=True)
     assert result.allowed is True
+
+
+def test_idle_check_sees_both_app_and_console_sessions(tmp_path, monkeypatch):
+    app, console = tmp_path / "app", tmp_path / "console"
+    monkeypatch.setattr(gate, "_LIVE_SESSIONS_DIRS", (app, console))
+    assert gate._check_idle() is None
+    console.mkdir()
+    (console / "s.jsonl").write_text("{}")
+    result = gate._check_idle()
+    assert result is not None and result.allowed is False

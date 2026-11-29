@@ -43,6 +43,23 @@ def test_replaces_broken_link(tmp_path):
     assert (wt / ".venv").exists()
 
 
+def test_repoints_link_to_another_checkout(tmp_path):
+    wt, src = _git_wt(tmp_path), _src(tmp_path)
+    other = tmp_path / "prod" / ".venv"
+    other.mkdir(parents=True)
+    (wt / ".venv").symlink_to(other)
+    assert ".venv" in worktree.provision(wt, src)
+    assert (wt / ".venv").resolve() == (src / ".venv").resolve() and other.exists()
+
+
+def test_default_source_is_autopilot_host(tmp_path, monkeypatch):
+    wt, host = _git_wt(tmp_path), _src(tmp_path)
+    monkeypatch.setattr(worktree.settings, "WORKTREE_DIR", wt)
+    monkeypatch.setattr(worktree.settings, "AUTOPILOT_HOST_DIR", host)
+    worktree.provision()
+    assert (wt / "frontend" / "node_modules").resolve() == (host / "frontend" / "node_modules").resolve()
+
+
 def test_skips_existing_real_dir_and_missing_source(tmp_path):
     wt, src = _git_wt(tmp_path), _src(tmp_path)
     (wt / ".venv").mkdir()

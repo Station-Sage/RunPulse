@@ -9,6 +9,8 @@
 해당 DB 파일이 없으면 skip됩니다.
 """
 
+import atexit
+import os
 import shutil
 import sqlite3
 import tempfile
@@ -19,6 +21,11 @@ import pytest
 from src.db_setup import create_tables, migrate_db, get_db_path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+# 오토파일럿·감사의 라이브 상태(STOP·PAUSE·큐·감사 기록)를 테스트가 읽거나 쓰지 않게, scripts 를 import 하기 전에 임시 폴더로 돌린다.
+_TEST_HOST = tempfile.mkdtemp(prefix="rp-test-host-")
+os.environ["RUNPULSE_AUTOPILOT_HOST"] = _TEST_HOST
+atexit.register(shutil.rmtree, _TEST_HOST, ignore_errors=True)
 
 # Origin 관문(SRV 2.1)은 운영 기본이 observe 지만 테스트는 enforce 최종 상태로 돌린다 —
 # 쓰기 요청을 보내는 test_client 호출은 `Origin: http://localhost`(test_client 의 url_root)를 붙여야 한다.

@@ -146,3 +146,6 @@ shots/
 plan_backtest.json
 *.whl
 config.json.bak-*
+
+# 체크아웃별 역할 지침 (폴더마다 다름)
+CLAUDE.local.md

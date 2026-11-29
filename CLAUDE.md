@@ -4,7 +4,7 @@
 
 ### Level 1 (매 세션 항상 읽을 것)
 1. **이 파일** (`CLAUDE.md`) — 프로젝트 헌법
-2. **`BACKLOG.md`** — NOW/BUGS 섹션만 확인 (현재 작업 + 버그)
+2. **작업 내역** — 앱은 `BACKLOG.md`, 콘솔·감사·오토파일럿은 `docs/ops/BACKLOG.md`. NOW/BUGS 섹션만 확인 (현재 작업 + 버그)
 
 ### Level 2 (작업 대상 폴더)
 | 작업 대상 | 읽을 파일 |
@@ -35,6 +35,7 @@
 - `main`: 안정 릴리스 전용, 보호됨
 - `dev` : 개발 통합 브랜치
 - `renew/data-architecture`: v0.3 개발 브랜치
+- `ops/autopilot-host`: `RunPulse-console` 폴더의 상시 브랜치 (그 폴더에서는 전환하지 않음)
 - `chore/*`, `feat/*`, `fix/*`: 작업별 브랜치 (위 브랜치에서 분기)
 
 ---
