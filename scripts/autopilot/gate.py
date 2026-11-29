@@ -16,7 +16,8 @@ from . import ledger, pacing, settings
 _KST = ZoneInfo("Asia/Seoul")
 # 이 프로젝트의 실제(대화형) 세션 transcript 위치. autopilot 자신의 claude -p 실행은
 # --no-session-persistence로 돌기 때문에 여기 기록되지 않는다 — 자기 자신을 유휴로 오判하지 않는다.
-_LIVE_SESSIONS_DIR = Path.home() / ".claude" / "projects" / "-home-ubuntu-projects-RunPulse"
+_LIVE_SESSIONS_DIRS = tuple(Path.home() / ".claude" / "projects" / f"-home-ubuntu-projects-{name}"
+                            for name in ("RunPulse", "RunPulse-console"))
 
 
 @dataclass
@@ -51,11 +52,7 @@ def _check_night_window(now: datetime | None = None) -> GateResult | None:
 
 
 def _check_idle() -> GateResult | None:
-    if not _LIVE_SESSIONS_DIR.exists():
-        return None
-    newest = 0.0
-    for f in _LIVE_SESSIONS_DIR.glob("*.jsonl"):
-        newest = max(newest, f.stat().st_mtime)
+    newest = max((f.stat().st_mtime for d in _LIVE_SESSIONS_DIRS for f in d.glob("*.jsonl")), default=0.0)
     if newest == 0.0:
         return None
     idle_min = (time.time() - newest) / 60
