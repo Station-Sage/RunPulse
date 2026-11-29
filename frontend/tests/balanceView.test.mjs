@@ -1,7 +1,7 @@
 // lib/balanceView.ts — 상태·기준 텍스트, 요약 문장, 표 행(모든 축·기준·상태 포함), 주석, date 파라미터 (§8 T4·T6).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarySentence, tableRows, noteTexts, parseDateParam, formatValue, statusText, COLLECTING } from '../src/lib/balanceView.ts';
+import { summarySentence, tableRows, noteTexts, parseDateParam, formatValue, statusText, auxRows, AUX_TERMS, COLLECTING } from '../src/lib/balanceView.ts';
 import { ApiError } from '../src/lib/api/client.ts';
 import { toResult } from '../src/lib/loadFailure.ts';
 
@@ -59,4 +59,22 @@ test('로더 실패 — toResult 가 LoadFailure 용 failure 로 분류', async 
 	const r = await toResult(Promise.reject(new ApiError(503, { error: { code: 'NOT_FOUND', message: 'x' } })));
 	assert.equal(r.ok, false);
 	assert.equal(r.failure.kind, 'server');
+});
+
+test('보조 지표 — 산출 기준 한 줄이 계산기의 기간·공식을 담는다', () => {
+	// pmc·monotony·marathon_shape·tids 계산기와 맞아야 한다.
+	const rows = auxRows({ tsb: null, monotony: null, tanda_required_km: null, tids_pattern: null, race_share_of_quality: null });
+	const method = Object.fromEntries(rows.map((r) => [r.key, r.method]));
+	assert.match(method.tsb, /42일.*CTL.*7일.*ATL/);
+	assert.match(method.monotony, /7일.*평균 ÷ 표준편차/);
+	assert.match(method.tanda_required_km, /8주.*VDOT.*Tanda/);
+	assert.match(method.tids_pattern, /8주.*3구간/);
+});
+
+test('보조 지표 — AUX_TERMS 정의·슬러그와 값 포맷', () => {
+	const rows = auxRows({ tsb: -3.04, monotony: 1.234, tanda_required_km: 52.46, tids_pattern: null, race_share_of_quality: null });
+	assert.deepEqual(rows.map((r) => r.value), ['-3.0', '1.23', '52.5 km/주', '—']);
+	assert.deepEqual(rows.map((r) => r.slug), Object.values(AUX_TERMS).map((m) => m.slug));
+	assert.ok(rows.every((r) => r.what.length > 0));
+	assert.equal(auxRows({ tsb: null, monotony: null, tanda_required_km: null, tids_pattern: 'pyramidal', race_share_of_quality: null })[3].value, 'pyramidal');
 });

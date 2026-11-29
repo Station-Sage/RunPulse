@@ -10,6 +10,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import AiMark from '$lib/components/AiMark.svelte';
 	import { milestoneIconName } from '$lib/milestoneIcon';
+	import { chipHref } from '$lib/storyChip';
 
 	let { data }: { data: { story: StoryData } } = $props();
 	const s = $derived(data.story);
@@ -75,8 +76,13 @@
 
 	{#if s.chips.length}
 		<div class="flex flex-wrap gap-2">
-			{#each s.chips as c (c.label)}
-				<span class="rounded-full border border-border-subtle px-3 py-1 text-sm text-fg-secondary">{c.label}</span>
+			{#each s.chips as c, i (i)}
+				{@const href = chipHref(base, c)}
+				{#if href}
+					<a {href} class="tap inline-flex items-center rounded-full border border-border-subtle px-3 py-1 text-sm text-fg-secondary underline" data-testid="story-chip-link">{c.label}</a>
+				{:else}
+					<span class="rounded-full border border-border-subtle px-3 py-1 text-sm text-fg-secondary">{c.label}</span>
+				{/if}
 			{/each}
 		</div>
 	{/if}

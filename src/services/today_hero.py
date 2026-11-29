@@ -163,8 +163,9 @@ def briefing_core(conn: sqlite3.Connection, day: str, week: dict,
         out["today_result"] = {**run, "outcome_label": None, "plan_ratio_pct": ratio}
 
     adj = todays_adjustment_with_hold(conn, day)
-    if adj and out["state"] in ("pre", "race_week", "race_day"):
-        out["session"] = _session(adj, adj["adjusted_type"], conn)
+    if adj and out["state"] in ("pre", "race_week", "race_day", "rest"):
+        if out["state"] != "rest":  # 휴식 날은 아래 '다음 세션' 폴백이 session 을 채운다
+            out["session"] = _session(adj, adj["adjusted_type"], conn)
         if adj["adjusted"]:
             out["verdict"] = "down"
             out["adjustment"] = {"reason": adj["adjustment_reason"],
@@ -180,6 +181,12 @@ def briefing_core(conn: sqlite3.Connection, day: str, week: dict,
             out["session"] = {"id": nxt["session_id"], "date": nxt["date"], "workout_type": nxt["workout_type"],
                               "title": nxt["title"], "distance_m": round(nxt["planned_km"] * 1000) if nxt["planned_km"] else None,
                               "pace_min": None, "pace_max": None, "zone": None}
+    if out["session"] is None and out["state"] == "race_week" and planned and planned["workout_type"]:
+        # 레이스 주간 헤드라인에 오늘 세션 종류를 싣기 위해 조정이 없어도 오늘 계획을 채운다.
+        out["session"] = {"id": planned["session_id"], "date": day, "workout_type": planned["workout_type"],
+                          "title": planned["title"],
+                          "distance_m": round(planned["planned_km"] * 1000) if planned["planned_km"] else None,
+                          "pace_min": None, "pace_max": None, "zone": None}
     return out, adj
 
 
@@ -215,13 +222,14 @@ def build_today_extras(conn: sqlite3.Connection, config: dict | None = None,
     """`/today` 응답의 v2 확장 필드: as_of / briefing_state / readiness / week_compliance / race_summary."""
     from datetime import datetime
 
-    from src.services.today_readiness import build_readiness
+    from src.services.today_readiness import build_readiness, build_readiness_gaps
     day = day or _date.today().isoformat()
     week = build_week(conn, day)
     return {
         "as_of": {"basis": "morning", "date": day, "computed_at": datetime.now().isoformat(timespec="seconds")},
         "briefing_state": build_briefing_state(conn, day, week, config),
         "readiness": build_readiness(conn, day),
+        "readiness_gaps": build_readiness_gaps(conn, day),
         "week_compliance": week,
         "race_summary": build_race_summary(conn, day),
     }

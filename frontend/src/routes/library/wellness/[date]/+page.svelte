@@ -10,6 +10,9 @@
 	import WellnessSleep from '$lib/components/WellnessSleep.svelte';
 	import WellnessCores from '$lib/components/WellnessCores.svelte';
 	import WellnessTrends from '$lib/components/WellnessTrends.svelte';
+	import MetricTerm from '$lib/components/MetricTerm.svelte';
+	import { metricDetailHref } from '$lib/metricDetail';
+	import { termInfo } from '$lib/metricTerms';
 	import type { WellnessDayPageData } from './+page';
 
 	let { data }: { data: WellnessDayPageData } = $props();
@@ -63,12 +66,21 @@
 				<p class="text-base font-semibold leading-snug" style="color:{statusColorVar(d.headline.status)}">
 					{d.headline.text}
 				</p>
+				{#if d.readiness.utrs}
+					<p class="mt-1 text-xs text-fg-muted" data-testid="readiness-evidence">
+						<a href={metricDetailHref(base, 'utrs', data.date)} class="underline">근거 보기</a>
+						{#if d.readiness.utrs.inputs?.length}
+							· {d.readiness.utrs.inputs.map((i) => `${i.key} ${Math.round(i.value)}`).join(' · ')}
+						{/if}
+						{#if d.readiness.utrs.algo_version}· 계산 v{d.readiness.utrs.algo_version}{/if}
+					</p>
+				{/if}
 				{#if d.headline.reasons.length}
 					<ul class="mt-2 flex flex-wrap gap-1.5">
 						{#each d.headline.reasons as r (r.slug)}
 							<li>
 								<a
-									href="{base}/library/metrics/{r.slug}?date={data.date}"
+									href={metricDetailHref(base, r.slug, data.date)}
 									class="inline-block rounded-full border border-border-subtle px-3 py-1 text-xs text-fg-secondary"
 									>{r.chip}</a
 								>
@@ -82,7 +94,7 @@
 		<section class="grid grid-cols-2 gap-2 px-4 pt-4" aria-label="준비도">
 			{#each [['utrs', 'UTRS'], ['cirs', 'CIRS']] as const as [key, label] (key)}
 				{@const r = d.readiness[key]}
-				<a href="{base}/library/metrics/{key}?date={data.date}" class="rounded-xl bg-surface-2 p-3">
+				<a href={metricDetailHref(base, key, data.date)} class="rounded-xl bg-surface-2 p-3">
 					<span class="text-xs text-fg-muted">{label}</span>
 					{#if r}
 						<p class="mt-1 font-mono text-2xl font-semibold leading-none" style="color:{statusColorVar(r.status)}">
@@ -94,11 +106,14 @@
 					{/if}
 				</a>
 			{/each}
+			<p class="col-span-2 flex gap-3 text-[11px] text-fg-muted" data-testid="readiness-terms">
+				{#each ['utrs', 'cirs'] as const as k (k)}<span>{termInfo(k)?.label}<MetricTerm slug={k} label={termInfo(k)?.label ?? k} /></span>{/each}
+			</p>
 		</section>
 
 		{#if d.sleep}
 			<section class="px-4 pt-4" aria-label="수면">
-				<WellnessSleep sleep={d.sleep} date={data.date} />
+				<WellnessSleep sleep={d.sleep} date={data.date} meanN={d.baselines?.sleep_duration_sec?.n ?? null} />
 			</section>
 		{/if}
 

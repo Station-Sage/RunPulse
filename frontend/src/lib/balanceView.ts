@@ -1,4 +1,5 @@
 // Training Balance 표시 문구(순수) — 상태·기준·주석 텍스트, 요약 문장, 표 행. 테스트: tests/balanceView.test.mjs
+import { metricDetailHref } from './metricDetail.ts';
 import type { BalanceAxis, BalanceBasis, BalanceStatus, TrainingBalance } from './types/trainingBalance.ts';
 
 export const STATUS_TEXT: Record<BalanceStatus, string> = { low: '부족', balanced: '균형', high: '과다' };
@@ -58,6 +59,26 @@ export function summarySentence(axes: BalanceAxis[]): string {
 	return `${parts.join(', ')}${rest}${tail}`;
 }
 
+/** 축 source 중 메트릭 상세 페이지가 있는 슬러그 → 링크 문구. (planned_workouts·daily_wellness 등 비메트릭 출처는 드릴 대상 아님) */
+export const DRILL_LABEL: Record<string, string> = {
+	marathon_shape: '마라톤 쉐이프',
+	tids: '강도 분포(TIDS)',
+	acwr: 'ACWR'
+};
+
+export interface DrillLink {
+	slug: string;
+	label: string;
+	href: string;
+}
+
+/** 축의 현재/목표 값을 만든 메트릭 상세로 가는 링크 — 계산 기준일(computed_on, 없으면 as_of)로 연다. */
+export function drillLinks(axis: Pick<BalanceAxis, 'source' | 'computed_on'>, asOf: string): DrillLink[] {
+	return axis.source
+		.filter((slug) => slug in DRILL_LABEL)
+		.map((slug) => ({ slug, label: DRILL_LABEL[slug], href: metricDetailHref('', slug, axis.computed_on ?? asOf) }));
+}
+
 export interface BalanceRow {
 	key: string;
 	label: string;
@@ -71,6 +92,7 @@ export interface BalanceRow {
 	compare: string;
 	reason: string | null;
 	stale: boolean;
+	drill: DrillLink[];
 }
 
 export function tableRows(d: TrainingBalance): BalanceRow[] {
@@ -87,7 +109,8 @@ export function tableRows(d: TrainingBalance): BalanceRow[] {
 		mark: a.status ? STATUS_MARK[a.status] : '',
 		compare: formatScore(prev.get(a.key) ?? null),
 		reason: a.score == null ? (a.reason_text ?? COLLECTING) : null,
-		stale: a.stale
+		stale: a.stale,
+		drill: drillLinks(a, d.as_of)
 	}));
 }
 
@@ -96,6 +119,66 @@ export function noteTexts(d: TrainingBalance): string[] {
 	const codes = [...d.notes];
 	if (d.axes.some((a) => a.basis === 'default_rule' && a.score != null)) codes.push('default_rule_assumed');
 	return codes.map((c) => NOTE_TEXT[c]).filter((t): t is string => !!t);
+}
+
+export interface AuxMeta {
+	label: string;
+	slug: string;
+	what: string;
+	/** 산출 기준(기간·공식 요약) — 표에 항상 보이는 한 줄. 계산식을 바꾸면 함께 고친다. */
+	method: string;
+}
+/** 표 하단 보조 지표 정의 — 라벨·메트릭 슬러그(상세 링크·ⓘ 설명)·한 줄 뜻·산출 기준. */
+export const AUX_TERMS = {
+	tsb: {
+		label: 'TSB',
+		slug: 'tsb',
+		what: '훈련 스트레스 균형 = 체력(CTL) − 피로(ATL). 양수면 회복된 상태, 음수면 피로가 쌓인 상태예요.',
+		method: '42일 부하 지수평균(CTL) − 7일 부하 지수평균(ATL)'
+	},
+	monotony: {
+		label: '단조로움',
+		slug: 'monotony',
+		what: '주간 훈련량의 평균 ÷ 표준편차. 높을수록 매일 비슷하게 달려 변화가 적다는 뜻이에요.',
+		method: '최근 7일 하루 부하(TRIMP, 휴식일은 0)의 평균 ÷ 표준편차'
+	},
+	tanda_required_km: {
+		label: 'Tanda 필요 볼륨',
+		slug: 'marathon_shape',
+		what: 'Tanda 식으로 역산한, 마라톤 목표 페이스에 필요한 주간 거리예요.',
+		method: '최근 8주 평균 페이스와 목표 페이스(마라톤 목표, 없으면 현재 VDOT)를 Tanda 식에 넣어 역산'
+	},
+	tids_pattern: {
+		label: '강도 분포 패턴',
+		slug: 'tids',
+		what: '최근 훈련 강도 비율의 유형(예: 양극화·피라미드)이에요.',
+		method: '최근 8주 러닝 시간을 마라톤 페이스 미만·마라톤~역치·역치 이상 3구간 비율로 분류'
+	}
+} as const satisfies Record<string, AuxMeta>;
+
+export type AuxKey = keyof typeof AUX_TERMS;
+
+export interface AuxRow extends AuxMeta {
+	key: AuxKey;
+	value: string;
+	mono: boolean;
+}
+
+const fixed = (v: number | null, d: number) => (v == null ? '—' : v.toFixed(d));
+
+export function auxRows(aux: TrainingBalance['aux']): AuxRow[] {
+	const values: Record<AuxKey, string> = {
+		tsb: fixed(aux.tsb, 1),
+		monotony: fixed(aux.monotony, 2),
+		tanda_required_km: aux.tanda_required_km == null ? '—' : `${aux.tanda_required_km.toFixed(1)} km/주`,
+		tids_pattern: aux.tids_pattern ?? '—'
+	};
+	return (Object.keys(AUX_TERMS) as AuxKey[]).map((key) => ({
+		key,
+		...AUX_TERMS[key],
+		value: values[key],
+		mono: key !== 'tids_pattern'
+	}));
 }
 
 /** 상세 링크·로더용 ?date= 파싱. YYYY-MM-DD 가 아니면 null(오늘). */

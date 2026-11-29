@@ -1,6 +1,7 @@
 // 03e-coach.md 5-E — 프로그램 비교: 쿼리 파라미터로 템플릿 재조회.
 import { redirect } from '@sveltejs/kit';
 import { base } from '$app/paths';
+import { PLAN_NEW } from '$lib/ctaRoutes';
 import { getPlanTemplates } from '$lib/api/plan';
 import { parseLongRunWeekday, parseReportedLoad, parseRunWeekdays } from '$lib/planPrefill';
 import type { PlanTemplate } from '$lib/types';
@@ -21,7 +22,7 @@ export interface ComparePlanData {
 export async function load({ url }: { url: URL }): Promise<ComparePlanData> {
 	const distanceKm = Number(url.searchParams.get('distance_km'));
 	if (!Number.isFinite(distanceKm) || distanceKm <= 0) {
-		throw redirect(302, `${base}/coach/plan/new`);
+		throw redirect(302, `${base}${PLAN_NEW}`);
 	}
 	const raceDateParam = url.searchParams.get('race_date');
 	const targetTimeParam = url.searchParams.get('target_time_sec');

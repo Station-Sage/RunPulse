@@ -6,7 +6,8 @@
 	import { freshnessBadgeText } from '$lib/freshness';
 	import type { GaugeEntry, SemanticStatus } from '$lib/types';
 
-	let { slug, label, entry, kind }: {
+	let { slug, label, entry, kind, gap = null }: {
+		gap?: string | null;
 		slug: 'utrs' | 'cirs' | 'tsb';
 		label: string;
 		entry: GaugeEntry | null;
@@ -41,7 +42,7 @@
 
 	{#if !entry}
 		<span class="flex flex-1 items-center justify-center text-[11px] leading-snug text-fg-muted">
-			수면·HRV 데이터<br />수집 중
+			{gap ?? '데이터 수집 중'}
 		</span>
 	{:else if kind === 'ring'}
 		<div class="relative">

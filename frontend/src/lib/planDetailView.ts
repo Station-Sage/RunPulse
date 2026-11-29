@@ -1,4 +1,5 @@
 // 플랜 상세·세션·비교 화면의 작은 표시 규칙(V2-AUDIT 묶음 E: P-10·P-14·P-16·P-20).
+import { asOfLabel } from './asOf.ts';
 
 /** P-10: ACWR 적정 범위 문구 — 서버가 메트릭 정의에서 보낸 범위만 쓴다(없으면 null, 하드코딩 없음). */
 export function acwrRangeText(range: [number, number] | null | undefined): string | null {
@@ -35,4 +36,19 @@ export function targetLine(goalText: string | null): { text: string; action: str
 	return goalText
 		? { text: `목표 기록 ${goalText}`, action: '바꾸기' }
 		: { text: '목표 기록 없이 완주를 목표로 하고 있어요', action: '목표 기록 정하기' };
+}
+
+/** AUD-98113e: 오늘 카드 'CTL n' 근거 — 라이브러리 CTL 상세 링크 + (있으면) 기준일 문구. */
+export function ctlEvidence(
+	base: string,
+	ctl: number | null | undefined,
+	asOf: string | null | undefined,
+	today: string
+): { text: string; href: string; asOfText: string | null } | null {
+	if (ctl == null) return null;
+	return {
+		text: String(Math.round(ctl)),
+		href: asOf ? `${base}/library/metrics/ctl?date=${asOf}` : `${base}/library/metrics/ctl`,
+		asOfText: asOf ? asOfLabel(asOf, today) : null
+	};
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// 월 페이지 CTL 스파크라인(탭 → CTL+ATL 2단 확장). 기간 자르기는 호출부(monthSlice), 여기선 그리기만(T-24).
 	import Sparkline from '$lib/components/Sparkline.svelte';
+	import MetricTerm from '$lib/components/MetricTerm.svelte';
 	import { formatLoad } from '$lib/format';
 
 	type Pt = { date: string; value: number | null };
@@ -25,11 +26,11 @@
 	{:else if dual}
 		<div class="mt-2 flex flex-col gap-3">
 			<div>
-				<p class="mb-1 text-[10px] text-fg-muted">CTL</p>
+				<p class="mb-1 text-[10px] text-fg-muted">CTL<MetricTerm slug="ctl" label="CTL" /></p>
 				<Sparkline data={ctlVals} height={40} color="var(--color-series-1)" interactive {dates} formatValue={formatLoad} />
 			</div>
 			<div>
-				<p class="mb-1 text-[10px] text-fg-muted">ATL</p>
+				<p class="mb-1 text-[10px] text-fg-muted">ATL<MetricTerm slug="atl" label="ATL" /></p>
 				<Sparkline data={atlVals} height={40} color="var(--color-semantic-amber)" interactive dates={atl.map((p) => p.date)} formatValue={formatLoad} />
 			</div>
 		</div>

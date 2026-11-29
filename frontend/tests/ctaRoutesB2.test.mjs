@@ -10,3 +10,9 @@ test('세션 상세: 정보 없으면 플랜 홈', () => {
 	assert.equal(sessionDetail(3, undefined), PLAN_HOME);
 });
 test('planDetail', () => assert.equal(planDetail(7), '/coach/plan/7'));
+test('플랜 만들기 진입은 PLAN_NEW 한 목적지로 모인다', async () => {
+	const { PLAN_NEW } = await import('../src/lib/ctaRoutes.ts');
+	const { planNewHref } = await import('../src/lib/planPrefill.ts');
+	const href = planNewHref('/v2', { distance_km: 10, race_date: '2026-12-01', target_time_sec: null });
+	assert.ok(href.startsWith(`/v2${PLAN_NEW}?`));
+});

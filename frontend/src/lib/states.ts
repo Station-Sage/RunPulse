@@ -1,5 +1,6 @@
 // 생애주기 판정 — DESIGN-P7-REVIEW03 §2.0. Today 빈 분기가 "연결 안 됨"과 "첫 동기화 중"을 구분하는 단일 규칙.
 import type { SyncState } from './syncState';
+import { PLAN_NEW } from './ctaRoutes.ts';
 
 export type Lifecycle = 'syncing' | 'unconnected' | 'connected';
 
@@ -22,7 +23,7 @@ export function todayEmptyCopy(l: Lifecycle): EmptyCopy {
 			title: '지난 기록을 가져오는 중이에요',
 			description: '도착하는 대로 화면이 채워집니다. 기다리는 동안 목표 대회를 정해두세요.',
 			actionLabel: '목표 대회 정하기',
-			href: '/coach/plan/new'
+			href: PLAN_NEW
 		};
 	if (l === 'connected')
 		return {

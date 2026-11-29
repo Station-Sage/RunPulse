@@ -18,7 +18,7 @@ test('외부 from 은 무시하고 소스 목록으로', () => {
 
 test('Step1·Step3 이탈 링크는 withFrom 으로 단계를 싣는다', () => {
 	assert.match(src('lib/components/welcome/Step1Connect.svelte'), /withFrom\('\/data\/sources\/intervals', '\/welcome\?step=1'\)/);
-	assert.match(src('lib/components/welcome/Step3Goal.svelte'), /withFrom\('\/coach\/plan\/new', '\/welcome\?step=3'\)/);
+	assert.match(src('lib/components/welcome/Step3Goal.svelte'), /withFrom\(PLAN_NEW, '\/welcome\?step=3'\)/);
 });
 
 test('Step4 저장 후 완료 안내', () => {

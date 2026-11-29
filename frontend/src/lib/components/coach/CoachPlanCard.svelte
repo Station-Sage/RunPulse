@@ -1,6 +1,7 @@
 <script lang="ts">
 	// 플랜 섹션 — 진행 중 플랜 링크 또는 새 프로그램 만들기.
 	import { base } from '$app/paths';
+	import { PLAN_NEW } from '$lib/ctaRoutes';
 	import { weekProgressLabel } from '$lib/format';
 	import type { ActivePlan } from '$lib/types';
 
@@ -23,7 +24,7 @@
 			<span class="ml-2 shrink-0 text-fg-muted">›</span>
 		</a>
 	{:else}
-		<a href="{base}/coach/plan/new" class="text-sm text-semantic-amber hover:underline">
+		<a href="{base}{PLAN_NEW}" class="text-sm text-semantic-amber hover:underline">
 			새 프로그램 만들기 →
 		</a>
 	{/if}

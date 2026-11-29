@@ -39,6 +39,8 @@
 	import Toast from '$lib/components/Toast.svelte';
 	import { morningAsOf } from '$lib/todayHero';
 	import { base } from '$app/paths';
+	import MetricTerm from '$lib/components/MetricTerm.svelte';
+	import { termInfo } from '$lib/metricTerms';
 	import type { DrillTarget } from '$lib/evidence';
 	import type { CheckinPayload, CheckinRow } from '$lib/types';
 
@@ -134,10 +136,10 @@
 			{#if isSmallData(unlock) && data.today.recent_activities.length > 0 && !briefing.state}
 				<ColdStartProgress activities={data.today.recent_activities} />
 			{:else}
-				{#await data.raceHub}
-					<TodayHero {briefing} goal={null} onEvidence={openEvidence} onRetry={retry} />
-				{:then hub}
-					<TodayHero {briefing} goal={hub?.goal ?? null} onEvidence={openEvidence} onRetry={retry} />
+				{#await Promise.all([data.raceHub, data.nextSession.then((n) => n.adjustment).catch(() => null)])}
+					<TodayHero {briefing} goal={null} {readiness} onEvidence={openEvidence} onRetry={retry} />
+				{:then [hub, adjustment]}
+					<TodayHero {briefing} goal={hub?.goal ?? null} {adjustment} {readiness} onEvidence={openEvidence} onRetry={retry} />
 				{/await}
 			{/if}
 			<RaceSummaryLine summary={data.today.race_summary} onRetry={() => invalidate('app:today')} />
@@ -171,13 +173,18 @@
 					{#if !locked.has('tsb')}<ReadinessGauge slug="tsb" label="TSB" kind="bipolar" entry={readiness?.tsb ?? null} />{/if}
 				</div>
 			{/if}
+			<p class="flex flex-wrap items-center gap-x-3 text-[11px] text-fg-muted" data-testid="gauge-terms">
+				{#each ['utrs', 'cirs', 'tsb'] as const as k (k)}
+					{#if !locked.has(k)}<span>{termInfo(k)?.label}<MetricTerm slug={k} label={termInfo(k)?.label ?? k} /></span>{/if}
+				{/each}
+			</p>
 			<UnlockList {unlock} />
 			<TodayRecent activities={data.today.recent_activities} />
 		</section>
 
 		<section class="flex flex-col gap-3 border-t border-border-subtle pt-4 lg:col-start-2 lg:row-start-2">
 			<h2 class="text-xs uppercase tracking-wide text-fg-muted">흐름 · 훈련 · 성장</h2>
-			<TodayFormChart chart={data.formChart} raceHub={data.raceHub} onMonth={openMonth} onRetry={retry} />
+			<TodayFormChart chart={data.formChart} raceHub={data.raceHub} onMonth={openMonth} onRetry={retry} onEvidence={openEvidence} />
 			<TodayNarrative
 				narrative={data.narrative}
 				ctl={status.training_status.ctl ?? null}

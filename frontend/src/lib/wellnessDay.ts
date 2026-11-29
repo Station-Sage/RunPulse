@@ -86,3 +86,13 @@ export function baselineNote(n: number | null | undefined): string | null {
 	if (n == null) return null;
 	return n < 7 ? `기준선 수집 중 (${n}/7일)` : null;
 }
+
+/** 수면 단계 key → 메트릭 slug(deep → sleep_deep_sec). */
+export function stageSlug(key: string): string {
+	return `sleep_${key}_sec`;
+}
+
+/** 30일 평균의 산출 기간·일수 문구 — 서버 창은 당일 제외 직전 30일. n 없으면 기간만. */
+export function mean30Basis(n: number | null | undefined): string {
+	return n == null ? '직전 30일, 당일 제외' : `직전 30일 중 기록 ${n}일, 당일 제외`;
+}

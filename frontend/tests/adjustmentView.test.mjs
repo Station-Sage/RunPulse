@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	adjustmentActions,
+	adjustmentBadge,
 	adjustmentDelta,
 	adjustmentHeadline,
 	adjustmentReasonView,
@@ -57,4 +58,10 @@ test('adjustmentReasonView: AI 사유 문장이 있으면 요약 줄 대신, 없
 	assert.deepEqual(adjustmentReasonView(ai), { aiText: '피로가 쌓여 오늘은 이지로 바꿔요.', labels: ['수면 짧음'] });
 	const rule = { ...base, reason_wording: { text: 'x', source: 'rule' } };
 	assert.equal(adjustmentReasonView(rule).aiText, null);
+});
+
+test('adjustmentBadge: 제안·적용만 한 줄 배지', () => {
+	assert.match(adjustmentBadge('proposed'), /조정 제안/);
+	assert.match(adjustmentBadge('accepted'), /조정 적용됨/);
+	for (const s of ['declined', 'undone', 'expired', 'stale', undefined]) assert.equal(adjustmentBadge(s), null);
 });
