@@ -141,8 +141,13 @@ def test_design_parse_failure_retried_once():
 
 
 def test_docs_scope_allowed():
-    d = {**DESIGN, "scope": ["docs/a.md", "scripts/audit/x.py"]}
+    d = {**DESIGN, "scope": ["docs/a.md"]}
     assert triage.decide(F, ask_fn=_ask(d))["tier"] == "auto"
+
+
+def test_ops_code_scope_needs_user():
+    d = {**DESIGN, "scope": ["docs/a.md", "scripts/audit/x.py"]}
+    assert triage.decide(F, ask_fn=_ask(d))["tier"] == "user"
 
 
 def test_design_prompt_requires_korean():
