@@ -187,12 +187,15 @@ def build_story(conn: sqlite3.Connection, period: str) -> dict[str, Any]:
     basis = compare_basis(scope, start_date, end_date, prev_start, prev_end, today)
     prev_end = basis["prev_end"]
     prev_stats = _get_period_activity_stats(conn, prev_start, prev_end)
+    # 비교 행의 근거 목록 범위 — 이전 기간 끝은 절단된 prev_end(같은 일수 비교) 그대로.
+    compare_range = {"from": start_date, "to": end_date, "prev_from": prev_start, "prev_to": prev_end}
     compare = [
         {
             "key": "distance",
             "label": "거리",
             "value": stats["distance_km"],
             "prev": prev_stats["distance_km"],
+            "range": compare_range,
             "delta_pct": round(
                 100 * (stats["distance_km"] - prev_stats["distance_km"]) / max(prev_stats["distance_km"], 0.1)
             ) if prev_stats["distance_km"] > 0 else 0,
@@ -202,6 +205,7 @@ def build_story(conn: sqlite3.Connection, period: str) -> dict[str, Any]:
             "label": "횟수",
             "value": stats["count"],
             "prev": prev_stats["count"],
+            "range": compare_range,
             "delta_pct": round(
                 100 * (stats["count"] - prev_stats["count"]) / max(prev_stats["count"], 1)
             ) if prev_stats["count"] > 0 else 0,

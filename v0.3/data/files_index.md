@@ -289,6 +289,10 @@
 
 - functions: race_date_window, check_checkin, check_plan_request, target_pace_error
 
+### `input_provenance.py` (58줄) — 계산 지표 입력의 출처(provider) — 게이지 배지와 분해(explain) 시트가 같이 쓴다(AUD-7497cf·10007c).
+
+- functions: metric_provider, input_sources
+
 ### `insight_evidence.py` (72줄) — 능동 인사이트 다듬기 근거(facts) — 사건의 비건강 신호 + 같은 날 계산 지표(ADR-059 2단계).
 
 - functions: evidence_facts, facts_enabled, polish_key
@@ -349,7 +353,7 @@
 
 - functions: changelog_events, version_events, recompute_caption
 
-### `metrics_explain.py` (259줄) — Phase 7 UX 리뷰 2-5 — 메트릭 분해 v2(`explain=1`, §C3.2).
+### `metrics_explain.py` (261줄) — Phase 7 UX 리뷰 2-5 — 메트릭 분해 v2(`explain=1`, §C3.2).
 
 - functions: personal_text, get_metric_explain
 
@@ -442,6 +446,10 @@
 
 - functions: compute, issue
 
+### `plan_baseline.py` (57줄) — 플랜 기준 상태(CTL·VDOT)와 현재값 차이 — 플랜 헤더의 근거 수치(AUD-dd4c72).
+
+- functions: plan_baseline
+
 ### `plan_draft.py` (230줄) — AI 플랜 초안 (V2-AI-CLAUDE-QUEUE E5-c, plan_draft_v1) — 규칙 계획을 baseline 으로 opus 가 이지/롱런 거리·설명을 다듬는다.
 
 - functions: method_info, build_input, src_hash, validate, latest, generate, start_background, is_running, apply_draft
@@ -480,7 +488,7 @@
 - class **RestoreError**: 없음
 - functions: list_restorable, restore_plan
 
-### `plan_service.py` (258줄) — Phase 7b 서비스 레이어 - 훈련 플랜 조회 (진행 중 플랜 + 오늘 조정).
+### `plan_service.py` (261줄) — Phase 7b 서비스 레이어 - 훈련 플랜 조회 (진행 중 플랜 + 오늘 조정).
 
 - functions: ctl_scale, get_active_plan, todays_adjustment_with_hold, get_todays_adjustment, get_session_detail, get_session_note, save_session_note
 
@@ -601,11 +609,11 @@
 
 - functions: iso_weeks_in_year, week_neighbors
 
-### `story_service.py` (247줄) — Phase 7 Story 서비스 — 월/주/블록 단위 훈련 내러티브 조회.
+### `story_service.py` (251줄) — Phase 7 Story 서비스 — 월/주/블록 단위 훈련 내러티브 조회.
 
 - functions: get_story, build_story
 
-### `story_stats.py` (227줄) — Story 기간 통계 조회 — 거리·CTL·강도 분포·위험 피크·핵심 세션 (story_service 하위 모듈).
+### `story_stats.py` (234줄) — Story 기간 통계 조회 — 거리·CTL·강도 분포·위험 피크·핵심 세션 (story_service 하위 모듈).
 
 - (public API 없음)
 
@@ -631,15 +639,15 @@
 - class **TriggerResult**: 없음
 - functions: connection_skip, days_since_last_sync, plan_incremental, trigger_incremental
 
-### `today_hero.py` (235줄) — Today 히어로·주간 스트립 데이터 — briefing.state 판정, 세션·조정·결손 caveat, week_compliance.
+### `today_hero.py` (263줄) — Today 히어로·주간 스트립 데이터 — briefing.state 판정, 세션·조정·결손 caveat, week_compliance.
 
-- functions: race_days_left, build_week, build_briefing_state, briefing_core, build_race_summary, build_today_extras
+- functions: race_days_left, first_session, build_week, build_briefing_state, briefing_core, build_race_summary, build_today_extras
 
 ### `today_narrative.py` (162줄) — Today L2 성장 내러티브 — AI 우선, 규칙 기반 fallback (today_service 에서 분리, 300줄 캡).
 
 - functions: get_today_narrative
 
-### `today_readiness.py` (94줄) — Today 게이지 데이터 — UTRS/CIRS/TSB의 값·전일 대비·서버 등급(status/status_label)·provider.
+### `today_readiness.py` (96줄) — Today 게이지 데이터 — UTRS/CIRS/TSB의 값·전일 대비·서버 등급(status/status_label)·provider.
 
 - functions: build_readiness, build_readiness_gaps
 
@@ -655,7 +663,7 @@
 
 - functions: score, status, build_axis, volume_target, goal_long_run_km, long_run_target, recovery_ratio, overall_state
 
-### `training_balance_service.py` (127줄) — Training Balance Radar 조립 — 기존 메트릭(tids·marathon_shape·acwr)·wellness·계획·목표로 6축 (07 §7d).
+### `training_balance_service.py` (128줄) — Training Balance Radar 조립 — 기존 메트릭(tids·marathon_shape·acwr)·wellness·계획·목표로 6축 (07 §7d).
 
 - functions: compute_axes, get_training_balance
 
@@ -679,7 +687,7 @@
 
 - functions: load_input, adapt_plan
 
-### `wellness_day.py` (233줄) — 웰니스 /:date 일 상세 — 헤드라인·근거·준비도·수면·Body Battery·기준선·7일 점·이전/다음 날짜.
+### `wellness_day.py` (246줄) — 웰니스 /:date 일 상세 — 헤드라인·근거·준비도·수면·Body Battery·기준선·7일 점·이전/다음 날짜.
 
 - functions: percentile_band, build_day
 
@@ -1603,7 +1611,7 @@
 
 - functions: generate_weekly_plan
 
-### `planner_config.py` (204줄) — 훈련 계획 — 상수 및 설정/메트릭 조회 헬퍼.
+### `planner_config.py` (207줄) — 훈련 계획 — 상수 및 설정/메트릭 조회 헬퍼.
 
 - class **WeekdaysRequired**: 없음
 - functions: load_prefs, resolve_run_weekdays, resolve_long_run_weekday, weekdays_to_mask, get_available_days, get_latest_fitness, get_vdot_adj, get_eftp, get_marathon_shape_pct, get_week_index
@@ -2366,6 +2374,10 @@
 
 - functions: test_months_back_crosses_year, test_empty_db, test_totals_monthly_heatmap_longest, test_personal_bests_pick_min_and_skip_missing, test_personal_bests_merge_race_results_with_source_labels
 
+### `test_aud_manual_services.py` (123줄) — AUD 수동 개발분 — 히어로 상태(2fc0cf·3c3a14), CTL 기준일(98113e), 플랜 기준값(dd4c72), 입력 출처(7497cf),
+
+- functions: conn, test_before_plan_start_is_pre_plan_with_first_session, test_user_skip_is_skipped_with_original_session, test_manual_completion_without_activity_is_completed, test_latest_fitness_picks_newest_per_metric, test_plan_baseline_delta_and_missing, test_plan_baseline_uses_started_replan_anchor, test_input_sources_unknown_for_wellness_core, test_input_sources_empty_for_external_gauge_value, test_balance_aux_carries_tanda_basis
+
 ### `test_audit_agents.py` (25줄)
 
 - functions: test_group_issues_and_prompt, test_parse_findings_graceful, test_backlog_lines_dedup_and_models
@@ -2398,9 +2410,9 @@
 
 - functions: test_same_kind_open_is_duplicate, test_applied_kind_only_not_duplicate_but_near_cell_is, test_runtime_cell_match_and_queue_item, test_propose_skips_duplicate
 
-### `test_audit_deploy.py` (69줄) — audit/deploy.py — 운영 반영 가드·병합·빌드 분기 (git/npm 은 주입한 sh 로 대체).
+### `test_audit_deploy.py` (80줄) — audit/deploy.py — 운영 반영 가드·병합·빌드 분기 (git/npm 은 주입한 sh 로 대체).
 
-- functions: run, test_guards_leave_everything_untouched, test_diverged_and_merge_failure_report_failed, test_merge_builds_frontend_only_when_changed, test_full_pytest_gates_merge_with_lf_retry, test_flaky_failure_passes_on_lf_rerun
+- functions: run, test_guards_leave_everything_untouched, test_diverged_and_merge_failure_report_failed, test_ff_fails_but_real_merge_succeeds_is_not_a_failure, test_merge_builds_frontend_only_when_changed, test_full_pytest_gates_merge_with_lf_retry, test_flaky_failure_passes_on_lf_rerun
 
 ### `test_audit_develop_step.py` (124줄) — develop_step — 배치 실행의 변경 집합 승격(앵커 1개가 아니라 stage 가 바뀐 항목 전부).
 
@@ -2519,9 +2531,9 @@
 
 - functions: test_trigger_uses_reloaded_config, test_trigger_falls_back_on_reload_failure, test_trigger_skips_when_all_disabled, test_restart_keeps_thread_running
 
-### `test_autopilot_card_review.py` (67줄)
+### `test_autopilot_card_review.py` (85줄)
 
-- functions: test_parse_rejects_bad_output, test_review_success_fallback_and_pacing, test_review_card_caches_and_split_plan_reaches_scope, test_legacy_split_card_without_path
+- functions: test_parse_rejects_bad_output, test_review_success_fallback_and_pacing, test_review_card_caches_and_split_plan_reaches_scope, test_review_card_retries_when_stuck_on_rule_fallback, test_legacy_split_card_without_path
 
 ### `test_autopilot_dep_install.py` (38줄) — 누락 의존성 설치 — 허용 입력·명령 구성·결과 메시지, 결정 카드.
 
@@ -2558,9 +2570,9 @@
 
 - functions: test_promote_merged, test_prune_pending
 
-### `test_autopilot_run_batch.py` (219줄) — scripts/autopilot/run_batch.py — 배치 1회 실행의 항목별 판정(임시 git repo, claude 호출은 가짜).
+### `test_autopilot_run_batch.py` (238줄) — scripts/autopilot/run_batch.py — 배치 1회 실행의 항목별 판정(임시 git repo, claude 호출은 가짜).
 
-- functions: repo, test_committed_item_goes_review_and_unreached_stays_queued, test_decision_section_makes_needs_decision, test_nothing_reached_on_failed_run_counts_attempt_and_fails_on_second, test_nothing_reached_first_failure_only_requeues, test_success_without_any_progress_is_not_retried_forever, test_leftover_commit_skipped_when_some_item_unreached, test_two_reviews_skip_leftover_autocommit, test_run_once_batch_end_to_end_mixed_outcomes, test_run_once_single_item_stays_on_legacy_path
+- functions: repo, test_committed_item_goes_review_and_unreached_stays_queued, test_decision_section_makes_needs_decision, test_unreached_item_after_blocking_sibling_gets_batch_blocked_note, test_nothing_reached_on_failed_run_counts_attempt_and_fails_on_second, test_nothing_reached_first_failure_only_requeues, test_success_without_any_progress_is_not_retried_forever, test_leftover_commit_skipped_when_some_item_unreached, test_two_reviews_skip_leftover_autocommit, test_run_once_batch_end_to_end_mixed_outcomes, test_run_once_single_item_stays_on_legacy_path
 
 ### `test_autopilot_run_unit.py` (305줄) — scripts/autopilot/run_unit.py 테스트 — kind="code" 확장 부분만.
 
@@ -4048,9 +4060,9 @@
 
 - functions: test_migrate_alone_fails_on_empty_db, test_create_tables_then_migrate_on_empty_db
 
-### `test_story_service.py` (152줄) — story_service — 기간 파싱, 월/주 Story 조회, 강도 분포 부족 처리, API 라우트.
+### `test_story_service.py` (166줄) — story_service — 기간 파싱, 월/주 Story 조회, 강도 분포 부족 처리, API 라우트.
 
-- functions: conn, test_parse_period, test_date_ranges, test_month_story, test_empty_month_does_not_raise, test_intensity_insufficient_without_zones, test_block_without_active_plan_raises, test_block_dates_follow_phase_weeks, test_route, test_week_story_does_not_raise, test_week_neighbors_cross_iso_year, test_week_story_year_boundary_and_future_next, test_month_milestones_capped_per_type, test_chips_carry_link_targets
+- functions: conn, test_parse_period, test_date_ranges, test_month_story, test_empty_month_does_not_raise, test_intensity_insufficient_without_zones, test_block_without_active_plan_raises, test_block_dates_follow_phase_weeks, test_route, test_week_story_does_not_raise, test_week_neighbors_cross_iso_year, test_week_story_year_boundary_and_future_next, test_month_milestones_capped_per_type, test_chips_carry_link_targets, test_compare_range_and_zone_basis
 
 ### `test_strava_403_ledger.py` (48줄) — Strava 403(구독 필요)이 원장에 subscription_required로 남는지.
 
@@ -4482,7 +4494,7 @@
 - functions: run
 
 ---
-총 985개 파일
+총 988개 파일
 
 ## docstring 누락
 

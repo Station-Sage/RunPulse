@@ -51,7 +51,7 @@
 <PageHead title={`${shoe?.name ?? '신발'} · 신발`} heading={null} />
 
 <div class="flex h-12 items-center gap-2 border-b border-border-subtle px-4">
-	<a href="{base}/library/shoes" class="shrink-0 text-fg-muted" aria-label="신발 목록으로">‹</a>
+	<a href="{base}/library/shoes" class="tap -ml-2 inline-flex shrink-0 items-center justify-center text-fg-muted" aria-label="신발 목록으로">‹</a>
 	<nav aria-label="경로" class="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted">
 		<a href="{base}/library" class="hover:text-fg-secondary">Library</a>
 		<span aria-hidden="true">›</span>

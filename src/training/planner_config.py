@@ -139,18 +139,21 @@ def _as_of_clause(as_of: date | None) -> tuple[str, tuple]:
 
 
 def get_latest_fitness(conn: sqlite3.Connection, as_of: date | None = None) -> dict:
-    """최근 CTL/ATL/TSB 조회. as_of를 주면 그 날(포함)까지의 값만 쓴다."""
+    """최근 CTL/ATL/TSB 와 CTL 기준일(ctl_as_of). as_of를 주면 그 날(포함)까지의 값만 쓴다.
+
+    지표마다 가장 최신 행을 따로 고른다(날짜가 어긋나도 옛 값이 새 값을 덮지 않게). 값이 없으면 0.0 / None.
+    """
     cl, args = _as_of_clause(as_of)
-    rows = conn.execute(
-        "SELECT metric_name, numeric_value FROM metric_store"
-        " WHERE scope_type='daily' AND is_primary=1"
-        "   AND metric_name IN ('ctl','atl','tsb') AND numeric_value IS NOT NULL" + cl +
-        " ORDER BY scope_id DESC LIMIT 3", args
-    ).fetchall()
-    data = {r[0]: r[1] for r in rows}
-    if data:
-        return {"ctl": data.get("ctl") or 0.0, "atl": data.get("atl") or 0.0, "tsb": data.get("tsb") or 0.0}
-    return {"ctl": 0.0, "atl": 0.0, "tsb": 0.0}
+    latest: dict = {}
+    for name in ("ctl", "atl", "tsb"):
+        latest[name] = conn.execute(
+            "SELECT numeric_value, scope_id FROM metric_store"
+            " WHERE scope_type='daily' AND is_primary=1 AND metric_name=? AND numeric_value IS NOT NULL" + cl +
+            " ORDER BY scope_id DESC LIMIT 1", (name, *args)
+        ).fetchone()
+    out: dict = {name: (row[0] or 0.0) if row else 0.0 for name, row in latest.items()}
+    out["ctl_as_of"] = latest["ctl"][1] if latest["ctl"] else None
+    return out
 
 
 def get_vdot_adj(conn: sqlite3.Connection, as_of: date | None = None) -> float | None:

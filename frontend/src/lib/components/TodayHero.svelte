@@ -1,5 +1,5 @@
 <script lang="ts">
-	// B1 히어로 — briefing.state(7종)별 오늘의 한 줄 권고. 판정·문구 재료는 서버, 여기서는 조립만.
+	// B1 히어로 — briefing.state(10종)별 오늘의 한 줄 권고. 판정·문구 재료는 서버, 여기서는 조립만.
 	import { base } from '$app/paths';
 	import type { TodayBriefing, BriefingStateFields, RaceHubGoal, ProviderKey, TodaysAdjustment, TodayReadinessV2 } from '$lib/types';
 	import AdjustmentCard from '$lib/components/plan/AdjustmentCard.svelte';
@@ -8,11 +8,12 @@
 	import EvidenceQuote from '$lib/components/EvidenceQuote.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import AiMark from '$lib/components/AiMark.svelte';
+	import SourceBadge from '$lib/components/SourceBadge.svelte';
 	import { heroView, caveatText, narrativeHeadline } from '$lib/todayHero';
 	import { dayAdjustmentOf, heroAdjustmentOf } from '$lib/todayAdjustment';
 	import { providerLabel } from '$lib/provider';
 	import { planNewHref } from '$lib/planPrefill';
-	import { PLAN_NEW, RACE_HUB } from '$lib/ctaRoutes';
+	import { PLAN_HOME, PLAN_NEW, RACE_HUB } from '$lib/ctaRoutes';
 	import { adaptEvidence, type DrillTarget } from '$lib/evidence';
 
 	let { briefing, goal = null, adjustment = null, readiness = null, onEvidence, onRetry }: {
@@ -54,6 +55,7 @@
 	{#if view}
 		<h1 class="text-xl font-semibold leading-snug">{view.headline}</h1>
 		{#if view.sub}<p class="text-sm text-fg-secondary">{view.sub}</p>{/if}
+		{#if briefing.state !== 'no_plan'}<p><SourceBadge kind="calc" detail="계획·활동·회복 지표로 RunPulse 가 판정" /></p>{/if}
 		{#if view.adjustment}
 			<p class="rounded-md bg-semantic-amber/10 px-2.5 py-1.5 text-sm text-semantic-amber" data-testid="hero-adjustment">{view.adjustment}{#if decidable} <a href="#hero-adjustment-card" class="underline">아래에서 결정 ›</a>{/if}{#if view.aiWorded}<span class="ml-1"><AiMark source="ai" prefix /></span>{/if}</p>
 		{/if}
@@ -67,6 +69,8 @@
 		{/if}
 		{#if view.cta === 'plan_new'}
 			<a href={planHref} class="inline-flex min-h-11 items-center self-start rounded-md bg-surface-3 px-3 text-sm font-medium hover:bg-border-subtle">계획 만들기 ›</a>
+		{:else if view.cta === 'plan'}
+			<a href="{base}{PLAN_HOME}" class="inline-flex min-h-11 items-center self-start rounded-md bg-surface-3 px-3 text-sm font-medium hover:bg-border-subtle">플랜 보기 ›</a>
 		{:else if view.cta === 'race_hub'}
 			<a href="{base}{RACE_HUB}" class="inline-flex min-h-11 items-center self-start rounded-md bg-surface-3 px-3 text-sm font-medium hover:bg-border-subtle">레이스 허브 ›</a>
 		{:else if view.cta === 'activity' && briefing.today_result}

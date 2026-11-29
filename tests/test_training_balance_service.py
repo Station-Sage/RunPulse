@@ -89,7 +89,7 @@ def test_full_data_ready_and_expected_scores(conn):
     assert by["easy_base"]["score"] == 103.9 and by["quality"]["score"] == 84.5
     assert by["load"]["score"] == 111.0 and by["recovery"]["score"] == 100.0
     assert r["aux"] == {"tsb": 7.0, "monotony": 0.98, "tanda_required_km": 96.6, "tids_pattern": "pyramidal",
-                        "race_share_of_quality": None}
+                        "race_share_of_quality": None, "tanda_basis": None, "tanda_target_pace_s_km": None}
     assert "quality_includes_races" in r["notes"] and "volume_personal_peak" in r["notes"]
 
 

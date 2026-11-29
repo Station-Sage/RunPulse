@@ -4,7 +4,7 @@
 	import { onMount } from 'svelte';
 	import type { PredictionProfile, ZoneBounds } from '$lib/types';
 	import { getPredictionProfile } from '$lib/api/prediction';
-	import { hrBasisLine } from '$lib/predictionCompare';
+	import { hrBasisLine, hrSourceLines } from '$lib/predictionCompare';
 
 	let profile = $state<PredictionProfile | null>(null);
 	let failed = $state(false);
@@ -30,20 +30,22 @@
 	{:else}
 		{@const hp = profile.hr_profile}
 		{#if hp}
+			{@const src = hrSourceLines(hp)}
 			<div class="grid grid-cols-2 gap-2 text-[11px]">
 				<div class="flex flex-col">
 					<span class="text-fg-muted">자체 추정</span>
 					<span class="font-mono">{hrBasisLine(hp.self.hrmax, hp.self.lthr) ?? '수집 중'}</span>
-					<span class="text-fg-muted">{hp.self.lthr_source === 'races' ? '최근 대회 심박 기준' : '최대심박의 91.7%'}</span>
+					{#each src.self as line (line)}<span class="text-fg-muted" data-testid="hr-source-self">{line}</span>{/each}
 				</div>
 				<div class="flex flex-col">
-					<span class="text-fg-muted">기기 제공{hp.ref ? ` (${hp.ref.source})` : ''}</span>
+					<span class="text-fg-muted">기기 제공</span>
 					<span class="font-mono">{(hp.ref && hrBasisLine(hp.ref.hrmax, hp.ref.lthr)) ?? '없음'}</span>
+					{#each src.ref as line (line)}<span class="text-fg-muted" data-testid="hr-source-ref">{line}</span>{/each}
 				</div>
 			</div>
 			{#if hp.zones.self.lthr || hp.zones.self.hrr || hp.zones.ref?.lthr}
 				<details class="text-[11px] text-fg-muted">
-					<summary class="cursor-pointer hover:text-fg-secondary">심박 존 자세히</summary>
+					<summary class="tap-min cursor-pointer hover:text-fg-secondary">심박 존 자세히</summary>
 					<div class="mt-1 flex flex-col gap-1">
 						{#if hp.zones.self.lthr}<p>LTHR 존(자체) · {zoneText(hp.zones.self.lthr)}</p>{/if}
 						{#if hp.zones.self.hrr}<p>HRR 존(자체) · {zoneText(hp.zones.self.hrr)}</p>{/if}

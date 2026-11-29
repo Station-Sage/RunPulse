@@ -15,7 +15,7 @@
 <PageHead title={`${label} · 소스 비교`} heading={null} />
 
 <div class="flex h-12 items-center gap-2 border-b border-border-subtle px-4">
-	<a href={back} class="shrink-0 text-fg-muted" aria-label="소스 비교로">‹</a>
+	<a href={back} class="tap -ml-2 inline-flex shrink-0 items-center justify-center text-fg-muted" aria-label="소스 비교로">‹</a>
 	<nav aria-label="경로" class="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted">
 		<a href="{base}/library" class="hover:text-fg-secondary">Library</a>
 		<span aria-hidden="true">›</span>
@@ -30,7 +30,7 @@
 {#if data.errorMessage || !data.pairs}
 	<div class="px-4 py-8 text-center">
 		<p class="text-sm text-fg-secondary">{data.errorMessage ?? '데이터가 없어요.'}</p>
-		<a href={back} class="mt-2 block text-xs text-fg-muted underline">‹ 소스 비교로</a>
+		<a href={back} class="tap-min mt-2 block text-xs text-fg-muted underline">‹ 소스 비교로</a>
 	</div>
 {:else}
 	<div class="space-y-3 px-4 py-3">

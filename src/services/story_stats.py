@@ -88,6 +88,7 @@ def _get_intensity_distribution(
     """HR 존별 시간 분포 — Z1-2, Z3, Z4-5 (활동별 존 시간 합산).
 
     존 데이터가 있는 활동이 전체 시간의 50% 미만이면 'insufficient'.
+    activities = 합산에 들어간 활동 수, zone_basis = 그 활동들의 존 출처 [{provider, basis}](중복 제거).
     """
     from src.services.activity_summary_extras import build_hr_zones
 
@@ -99,6 +100,8 @@ def _get_intensity_distribution(
     total_sec = float(sum(d for _, d in acts))
     z12 = z3 = z45 = 0
     covered = 0.0
+    used = 0
+    bases: set[tuple[str, str]] = set()
     for aid, dur in acts:
         zones = build_hr_zones(conn, [aid])
         if not zones or len(zones["sec"]) < 5 or sum(zones["sec"]) <= 0:
@@ -108,6 +111,8 @@ def _get_intensity_distribution(
         z3 += sec[2]
         z45 += sec[3] + sec[4]
         covered += dur
+        used += 1
+        bases.add((zones["provider"], zones["basis"]))
     zone_total = z12 + z3 + z45
     if total_sec < 1 or zone_total <= 0 or covered / total_sec < 0.5:
         return {"status": "insufficient", "z12_pct": 0, "z3_pct": 0, "z45_pct": 0}
@@ -117,6 +122,8 @@ def _get_intensity_distribution(
         "z3_pct": round(100 * z3 / zone_total),
         "z45_pct": round(100 * z45 / zone_total),
         "coverage": round(100 * covered / total_sec),
+        "activities": used,
+        "zone_basis": [{"provider": p, "basis": b} for p, b in sorted(bases)],
     }
 
 

@@ -23,7 +23,7 @@
 	<section class="flex flex-col gap-2" aria-label="이번 주 계획 진행">
 		<div class="flex items-center justify-between text-xs">
 			<span class="text-fg-secondary">{weekSummary(week)}</span>
-			{#if planHref}<a href={planHref} class="text-fg-muted hover:text-fg-primary">전체 계획 →</a>{/if}
+			{#if planHref}<a href={planHref} class="tap-min text-fg-muted hover:text-fg-primary">전체 계획 →</a>{/if}
 		</div>
 		<ol class="grid grid-cols-7 gap-1">
 			{#each cells as c (c.date)}
@@ -44,7 +44,7 @@
 		</ol>
 		<!-- T-02: 기호 범례 — 색·기호만으로 상태를 전달하지 않게 글로 풀어 둔다. -->
 		<details class="text-[11px] text-fg-muted">
-			<summary class="cursor-pointer hover:text-fg-secondary">기호 설명</summary>
+			<summary class="tap-min cursor-pointer hover:text-fg-secondary">기호 설명</summary>
 			<p class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
 				{#each WEEK_LEGEND as [sym, word] (sym)}<span><span aria-hidden="true">{sym}</span> {word}</span>{/each}
 			</p>

@@ -31,7 +31,7 @@
 		<p class="text-sm text-fg-muted">랩 데이터 없음</p>
 		<p class="mt-1 text-xs text-fg-muted" data-testid="empty-reason">{note.reason}</p>
 		{#if note.action}<a href="{base}{note.action.path}" class="mt-2 inline-block text-xs text-fg-secondary underline">{note.action.label}</a>{/if}
-		<a href="{base}/library/{data.activityId}" class="mt-2 block text-xs text-fg-muted underline">‹ 활동으로 돌아가기</a>
+		<a href="{base}/library/{data.activityId}" class="tap-min mt-2 block text-xs text-fg-muted underline">‹ 활동으로 돌아가기</a>
 	</div>
 {:else}
 	<div class="flex flex-col gap-3 px-4 py-4">

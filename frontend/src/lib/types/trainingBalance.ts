@@ -31,6 +31,9 @@ export interface TrainingBalance {
 		tsb: number | null;
 		monotony: number | null;
 		tanda_required_km: number | null;
+		/** Tanda 필요 볼륨의 기준 — 목표 레이스 페이스 또는 현재 VDOT 마라톤 페이스. 이전 응답엔 없을 수 있다. */
+		tanda_basis?: 'goal' | 'current_vdot' | null;
+		tanda_target_pace_s_km?: number | null;
 		tids_pattern: string | null;
 		race_share_of_quality: number | null;
 	};

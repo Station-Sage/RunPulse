@@ -8,5 +8,5 @@
 </script>
 
 {#if ev}
-	<span data-testid="ctl-evidence"> · <a href={ev.href} class="underline decoration-dotted hover:text-fg-primary">CTL {ev.text}</a>{#if ev.asOfText} <span class="text-[11px]">({ev.asOfText})</span>{/if}</span>
+	<span data-testid="ctl-evidence"> · <a href={ev.href} class="tap-min underline decoration-dotted hover:text-fg-primary">CTL {ev.text}</a>{#if ev.asOfText} <span class="text-[11px]">({ev.asOfText})</span>{/if}</span>
 {/if}

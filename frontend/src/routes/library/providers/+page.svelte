@@ -20,7 +20,7 @@
 <PageHead title="소스 비교" heading={null} />
 
 <div class="flex h-12 items-center gap-2 border-b border-border-subtle px-4">
-	<a href="{base}/library" class="shrink-0 text-fg-muted" aria-label="Library로">‹</a>
+	<a href="{base}/library" class="tap -ml-2 inline-flex shrink-0 items-center justify-center text-fg-muted" aria-label="Library로">‹</a>
 	<nav aria-label="경로" class="flex items-center gap-1.5 text-xs text-fg-muted">
 		<a href="{base}/library" class="hover:text-fg-secondary">Library</a>
 		<span aria-hidden="true">›</span>

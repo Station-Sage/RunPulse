@@ -1,3 +1,4 @@
+import type { StoryIntensity } from './api/story';
 /** 기간 id의 단위: 월 `YYYY-MM`, 주 `YYYY-Www`, 블록 `b-…`. */
 export const storyScope = (id: string): 'month' | 'week' | 'block' =>
 	id.startsWith('b-') ? 'block' : id.includes('-W') ? 'week' : 'month';
@@ -29,3 +30,14 @@ export function deltaPctText(pct: number): string {
 
 /** 기기 기준 이번 달 id 'YYYY-MM'. */
 export const thisMonthId = (today: string = new Date().toLocaleDateString('sv-SE')) => today.slice(0, 7);
+
+const BASIS_LABEL = { intervals_zones: 'Intervals.icu 심박 존', device_zones: '기기 심박 존' } as const;
+
+/** 강도 분포의 존 기준·집계 활동 수 한 줄. 정보가 없으면 ''. */
+export function zoneBasisText(intensity: StoryIntensity | null | undefined, providerName: (p: string) => string): string {
+	if (intensity?.activities == null || !intensity.zone_basis?.length) return '';
+	const zones = intensity.zone_basis
+		.map((z) => (z.basis === 'intervals_zones' ? BASIS_LABEL.intervals_zones : `${providerName(z.provider)} ${BASIS_LABEL.device_zones}`))
+		.join(' + ');
+	return `존 기준 ${zones} · 활동 ${intensity.activities}개 합산`;
+}

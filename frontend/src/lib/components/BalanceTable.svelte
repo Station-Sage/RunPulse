@@ -37,7 +37,7 @@
 					{#if !compact}
 						<td class="whitespace-nowrap py-1.5 pr-2 font-mono text-fg-primary">{r.actual}</td>
 						<td class="py-1.5 pr-2 text-fg-secondary"><span class="whitespace-nowrap font-mono">{r.target}</span><span class="block whitespace-nowrap text-fg-muted">{r.basis}</span>
-							{#each r.drill as l (l.slug)}<a href={l.href} class="block whitespace-nowrap text-fg-muted underline-offset-2 hover:underline" data-testid="balance-drill">{l.label} 근거 보기</a>{/each}
+							{#each r.drill as l (l.slug)}<a href={l.href} class="flex min-h-6 items-center whitespace-nowrap text-fg-muted underline-offset-2 hover:underline" data-testid="balance-drill">{l.label} 근거 보기</a>{/each}
 						</td>
 					{/if}
 					<td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono text-fg-primary">{r.score}</td>
@@ -57,8 +57,9 @@
 		<dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4" data-testid="balance-aux">
 			{#each auxRows(data.aux) as r (r.key)}
 				<div>
-					<dt class="text-fg-muted"><a href={`/library/metrics/${r.slug}?date=${data.as_of}`} class="underline-offset-2 hover:underline">{r.label}</a><MetricTerm slug={r.slug} label={r.label} fallback={r.what} date={data.as_of} /></dt>
+					<dt class="text-fg-muted"><a href={`/library/metrics/${r.slug}?date=${data.as_of}`} class="tap-min underline-offset-2 hover:underline">{r.label}</a><MetricTerm slug={r.slug} label={r.label} fallback={r.what} date={data.as_of} /></dt>
 					<dd class="text-fg-primary {r.mono ? 'font-mono' : ''}">{r.value}</dd>
+					{#if r.note}<dd class="text-[11px] text-fg-secondary" data-testid="balance-aux-note">{r.note}</dd>{/if}
 					<dd class="text-[11px] text-fg-muted" data-testid="balance-aux-method">{r.method}</dd>
 				</div>
 			{/each}

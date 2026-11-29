@@ -15,12 +15,16 @@ export interface StoryCompare {
 	value: number;
 	prev: number;
 	delta_pct: number;
+	/** 근거 활동 목록 범위(이전 기간 끝은 같은 일수로 잘린 값). 이전 응답엔 없을 수 있다. */
+	range?: { from: string; to: string; prev_from: string; prev_to: string };
 }
 export interface StoryIntensity {
 	status: 'ok' | 'insufficient';
 	z12_pct?: number;
 	z3_pct?: number;
 	z45_pct?: number;
+	activities?: number;
+	zone_basis?: { provider: string; basis: 'intervals_zones' | 'device_zones' }[];
 }
 export interface StoryData {
 	period: { id: string; label: string; start: string; end: string; prev: string; next: string | null };

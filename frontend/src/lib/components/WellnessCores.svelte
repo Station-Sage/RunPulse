@@ -3,6 +3,8 @@
 	import { base } from '$app/paths';
 	import { baselineNote } from '$lib/wellnessDay';
 	import { metricDetailHref } from '$lib/metricDetail';
+	import SourceBadge from '$lib/components/SourceBadge.svelte';
+	import ProviderBadge from '$lib/components/ProviderBadge.svelte';
 	import type { WellnessDetailData } from '$lib/types';
 
 	let { detail }: { detail: WellnessDetailData } = $props();
@@ -19,6 +21,7 @@
 	);
 </script>
 
+<p class="mb-1"><SourceBadge kind="device" detail="기기 동기화 값 — 항목별 배지가 서비스를 알려 줘요" /></p>
 <div class="grid grid-cols-2 gap-2">
 	{#if core.hrv_last_night != null}
 		<a href={href('hrv_last_night')} class="rounded-xl bg-surface-2 p-3">
@@ -33,6 +36,7 @@
 			{:else}
 				<p class="mt-1 text-xs text-fg-muted">기준선 수집 중</p>
 			{/if}
+			<p class="mt-1"><ProviderBadge provider={null} /></p>
 		</a>
 	{/if}
 	{#if core.resting_hr != null}
@@ -40,6 +44,7 @@
 			<span class="text-xs text-fg-muted">안정 심박</span>
 			<p class="mt-1 font-mono text-lg font-semibold leading-none">{Math.round(core.resting_hr)}<span class="ml-0.5 text-xs font-normal text-fg-muted">bpm</span></p>
 			<p class="mt-1 text-xs text-fg-muted">{rhr ? `평소 ${rhr.p25}–${rhr.p75}` : '기준선 수집 중'}</p>
+			<p class="mt-1"><ProviderBadge provider={null} /></p>
 		</a>
 	{/if}
 	{#if bb && (bb.high != null || bb.low != null)}
@@ -51,6 +56,7 @@
 			<p class="mt-1 text-xs text-fg-muted">
 				최저 {bb.low ?? '—'}{bb.charged != null ? ` · 수면 중 +${Math.round(bb.charged)}` : ''}
 			</p>
+			<p class="mt-1 flex flex-wrap items-center gap-1"><ProviderBadge provider={null} />{#if bb.charged != null && bb.charged_provider}<span class="text-[10px] text-fg-muted">충전</span><ProviderBadge provider={bb.charged_provider} />{/if}</p>
 		</a>
 	{/if}
 	{#if core.avg_stress != null}
@@ -58,6 +64,7 @@
 			<span class="text-xs text-fg-muted">평균 스트레스</span>
 			<p class="mt-1 font-mono text-lg font-semibold leading-none">{Math.round(core.avg_stress)}</p>
 			{#if detail.as_of}<p class="mt-1 text-xs text-fg-muted">{detail.as_of.avg_stress} 기준</p>{/if}
+			<p class="mt-1"><ProviderBadge provider={null} /></p>
 		</a>
 	{/if}
 	{#if core.steps != null}
@@ -65,6 +72,7 @@
 			<span class="text-xs text-fg-muted">걸음수</span>
 			<p class="mt-1 font-mono text-lg font-semibold leading-none">{core.steps.toLocaleString('ko-KR')}</p>
 			{#if detail.as_of}<p class="mt-1 text-xs text-fg-muted">{detail.as_of.steps} 기준</p>{/if}
+			<p class="mt-1"><ProviderBadge provider={null} /></p>
 		</div>
 	{/if}
 </div>

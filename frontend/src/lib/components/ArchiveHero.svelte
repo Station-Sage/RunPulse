@@ -32,7 +32,7 @@
 			</div>
 			<button
 				type="button"
-				class="w-fit text-left text-sm text-fg-secondary underline decoration-dotted underline-offset-4"
+				class="tap-min w-fit text-left text-sm text-fg-secondary underline decoration-dotted underline-offset-4"
 				aria-expanded={evidence}
 				onclick={(e) => {
 					e.stopPropagation();
@@ -59,7 +59,7 @@
 			{#if archive.longest}
 				<a
 					href="{base}/library/{archive.longest.id}?from=home"
-					class="text-xs text-fg-muted hover:text-fg-secondary"
+					class="tap-min text-xs text-fg-muted hover:text-fg-secondary"
 					>가장 멀리 달린 날 · {archive.longest.name} {archive.longest.distance_km}km ({archive.longest.date}) →</a
 				>
 			{/if}

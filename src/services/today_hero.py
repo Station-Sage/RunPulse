@@ -61,6 +61,31 @@ def _session(workout: dict, adjusted_type: str | None = None, conn=None) -> dict
     }
 
 
+def _day_session(d: dict) -> dict:
+    """주간 스트립 항목 → 세션 요약(페이스·존 없음)."""
+    km = d["planned_km"]
+    return {"id": d["session_id"], "date": d["date"], "workout_type": d["workout_type"], "title": d["title"],
+            "distance_m": round(km * 1000) if km else None, "pace_min": None, "pace_max": None, "zone": None}
+
+
+def first_session(conn: sqlite3.Connection, day: str) -> dict | None:
+    """플랜 시작 전 안내용 — 활성 플랜의 시작일 이후 첫 훈련 세션(이번 주 밖 포함). 없으면 None."""
+    from src.services.plan_service import _effective_start as eff
+    from src.training.goals import get_active_goal
+    from src.training.planned_query import get_planned_workouts
+    goal = get_active_goal(conn)
+    start = eff(goal) if goal else None
+    if start is None:
+        return None
+    begin = max(start, _date.fromisoformat(day))
+    monday = begin - timedelta(days=begin.weekday())
+    for week_start in (monday, monday + timedelta(weeks=1)):
+        for w in get_planned_workouts(conn, week_start=week_start, goal_id=goal["id"]):
+            if w["date"] >= begin.isoformat() and w["workout_type"] != "rest":
+                return _session(w, conn=conn)
+    return None
+
+
 def _week_bounds(day: str) -> tuple[_date, _date]:
     d = _date.fromisoformat(day)
     start = d - timedelta(days=d.weekday())
@@ -142,9 +167,11 @@ def briefing_core(conn: sqlite3.Connection, day: str, week: dict,
     left = race_days_left(conn, day)
     today_day = next((d for d in week["days"] if d["date"] == day), None)
     run = _today_run(conn, day)
-    planned = today_day if today_day and today_day["state"] not in ("rest", "pre_plan") else None
+    day_state = today_day["state"] if today_day else None
+    planned = today_day if day_state not in (None, "rest", "pre_plan", "skipped") else None
 
-    has_plan = _has_active_goal(conn) and any(d["workout_type"] for d in week["days"])
+    has_goal = _has_active_goal(conn)
+    has_plan = has_goal and any(d["workout_type"] for d in week["days"])
 
     if left == 0:
         out["state"] = "race_day"
@@ -152,6 +179,12 @@ def briefing_core(conn: sqlite3.Connection, day: str, week: dict,
         out["state"] = "race_week"
     elif run:
         out["state"] = "done" if planned else "extra"
+    elif day_state == "pre_plan" and has_goal and (first := first_session(conn, day)):
+        out["state"], out["session"] = "pre_plan", first
+    elif day_state == "skipped":
+        out["state"], out["session"] = "skipped", _day_session(today_day)
+    elif day_state == "done" and not today_day.get("activity_id"):
+        out["state"], out["session"] = "completed", _day_session(today_day)  # 활동 연결 없는 수동 완료
     elif planned:
         out["state"] = "pre"
     elif has_plan:
@@ -178,15 +211,10 @@ def briefing_core(conn: sqlite3.Connection, day: str, week: dict,
     if out["session"] is None:
         nxt = next((d for d in week["days"] if d["date"] > day and d["state"] == "upcoming"), None)
         if nxt and out["state"] in ("done", "extra", "rest"):
-            out["session"] = {"id": nxt["session_id"], "date": nxt["date"], "workout_type": nxt["workout_type"],
-                              "title": nxt["title"], "distance_m": round(nxt["planned_km"] * 1000) if nxt["planned_km"] else None,
-                              "pace_min": None, "pace_max": None, "zone": None}
+            out["session"] = _day_session(nxt)
     if out["session"] is None and out["state"] == "race_week" and planned and planned["workout_type"]:
         # 레이스 주간 헤드라인에 오늘 세션 종류를 싣기 위해 조정이 없어도 오늘 계획을 채운다.
-        out["session"] = {"id": planned["session_id"], "date": day, "workout_type": planned["workout_type"],
-                          "title": planned["title"],
-                          "distance_m": round(planned["planned_km"] * 1000) if planned["planned_km"] else None,
-                          "pace_min": None, "pace_max": None, "zone": None}
+        out["session"] = _day_session(planned)
     return out, adj
 
 

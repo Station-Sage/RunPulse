@@ -652,6 +652,7 @@ export interface MetricExplainData {
 		terms: MetricExplainTerm[];
 	};
 	sources: MetricExplainSource[];
+	input_sources?: InputSource[];
 	provider: { kind: string; version: string; computed_at: string };
 	compare: unknown[];
 	links: { trend: string };
@@ -739,7 +740,7 @@ export interface WeekDigest {
 
 // ── Today v2 확장 (src/services/today_hero.py · today_readiness.py) ──
 
-export type BriefingState = 'pre' | 'done' | 'extra' | 'rest' | 'no_plan' | 'race_week' | 'race_day';
+export type BriefingState = 'pre' | 'done' | 'extra' | 'rest' | 'no_plan' | 'race_week' | 'race_day' | 'pre_plan' | 'skipped' | 'completed';
 
 export interface BriefingSession {
 	id: number | null;
@@ -794,6 +795,14 @@ export interface GaugeEntry {
 	version: string;
 	confidence?: number | null;
 	freshness?: FreshnessInfo | null;
+	/** 이 값을 만든 입력들의 출처(provider null = 출처 미상). */
+	input_sources?: InputSource[];
+}
+
+export interface InputSource {
+	key: string;
+	label: string;
+	provider: ProviderKey | null;
 }
 
 export interface TodayReadinessV2 {
@@ -1057,6 +1066,7 @@ export interface WellnessReadinessItem {
 	status_label: string;
 	inputs?: WellnessReadinessInput[];
 	algo_version?: string | null;
+	provider?: ProviderKey | null;
 }
 
 export interface WellnessReason {
@@ -1102,8 +1112,9 @@ export interface WellnessDetailData {
 		duration_sec: number | null;
 		mean30_sec: number | null;
 		stages: { deep: number | null; light: number | null; rem: number | null; awake: number | null } | null;
+		stages_provider?: ProviderKey | null;
 	} | null;
-	body_battery: { high: number | null; low: number | null; charged: number | null } | null;
+	body_battery: { high: number | null; low: number | null; charged: number | null; charged_provider?: ProviderKey | null } | null;
 	baselines: Record<string, WellnessBaseline>;
 	as_of: { avg_stress: string; steps: string } | null;
 }
@@ -1194,6 +1205,13 @@ export interface PlanWeek {
 	compliance: PlanCompliance;
 }
 
+export interface PlanBaseline {
+	as_of: string;
+	source: 'goal_created' | 'replan';
+	items: { key: 'ctl' | 'vdot'; base: number | null; current: number | null; delta: number | null; drifted: boolean }[];
+	drifted: boolean;
+}
+
 export interface ActivePlan {
 	goal: PlanGoal;
 	week_index: number;
@@ -1201,6 +1219,8 @@ export interface ActivePlan {
 	next_session?: PlannedWorkout | null; // 오늘 이후 첫 미완료 세션(다음 주 포함)
 	ctl_current: number | null;
 	ctl_scale?: { max: number; label: string } | null; // P-10 CTL 막대 기준(최근 1년 최고)
+	ctl_as_of?: string | null; // CTL 값의 날짜
+	baseline?: PlanBaseline | null; // 플랜 기준 시점 상태와 현재 차이(활성 플랜만)
 	compliance_pct: number | null;
 	compliance?: PlanCompliance | null;
 	compliance_basis?: PlanBasis;

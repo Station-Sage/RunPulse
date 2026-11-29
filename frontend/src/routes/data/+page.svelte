@@ -61,7 +61,7 @@
 	<section aria-label="최근 동기화">
 		<div class="mb-1 flex items-center justify-between">
 			<h2 class="text-sm font-semibold text-fg-primary">최근 동기화</h2>
-			<a href="{base}/data/sync" class="text-xs text-fg-muted hover:text-fg-secondary">전체 보기 ›</a>
+			<a href="{base}/data/sync" class="tap-min text-xs text-fg-muted hover:text-fg-secondary">전체 보기 ›</a>
 		</div>
 		{#if s && s.recent_runs.length > 0}
 			<ul>{#each s.recent_runs as run (run.id)}<SyncRunRow {run} />{/each}</ul>

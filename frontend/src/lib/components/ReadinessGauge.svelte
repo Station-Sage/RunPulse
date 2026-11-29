@@ -4,6 +4,9 @@
 	import { openDrill } from '$lib/drillStack';
 	import { bipolarAngle, trackPct, deltaText } from '$lib/todayHero';
 	import { freshnessBadgeText } from '$lib/freshness';
+	import { gaugeSourceView } from '$lib/gaugeSources';
+	import SourceBadge from '$lib/components/SourceBadge.svelte';
+	import ProviderBadge from '$lib/components/ProviderBadge.svelte';
 	import type { GaugeEntry, SemanticStatus } from '$lib/types';
 
 	let { slug, label, entry, kind, gap = null }: {
@@ -20,6 +23,7 @@
 	const color = $derived(entry?.status ? COLORS[entry.status] ?? 'var(--color-semantic-teal)' : 'var(--color-semantic-teal)');
 	const badge = $derived(freshnessBadgeText(entry?.freshness));
 	const delta = $derived(deltaText(entry?.delta_1d));
+	const source = $derived(gaugeSourceView(entry));
 	const lowConfidence = $derived(slug === 'utrs' && entry?.confidence != null && entry.confidence < 0.5);
 
 	// 반원: 중심 (50,50) 반지름 40, 각도 180°(왼쪽)~0°(오른쪽)
@@ -84,5 +88,12 @@
 		{#if badge}<span class="rounded bg-surface-3 px-1.5 py-0.5 text-[10px] text-fg-muted" data-testid="gauge-fresh-badge">{badge}</span>{/if}
 		{#if lowConfidence}<span class="rounded bg-surface-3 px-1.5 py-0.5 text-[10px] text-semantic-amber" data-testid="gauge-lowconf">입력 일부 누락 · 참고용</span>{/if}
 		<span class="text-[10px] text-fg-muted">{delta ? `어제 대비 ${delta}` : ' '}</span>
+		{#if source}
+			<span class="flex flex-wrap items-center justify-center gap-1" data-testid="gauge-source">
+				{#if source.kind}<SourceBadge kind={source.kind} />{:else}<ProviderBadge provider={source.valueProvider} />{/if}
+				{#each source.providers as p (p)}<ProviderBadge provider={p} />{/each}
+				{#if source.unknown}<span class="text-[10px] text-fg-muted">입력 {source.unknown}개 출처 미상</span>{/if}
+			</span>
+		{/if}
 	{/if}
 </button>

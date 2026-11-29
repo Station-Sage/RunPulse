@@ -30,7 +30,7 @@ export async function load({
 		const isToday = params.date === localToday();
 		const [session, todaysAdj] = await Promise.all([
 			getSessionDetail(goalId, params.date),
-			isToday ? Promise.resolve().then(getTodaysAdjustment).then((a) => a as TodaysAdjustment).catch(() => null) : Promise.resolve(null)
+			isToday ? getTodaysAdjustment().then((a) => a as TodaysAdjustment).catch(() => null) : Promise.resolve(null)
 		]);
 		return { session, todaysAdj, goalId, date: params.date, errorMessage: null };
 	} catch {
