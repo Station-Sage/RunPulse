@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -16,7 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES_DIR = ROOT / "frontend" / "src" / "routes"
 INVENTORY_PATH = ROOT / "v0.3" / "data" / "audit" / "coverage_inventory.json"
-LEDGER_PATH = ROOT / ".claude" / "autopilot" / "coverage_ledger.json"
+# 감사 상태 파일의 기준 폴더. RUNPULSE_AUTOPILOT_HOST 가 있으면(테스트) 그쪽을 쓴다.
+LEDGER_PATH = Path(os.environ.get("RUNPULSE_AUTOPILOT_HOST") or ROOT) / ".claude" / "autopilot" / "coverage_ledger.json"
 
 STATES = ("empty", "small", "large", "error")
 VIEWPORTS = ("390", "desktop")

@@ -6,13 +6,13 @@ import subprocess
 import threading
 from pathlib import Path
 
-from . import ledger
+from . import isolation, ledger
 
 
 def run(cmd: list[str], timeout: float, cwd: Path | None = None, unit_id: str = "observe") -> tuple[str, int, bool]:
     """(stdout, returncode, timed_out). 타임아웃이면 프로세스를 죽이고 returncode=-1."""
     proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                            stdin=subprocess.DEVNULL, text=True)
+                            stdin=subprocess.DEVNULL, text=True, env=isolation.env())
     lines: list[str] = []
 
     def reader() -> None:

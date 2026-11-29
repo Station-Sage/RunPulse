@@ -13,7 +13,7 @@ from pathlib import Path
 
 from scripts.audit import inventory
 from scripts.audit import budget, progress
-from scripts.autopilot import ledger, pacing, stream
+from scripts.autopilot import isolation, ledger, pacing, stream
 from scripts.audit.perspectives import AUDIT_MODELS, RELEASE_MODELS, build_prompt
 
 FINDINGS_PATH = inventory.LEDGER_PATH.parent / "audit_findings.json"
@@ -80,7 +80,7 @@ def ask(prompt: str, model: str, tools: str = "") -> str:
     if model == "opus":
         model = "opus" if budget.opus_allowed()[0] else "sonnet"
     cmd = ["claude", "-p", prompt, "--model", model, "--output-format", "stream-json", "--verbose",
-           "--no-session-persistence", "--allowed-tools", tools, "--permission-mode", "default"]
+           "--no-session-persistence", *isolation.args(tools), "--allowed-tools", tools, "--permission-mode", "default"]
     stdout, returncode, timed_out = stream.run(cmd, TIMEOUT_SEC, unit_id=f"audit-ask:{model}")
     if timed_out:
         return ""

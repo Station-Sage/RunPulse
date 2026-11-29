@@ -1,7 +1,7 @@
 """claude -p 프롬프트 템플릿·커맨드 조립 — run_unit.py에서 분리한 순수 함수 모음."""
 from __future__ import annotations
 
-from . import fail_handling, queue, settings, verify_doctor
+from . import fail_handling, isolation, queue, settings, verify_doctor
 
 
 _PROMPT_TEMPLATE_DOCS = """\
@@ -167,6 +167,7 @@ def build_cmd(prompt: str, kind: str, batch_size: int = 1) -> list[str]:
         "--output-format", "stream-json",
         "--verbose",
         "--no-session-persistence",
+        *isolation.args(isolation.UNIT_TOOLS),
         "--permission-mode", "acceptEdits",
         "--allowed-tools", ",".join(allowed),
         "--disallowed-tools", ",".join(settings.DISALLOWED_TOOLS),
