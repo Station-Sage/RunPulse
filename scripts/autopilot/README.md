@@ -89,7 +89,10 @@ python3 -m scripts.autopilot.status
 | `settings.py` | 예산·시간대·경로·허용 도구 (비밀값 없음, git 추적) |
 | `ledger.py` | 실행 비용 append-only 기록 + 예산 판정 |
 | `gate.py` | 실행 전 5단계 안전 확인 |
-| `queue.py` | BACKLOG.md 큐 파싱/갱신 |
+| `queue.py` | BACKLOG.md 큐 파싱/갱신 (정의) + external 선언 시 상태 오버레이 |
+| `queue_state.py` | 런타임 상태 저장소 queue_state.json (항목 상태 + 결정 카드, flock·.bak) |
+| `queue_reset.py` | 실패·결정 대기 항목을 queued 로 되돌리는 CLI |
+| `migrate_state.py` | S3 이행: BACKLOG 상태·pending_decisions.json → queue_state.json (기본 dry-run) |
 | `worktree.py` | 격리 git worktree 보장 |
 | `notify.py` | Telegram Bot API 알림 (best-effort) |
 | `run_unit.py` | 메인 진입점 — 1건 실행 |

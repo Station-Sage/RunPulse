@@ -1,6 +1,6 @@
 """결정함 소비(C1) — 사용자가 고른 결정(chosen)은 BACKLOG 항목을 queued 로 승격하고, 다른 제안 요청(redo)은 설계를 다시 받는다.
 
-관제 콘솔·CLI 가 pending_decisions.json 에 쓴 status 를 루프가 develop 단계 시작 때 읽어 반영한다. 반영된 레코드는 applied(승격) 또는 open(재제안)이 된다.
+관제 콘솔·CLI 가 결정 카드(queue_state.json 의 decisions 키, S2a 이후)에 쓴 status 를 루프가 develop 단계 시작 때 읽어 반영한다. 반영된 레코드는 applied(승격) 또는 open(재제안)이 된다.
 """
 from __future__ import annotations
 
