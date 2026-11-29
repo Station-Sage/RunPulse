@@ -164,5 +164,5 @@ _ROOT_RE = re.compile(r"/home/[^/\s]+/projects/RunPulse(?:-[A-Za-z0-9_]+)?(?=/(?
 
 
 def localize_verify(cmd: str) -> str:
-    """verify 의 `cd /…/RunPulse-p0 && …` 절대경로를 격리 워크트리로 돌린다 — 안 그러면 에이전트가 만든 파일이 없는 다른 체크아웃을 검증해 missing_target 오진이 난다."""
+    """verify 의 `cd /…/RunPulse-console && …` 절대경로를 격리 워크트리로 돌린다 — 안 그러면 에이전트가 만든 파일이 없는 다른 체크아웃을 검증해 missing_target 오진이 난다."""
     return _ROOT_RE.sub(str(settings.WORKTREE_DIR), cmd)

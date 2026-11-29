@@ -67,7 +67,7 @@ WORKTREE_DIR = MAIN_CHECKOUT_DIR / ".claude" / "worktrees" / "autopilot-phase7"
 # 이 고정 경로(오케스트레이터·관제 콘솔 전용 호스트) 기준으로 둔다 — 전에는 PROJECT_ROOT
 # 기준이라 어디서 실행하느냐에 따라 다른 BACKLOG.md를 읽고 써서, stage 전이가 쓰여도
 # 콘솔이 보는 복사본에는 반영되지 않는 사고가 실제로 있었다(AUD-dd4c72 등 18건).
-AUTOPILOT_HOST_DIR = Path(os.environ.get("RUNPULSE_AUTOPILOT_HOST", "/home/ubuntu/projects/RunPulse-p0"))
+AUTOPILOT_HOST_DIR = Path(os.environ.get("RUNPULSE_AUTOPILOT_HOST", "/home/ubuntu/projects/RunPulse-console"))
 STATE_DIR = AUTOPILOT_HOST_DIR / ".claude" / "autopilot"   # untracked (gitignore)
 LEDGER_PATH = STATE_DIR / "ledger.jsonl"
 LOCK_PATH = STATE_DIR / "run.lock"

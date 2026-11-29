@@ -87,7 +87,7 @@ async function toggleDp(branch){
  el.innerHTML='<div class="mut">불러오는 중…</div>';
  const p=await api('/api/deploy/preview/'+encodeURIComponent(branch));
  dpOpen[branch]=1;
- dpHtml[branch]=`${p.ops?'<div class="tag warn">관제·오토파일럿 코드 포함 — 운영 호스트(RunPulse-p0)에도 반영되고 서비스가 재시작됩니다</div>':''}<pre>${esc(p.stat||'')}</pre>${lst(p.commits)}<button class="b d" data-dpd="${esc(branch)}">배포 확정</button><div id="dpr-${esc(branch)}"></div>`;
+ dpHtml[branch]=`${p.ops?'<div class="tag warn">관제·오토파일럿 코드 포함 — 운영 호스트(RunPulse-console)에도 반영되고 서비스가 재시작됩니다</div>':''}<pre>${esc(p.stat||'')}</pre>${lst(p.commits)}<button class="b d" data-dpd="${esc(branch)}">배포 확정</button><div id="dpr-${esc(branch)}"></div>`;
  el.innerHTML=dpHtml[branch]}
 function renderDeploy(list){
  $('#dp').innerHTML=(list&&list.length)?`<b>배포 대기 브랜치</b>`+list.map(dpRowHtml).join(''):'<div class="mut">trunk(renew/data-architecture)에 반영할 브랜치가 없습니다.</div>';
