@@ -26,29 +26,18 @@ function revBox(d){if(!['split_decision','verify_decision'].includes(d.kind))ret
  return `<div class="rv ${a?'ag':r?'ru':'wt'}"><b>${a?'에이전트 검토 완료':r?'규칙 기반 추정 (에이전트 검토 실패)':'에이전트 검토 중… (한도·대기열에 따라 지연될 수 있음)'}</b>${d.review?`<div>${esc(d.review)}</div>`:''}</div>`}
 let revChain=Promise.resolve();
 function askReviews(list){for(const d of list){if(d.status==='open'&&['split_decision','verify_decision'].includes(d.kind)&&!d.review_source&&!revAsked[d.id]){revAsked[d.id]=1;revChain=revChain.then(()=>api('/api/decisions/'+d.id+'/review',{})).then(r=>{if(r&&r.source==='pending'){setTimeout(()=>{delete revAsked[d.id]},60000)}else load()}).catch(()=>{delete revAsked[d.id]})}}}
+// 개발항목 탭(detailHtml)의 dcs와 같은 모양 — 결정함도 이 틀을 그대로 쓴다(표시 방식 통일).
+function decisionBody(dc,act){
+ if(act===undefined)act=dc.status==='open';
+ return `<div class="mut">${esc(dc.kind||'')} · ${esc(dc.status)}${dc.choice?' · 선택 '+esc(dc.choice):''}</div>${revBox(dc)}${sec('요약',esc(dc.summary||''))}${sec('결정 이유',esc(dc.why||''))}${act?`<textarea class="tx" id="tx-${esc(dc.id)}" placeholder="의견 (선택)">${esc(dc.text||'')}</textarea><div class="row"><button class="b" data-dn="${esc(dc.id)}">의견 저장</button><span class="mut" id="ns-${esc(dc.id)}">${dc.text?'저장된 의견이 입력란에 표시됩니다':'저장된 의견 없음'}</span></div>`:sec('내 의견',esc(dc.text||''))}${(dc.options||[]).map(o=>`<div class="opt${o.key===dc.choice?' sel':''}${o.key===dc.recommendation?' rec':''}"><b>${esc(o.key)}. ${esc(o.name)}</b>${o.key===dc.recommendation?' <span class="tag ok">추천</span>':''}${o.key===dc.choice?' <span class="tag ok">선택</span>':''}${act?`<div class="pro">+ ${esc(o.pros)}</div><div class="con">- ${esc(o.cons)}</div><button class="b p" data-dc="${esc(dc.id)}" data-ch="${esc(o.key)}">${dc.status==='open'?'이 안으로 진행':'이 안으로 변경'}</button>`:''}</div>`).join('')}${act&&dc.recommendation?`<div class="mut">추천: ${esc(dc.recommendation)}${dc.recommend_why?' — '+esc(dc.recommend_why)+' (제안일 뿐 자동 적용되지 않습니다)':''}</div>`:''}`}
 function renderDec(list){
  askReviews(list);
  $('#dl').innerHTML=list.length?list.map(d=>{
   const open=d.status==='open',waiting=d.status==='redo';
   const chg=!open&&!waiting&&!['initiative','vision'].includes(d.kind)&&!(d.kind==='deploy_failed'&&d.status==='applied');
   const act=open||chg;
-  const f=typeof d.finding==='object'&&d.finding?d.finding:{impact:d.finding||''};
-  const rec=d.recommendation;
   return `<div class="card"><b>${esc(d.summary||d.id)}</b> <span class="tag${waiting?' warn':''}">${waiting?'재제안 대기':esc(d.status)}</span> <span class="mut">${esc(d.id)}</span>
-  ${revBox(d)}
-  ${sec('무엇이 문제인가',(f.perspective?`<span class="tag">${esc(f.perspective)}</span> `:'')+esc(f.impact||''))}
-  ${sec('제안된 수정',esc(f.fix||''))}
-  ${sec('발견된 곳',lst(f.cells))}
-  ${sec('결정이 필요한 이유',esc(d.why||''))}
-  ${sec('영향 범위',lst(d.scope))}
-  ${sec('검증 방법',lst(d.verify))}
-  <div class="st">선택지</div>
-  ${act?`<textarea class="tx" id="tx-${esc(d.id)}" placeholder="${d.kind==='deploy_failed'?'의견·메모 (선택)':'의견·새 verify 커맨드·재정의 지시 (선택)'}">${esc(d.text||'')}</textarea><div class="row"><button class="b" data-dn="${esc(d.id)}">의견 저장</button><span class="mut" id="ns-${esc(d.id)}">${d.text?'저장된 의견이 입력란에 표시됩니다':'저장된 의견 없음'}</span></div>`:''}
-  ${!act&&d.text?`<div class="mut">내 의견: ${esc(d.text)}</div>`:''}
-  ${(d.options||[]).map(o=>`<div class="opt${o.key===rec?' rec':''}${!open&&o.key===d.choice?' sel':''}"><b>${esc(o.key)}. ${esc(o.name)}</b>${o.key===rec?' <span class="tag ok">추천</span>':''}${!open&&o.key===d.choice?' <span class="tag ok">내 선택</span>':''}<div class="pro">+ ${esc(o.pros)}</div><div class="con">- ${esc(o.cons)}</div>${o.review?`<div class="mut">검토: ${esc(o.review)}</div>`:''}${!open&&o.key===d.choice&&d.text?`<div class="mut" id="op-${esc(d.id)}" style="white-space:pre-wrap;word-break:break-word">내 의견: ${esc(d.text)}</div>`:''}
-   ${act&&!(chg&&o.key===d.choice)?`<button class="b p" data-dc="${esc(d.id)}" data-ch="${esc(o.key)}">${open?'이 안으로 진행':'이 안으로 변경'}</button>`:''}</div>`).join('')||'<div class="mut">선택지 없음 — "다른 제안 받기"로 상세 안을 요청</div>'}
-  <div class="mut">${rec?'추천: '+esc(rec)+(d.recommend_why?' — '+esc(d.recommend_why)+' (제안일 뿐 자동 적용되지 않습니다)':''):'추천 없음 (분류기가 추천을 내지 않음)'}</div>
-  ${sec('되돌리는 방법',esc(d.revert||''))}
+  ${decisionBody(d,act)}
   ${open&&d.kind!=='deploy_failed'?`<button class="b" data-dc="${esc(d.id)}" data-ch="redo">다른 제안 받기</button>`:open?'<div class="mut">선택지에서 고르세요 — 이 카드는 재제안이 없습니다</div>':waiting?'<div class="mut">다른 제안을 준비 중 — 새 안이 올라오면 다시 표시됩니다</div>':`<div class="mut">선택: ${esc(d.choice||'-')}${chg?' · 개발이 시작되기 전까지 다른 안으로 바꿀 수 있습니다':''}</div>`}</div>`}).join(''):'<div class="card mut">결정함이 비어 있음</div>'}
 const ISTG={in_progress:'진행중',queued:'대기',needs_decision:'결정 필요',failed:'실패',review:'사후 검토',done:'완료'};
 let openIt={},itHtml={},istage='';
@@ -60,7 +49,7 @@ function kv(t,v){return v?`<div class="row"><span class="mut">${t}</span><span s
 function detailHtml(d){
  const i=d.item,r=d.review,dc=d.decision,rp=d.report||{};
  if(dc)askReviews([dc]);
- const dcs=dc?`<div class="mut">${esc(dc.kind||'')} · ${esc(dc.status)}${dc.choice?' · 선택 '+esc(dc.choice):''}</div>${revBox(dc)}${sec('요약',esc(dc.summary||''))}${sec('결정 이유',esc(dc.why||''))}${dc.status==='open'?`<textarea class="tx" id="tx-${esc(dc.id)}" placeholder="의견 (선택)">${esc(dc.text||'')}</textarea><div class="row"><button class="b" data-dn="${esc(dc.id)}">의견 저장</button><span class="mut" id="ns-${esc(dc.id)}">${dc.text?'저장된 의견이 입력란에 표시됩니다':'저장된 의견 없음'}</span></div>`:sec('내 의견',esc(dc.text||''))}${(dc.options||[]).map(o=>`<div class="opt${o.key===dc.choice?' sel':''}${o.key===dc.recommendation?' rec':''}"><b>${esc(o.key)}. ${esc(o.name)}</b>${o.key===dc.recommendation?' <span class="tag ok">추천</span>':''}${o.key===dc.choice?' <span class="tag ok">선택</span>':''}${dc.status==='open'?`<div class="pro">+ ${esc(o.pros)}</div><div class="con">- ${esc(o.cons)}</div><button class="b p" data-dc="${esc(dc.id)}" data-ch="${esc(o.key)}">이 안으로 진행</button>`:''}</div>`).join('')}${dc.status==='open'&&dc.recommendation?`<div class="mut">추천: ${esc(dc.recommendation)}${dc.recommend_why?' — '+esc(dc.recommend_why)+' (제안일 뿐 자동 적용되지 않습니다)':''}</div>`:''}`:'<div class="mut">결정 기록 없음 — 사용자 결정 없이 자동 큐에 올라온 항목</div>';
+ const dcs=dc?decisionBody(dc):'<div class="mut">결정 기록 없음 — 사용자 결정 없이 자동 큐에 올라온 항목</div>';
  const runs=(d.runs||[]).map(x=>`<div class="mut">${fmt(x.ts)} · ${esc(x.outcome)} · ${x.num_turns??'-'}턴 · ${Math.round(x.duration_s||0)}초 · $${(x.cost_usd||0).toFixed(2)}</div>`).join('')||'<div class="mut">실행 기록 없음</div>';
  const tl=(d.timeline||[]).map(x=>`<div class="mut">${fmt(x.ts)} ${esc(x.kind)}${x.round?' · 라운드 '+x.round:''}${x.result?' · '+esc(x.result):''}</div>`).join('');
  const au=(d.audit||[]).map(x=>`<div class="mut">${esc(x.ts)} ${esc(x.action)} ${esc(JSON.stringify(x.detail))}</div>`).join('');
