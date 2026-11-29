@@ -1,6 +1,6 @@
 # DONE — 완료된 버그
 
-- **[V2-IMPL]** v2 점검 구현 S0~S6 완료·사용자 확인(2026-11-29) — 아이콘·새 버전 알림(S3-10), 구현 세부(S4-5~S4-9) 확정. 기록 `v0.3/data/phase-7-ui-renewal/design-2026-10/decisions-table.md`.
+- **[V2-IMPL]** v2 점검 구현 S0~S6 완료·사용자 확인(2026-11-29) — 아이콘·새 버전 알림(S3-10), 구현 세부(S4-5~S4-9) 확정(S4-7 의 cirs/tsb 신선도 규칙은 미결 → BACKLOG). 기록 `v0.3/data/phase-7-ui-renewal/design-2026-10/decisions-table.md`.
 - **[AUD-96df8d]** 웰니스 코어 값 출처(2026-11-29) — 스키마 v52 `daily_wellness_source`, 값을 쓸 때만 항목별 provider 기록·웰니스 상세/게이지 입력 배지, 백필 스크립트(기본 dry-run), Garmin 체중 미저장 버그 수정. ADR-073.
 - **[AUD-MANUAL-18]** 오토파일럿 미완 감사 항목 직접 구현(2026-11-29) — 히어로 상태 3종·CTL 기준일·플랜 기준값·Tanda 근거·훈련 이야기 근거 링크·출처 배지(웰니스·게이지·심박 근거)·수면 카드 링크. AUD-6aa0c3 터치 대상 24px 하한(`.tap-min`)·검사 `tap_targets.mjs`. 상세: phase-7 DECISIONS.md
 - **[V2-AI-CLAUDE-QUEUE]** 호스트 워커 `claude -p` 영속 세션 큐(E1~E5) 완료(2026-11-21, E4-f 운영 확인 사용자 완료) — 코치·이행·내러티브·플랜 초안(opus)·오늘 상세 분석·지표 안내 사전 생성, AI 분석을 코치 스레드로 통합, `ai.fallback_order`. 설계 `v0.3/data/phase-7-ui-renewal/DESIGN-V2-AI-CLAUDE-QUEUE.md`.

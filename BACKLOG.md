@@ -7,6 +7,7 @@
 
 ## BUGS
 
+- **[CHECKIN-TODAY]** (판단 필요) 중요: 당일 체크인의 통증·피로가 Today 판정·오늘 세션에 반영되지 않음(기본 조정기 v2. Coach 규칙 답변은 반영). 코드 읽기로 확인, 재현·운영 설정값 미확인. 판정 규칙 변경은 사용자 결정 (오토파일럿 큐 `AUD-7d1e0b`)
 - **[DEMO-RELOAD]** `/demo` 전체 새로고침 때 실서버 응답이 섞일 수 있음 (`+layout.ts` installDemo 와 페이지 load 경합)
 - **[CRS-OLD]** 2023-09-23~10-28 crs 36건이 같은 값(60.0)으로 남고 재계산에도 갱신 안 됨, 원인 미확인
 - **[CWV-MOBILE]** 모바일 LCP 2.5s 초과, metrics 화면 CLS 0.108 → `P7/design-2026-10/cwv-measurement-2026-11.md`
@@ -14,7 +15,8 @@
 ## NEXT
 
 - **[AUTH-MULTIUSER-SYNC]** 가입 개방 전 필수: 운영 24h 관찰, multi 전환 후 스모크, 계정 삭제에 `OpsStore.delete_user` 연결 → `P7/design-2026-11-features/multiuser-sync.md`
-- **[PHASE-7-REMAINING]** COROS/Polar 커넥터(미배정), Coach 컨텍스트 패널(미구현)
+- **[PHASE-7-REMAINING]** COROS/Polar 커넥터(미배정), LLM 에이전트 연동(승인 대기), Coach 컨텍스트 패널(미구현, 이 연동에 종속해 보류)
+- **[FRS-CIRS-TSB]** (판단 필요) cirs·tsb 신선도 규칙 추가 여부 미결, 지금은 두 항목의 `freshness` 가 비어 있음 → `P7/design-2026-10/decisions-table.md` S4-7 ③
 - **[MILESTONE-BACKFILL]** `scripts/backfill_milestones.py` 운영 실행 (`--all-users` dry-run 확인 후 `--apply`)
 - **[SHOES-V2]** 운영 DB 반영 확인(코드는 병합됨), Intervals 신발 이름 수집(실계정 API 필요, 지금은 "Intervals 신발 #번호") → `P7/design-2026-11-features/shoes.md`
 - **[ADJUSTER-V2-RETIRE]** 조정기 v2 제거: 보류(추천), v3 제안 이력이 쌓인 뒤 재판단
