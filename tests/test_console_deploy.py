@@ -18,7 +18,7 @@ def fake_run(table: dict):
 
 def test_candidates_filters_base_zero_ahead_symbolic_head_and_ops_host():
     # 심볼릭 origin/HEAD는 %(symref)가 채워져 나온다 — 이게 "origin"으로 오인되던 실제 버그 재현.
-    # ops/autopilot-host는 RunPulse-p0가 지금 올라탄 브랜치라 HOST_DIR의 rev-parse로 걸러진다.
+    # ops/autopilot-host는 RunPulse-console이 지금 올라탄 브랜치라 HOST_DIR의 rev-parse로 걸러진다.
     refs = (
         "refs/remotes/origin/HEAD refs/remotes/origin/renew/data-architecture\n"
         "refs/remotes/origin/renew/data-architecture \n"

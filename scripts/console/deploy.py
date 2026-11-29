@@ -1,5 +1,5 @@
 """배포(C5) — 원격 브랜치를 RunPulse(trunk)에 머지하고, 관제·오토파일럿 코드가 바뀌었으면
-RunPulse-p0(운영 호스트)에도 반영해 서비스를 재시작한다.
+RunPulse-console(운영 호스트)에도 반영해 서비스를 재시작한다.
 
 사람이 브랜치를 고르고 확인을 눌러야 시작된다(자동 배포 아님). 각 단계는 실패하면 그
 지점에서 멈추고 이전 상태로 되돌린다 — 부분 반영을 남기지 않는다. 외부 명령은 run 으로
@@ -20,7 +20,7 @@ _SKIP = {BASE_BRANCH, "HEAD", "main", "dev"}
 
 
 def _skip(run=subprocess.run) -> set[str]:
-    """제외할 브랜치 이름 — trunk 자신 + RunPulse-p0가 지금 올라타 있는 ops 호스트 브랜치(배포 대상이지 후보가 아님).
+    """제외할 브랜치 이름 — trunk 자신 + RunPulse-console이 지금 올라타 있는 ops 호스트 브랜치(배포 대상이지 후보가 아님).
     이름을 하드코딩하지 않고 HOST_DIR에서 직접 읽는다(과거 feat/autopilot-a1-state → ops/autopilot-host 개명 전력)."""
     host_branch = _out(["git", "rev-parse", "--abbrev-ref", "HEAD"], HOST_DIR, run)
     return _SKIP | ({host_branch} if host_branch else set())
@@ -137,7 +137,7 @@ def deploy(branch: str, run=subprocess.run, state_dir=None) -> dict:
         return {"ok": True, "log": log}
 
     if not _clean(HOST_DIR, run):
-        step("ops_merge", False, "RunPulse-p0(운영 호스트)에 커밋 안 된 변경이 있어 건너뜀 — 수동 확인 필요")
+        step("ops_merge", False, "RunPulse-console(운영 호스트)에 커밋 안 된 변경이 있어 건너뜀 — 수동 확인 필요")
         return {"ok": True, "log": log}
 
     r = _run(["git", "merge", "--no-ff", BASE_BRANCH, "-m", f"merge: {BASE_BRANCH} → ops host ({branch})"], HOST_DIR, run)
