@@ -140,3 +140,13 @@ def test_month_milestones_capped_per_type(conn):
     conn.execute("INSERT INTO milestones(type, date, title) VALUES ('distance_threshold', '2026-09-02', '누적 100km 돌파')")
     types = [m["type"] for m in ss.get_story(conn, "2026-09")["milestones"]]
     assert types == ["goal_changed", "goal_changed", "distance_threshold"]   # 종류별 2건 상한(ADR-057)
+
+
+def test_chips_carry_link_targets(conn):
+    """CTL 칩은 slug, 최장 칩은 최장 활동 id 를 싣는다(링크 근거)."""
+    s = ss.get_story(conn, "2026-09")
+    longest = next(c for c in s["chips"] if c["label"].startswith("최장"))
+    aid = conn.execute("SELECT id FROM activity_summaries WHERE source_id='a2'").fetchone()[0]
+    assert longest["activity_id"] == aid and longest["slug"] is None
+    assert all("slug" in c and "activity_id" in c for c in s["chips"])
+    assert all(c["slug"] == "ctl" for c in s["chips"] if c["label"].startswith("CTL"))

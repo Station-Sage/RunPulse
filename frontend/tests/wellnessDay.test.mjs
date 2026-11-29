@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidDate, dateLabel, shiftDate, fmtDur, stageSegments, baselineNote } from '../src/lib/wellnessDay.ts';
+import { isValidDate, dateLabel, shiftDate, fmtDur, stageSegments, baselineNote, stageSlug, mean30Basis } from '../src/lib/wellnessDay.ts';
 
 describe('wellnessDay', () => {
 	it('isValidDate rejects bad formats and impossible dates', () => {
@@ -32,5 +32,13 @@ describe('wellnessDay', () => {
 		assert.equal(baselineNote(3), '기준선 수집 중 (3/7일)');
 		assert.equal(baselineNote(7), null);
 		assert.equal(baselineNote(undefined), null);
+	});
+	it('stageSlug maps stage key to metric slug', () => {
+		assert.equal(stageSlug('deep'), 'sleep_deep_sec');
+		assert.equal(stageSlug('rem'), 'sleep_rem_sec');
+	});
+	it('mean30Basis states period and n', () => {
+		assert.equal(mean30Basis(24), '직전 30일 중 기록 24일, 당일 제외');
+		assert.equal(mean30Basis(null), '직전 30일, 당일 제외');
 	});
 });

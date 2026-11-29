@@ -4,6 +4,10 @@ export interface StoryChip {
 	label: string;
 	value: number | null;
 	drill: { scope_type: string; scope_id: string; metric: string } | null;
+	/** 지표 칩(CTL)의 지표 slug — 없으면 null. 이전 응답엔 없을 수 있다. */
+	slug?: string | null;
+	/** 활동 칩(최장 거리)의 활동 id — 없으면 null. 이전 응답엔 없을 수 있다. */
+	activity_id?: number | null;
 }
 export interface StoryCompare {
 	key: string;

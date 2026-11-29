@@ -1,4 +1,5 @@
 """tests/test_wellness_day.py — 웰니스 /:date 일 상세(헤드라인·기준선·nav·week)와 trend band."""
+import json
 from datetime import date, timedelta
 
 import pytest
@@ -85,3 +86,20 @@ def test_trend_end_and_band(conn):
     t = get_wellness_trend(conn, days=29, end=DAY.isoformat())
     assert t["dates"][-1] == DAY.isoformat() and "p25" in t["band"]["hrv_last_night"]
     assert "weight_kg" not in t["band"]
+
+
+def test_readiness_returns_inputs_and_algo_version(conn):
+    comps = json.dumps({"components": {"sleep": 71.5, "hrv": 64.0}})
+    conn.execute(
+        "UPDATE metric_store SET json_value=?, algorithm_version='2.1' WHERE scope_id=? AND metric_name='utrs'",
+        (comps, DAY.isoformat()),
+    )
+    r = build_day(conn, DAY.isoformat(), today="2099-01-01")["readiness"]["utrs"]
+    assert r["algo_version"] == "2.1"
+    assert r["inputs"] == [{"key": "sleep", "slug": "utrs_sleep", "value": 71.5},
+                           {"key": "hrv", "slug": "utrs_hrv", "value": 64.0}]
+
+
+def test_readiness_inputs_empty_without_json(conn):
+    r = build_day(conn, DAY.isoformat(), today="2099-01-01")["readiness"]["utrs"]
+    assert r["inputs"] == []

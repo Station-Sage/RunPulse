@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import json
 import math
 import sqlite3
 from datetime import date as _date
@@ -74,12 +75,35 @@ def _metric(conn: sqlite3.Connection, name: str, day: str) -> float | None:
     return None if row is None or row[0] is None else float(row[0])
 
 
+def _readiness_inputs(conn: sqlite3.Connection, name: str, day: str) -> tuple[list[dict], str | None]:
+    """점수를 만든 구성 입력(components)과 계산 버전. 하위 지표 slug 는 `{name}_{key}` (드릴다운용)."""
+    row = conn.execute(
+        "SELECT json_value, algorithm_version FROM metric_store WHERE scope_type='daily' AND scope_id=?"
+        " AND metric_name=? AND is_primary=1",
+        (day, name),
+    ).fetchone()
+    if row is None:
+        return [], None
+    try:
+        comps = (json.loads(row[0]) if row[0] else {}).get("components") or {}
+    except (ValueError, AttributeError):
+        comps = {}
+    inputs = [{"key": k, "slug": f"{name}_{k}", "value": float(v)}
+              for k, v in comps.items() if isinstance(v, (int, float))]
+    return inputs, row[1]
+
+
 def _readiness(conn: sqlite3.Connection, day: str) -> dict:
     out = {}
     for name in ("utrs", "cirs"):
         v = _metric(conn, name, day)
         g = grade(name, v) if v is not None else None
-        out[name] = None if g is None else {"value": v, "status": g["status"], "status_label": g["label"]}
+        if g is None:
+            out[name] = None
+            continue
+        inputs, algo = _readiness_inputs(conn, name, day)
+        out[name] = {"value": v, "status": g["status"], "status_label": g["label"],
+                     "inputs": inputs, "algo_version": algo}
     return out
 
 

@@ -1,11 +1,13 @@
 <script lang="ts">
+	import CtlEvidence from '$lib/components/CtlEvidence.svelte';
 	import RowActionButton from '$lib/components/plan/RowActionButton.svelte';
 	// 03a-today.md 1-A L2 "다음 세션 현황" — 구 Plan "보기" 흡수.
 	import type { ActivePlan, TodaysAdjustment } from '$lib/types';
 	import { weekProgressLabel, workoutLabel } from '$lib/format';
 	import { base } from '$app/paths';
 	import { planNewHref, roadmapLabel } from '$lib/planPrefill';
-	import AdjustmentCard from '$lib/components/plan/AdjustmentCard.svelte';
+	import { sessionTargetParts } from '$lib/sessionTarget';
+	import { adjustmentBadge } from '$lib/adjustmentView';
 	import { invalidate } from '$app/navigation';
 	import { swrEvict } from '$lib/loadCache';
 
@@ -30,6 +32,18 @@
 				.filter((w) => w.date >= today && w.workout_type !== 'rest' && !w.superseded && !w.completed)
 				.sort((a, b) => a.date.localeCompare(b.date))[0] ??
 			null
+	);
+
+	const targetParts = $derived(
+		nextSession
+			? sessionTargetParts({
+					distance_m: nextSession.distance_km ? nextSession.distance_km * 1000 : null,
+					pace_min: nextSession.target_pace_min,
+					pace_max: nextSession.target_pace_max,
+					zone: nextSession.target_hr_zone,
+					zone_bpm: nextSession.zone_bpm
+				})
+			: []
 	);
 
 	function dayText(date: string): string {
@@ -63,22 +77,20 @@
 			</a>
 		{:else}
 			<p class="text-sm text-fg-secondary">활성 훈련 플랜이 없습니다</p>
-			<a href="{base}/coach/plan" class="mt-1 block text-sm text-semantic-amber hover:underline"
-				>Coach에서 플랜 만들기 →</a
-			>
+			<p class="mt-1 text-xs text-fg-muted">위 ‘계획 만들기’에서 시작할 수 있어요</p>
 		{/if}
 	</div>
 {:else if nextSession === null}
 	<div class="rounded-xl bg-surface-2 p-3">
 		<p class="mb-1 text-xs text-fg-muted">
-			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}{plan.ctl_current != null ? ' · CTL ' + Math.round(plan.ctl_current) : ''}
+			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}<CtlEvidence ctl={plan.ctl_current} {today} />
 		</p>
 		<p class="text-sm text-fg-secondary">이번 주 남은 세션이 없습니다</p>
 	</div>
 {:else}
 	<div class="flex flex-col gap-2">
 		<p class="text-xs text-fg-muted">
-			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}{plan.ctl_current != null ? ' · CTL ' + Math.round(plan.ctl_current) : ''}
+			{plan.goal.name} · {weekProgressLabel(plan.week_index, plan.goal.plan_weeks)}<CtlEvidence ctl={plan.ctl_current} {today} />
 		</p>
 
 		<div class="rounded-xl bg-surface-2 p-3">
@@ -89,8 +101,8 @@
 							>{dayText(nextSession.date)}</span
 						>
 						<span class="text-sm font-medium">{workoutLabel(nextSession.workout_type)}</span>
-						{#if nextSession.distance_km}
-							<span class="text-xs text-fg-muted">{nextSession.distance_km}km</span>
+						{#if targetParts.length > 0}
+							<span class="text-xs text-fg-muted" data-testid="next-session-target">{targetParts.join(' · ')}</span>
 						{/if}
 					</div>
 					{#if nextSession.description}
@@ -100,9 +112,10 @@
 			</div>
 
 			{#if dayAdjustment}
-				<div class="-mx-3 mt-2 overflow-hidden">
-					<AdjustmentCard initial={dayAdjustment.state} initialAdj={dayAdjustment.adjustment} via="today" onChange={refreshToday} />
-				</div>
+				{@const badge = adjustmentBadge(dayAdjustment.state)}
+				{#if badge}
+					<p class="mt-2 rounded-md bg-semantic-amber/10 px-2 py-1 text-xs text-semantic-amber" data-testid="next-adjustment-badge">{badge}</p>
+				{/if}
 			{/if}
 
 			<div class="mt-2 flex gap-3">

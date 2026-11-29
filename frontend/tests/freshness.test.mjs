@@ -34,7 +34,7 @@ test('heroView: hold_reason 은 경고(adjustment) 와 분리된 hold 줄, adjus
 	assert.equal(v.adjustment, null);
 	assert.equal(v.tone, 'neutral');
 	assert.equal(heroView({ ...base }).hold, null);
-	const adj = heroView({ ...base, hold_reason: hold, adjustment: { reason: '피로', from: '템포', to: '이지런' } });
+	const adj = heroView({ ...base, hold_reason: hold }, { reason: '피로', from: '템포', to: '이지런' });
 	assert.equal(adj.hold, null);
 	assert.ok(adj.adjustment);
 	assert.equal(heroView({ ...base, state: 'done', hold_reason: hold }).hold, null);

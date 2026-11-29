@@ -96,3 +96,8 @@ export function trendDelta(history: { date: string; value: number }[]): { deltaS
 	const s = Math.round(abs % 60);
 	return { deltaSec: delta, label: `90일간 ${m}분 ${s}초 ${delta < 0 ? '빨라짐' : '느려짐'}` };
 }
+
+/** 예측 버킷(5k·10k·half·marathon) → 계산 근거 드릴 slug. 버킷이 없으면 null(드릴 불가). */
+export function predictionDrillSlug(bucket: string | null | undefined): string | null {
+	return bucket ? `race_pred_${bucket}_sec` : null;
+}

@@ -3,12 +3,15 @@
 	// 레이스 허브 — 오늘 탭에서 분리된 상세(design 10-today §3). 데스크톱 2열: ①②③ | ④⑤⑥.
 	import { onMount } from 'svelte';
 	import { base } from '$app/paths';
+	import { PLAN_NEW } from '$lib/ctaRoutes';
 	import { invalidate } from '$app/navigation';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import RacePredictionSummary from '$lib/components/RacePredictionSummary.svelte';
 	import RaceMorningForm from '$lib/components/RaceMorningForm.svelte';
 	import PredictionCompare from '$lib/components/PredictionCompare.svelte';
 	import PredictionBasis from '$lib/components/PredictionBasis.svelte';
+	import DrillPanel from '$lib/components/DrillPanel.svelte';
+	import { localDateString } from '$lib/asOf';
 	import type { RaceHubPageData } from './+page';
 
 	let { data }: { data: RaceHubPageData } = $props();
@@ -32,6 +35,7 @@
 	}
 </script>
 
+<DrillPanel scopeType="daily" scopeId={localDateString()}>
 <div class="mx-auto flex max-w-5xl flex-col gap-4 p-4">
 	<div class="flex items-center justify-between">
 		<a href="{base}/today" class="text-sm text-fg-muted hover:text-fg-primary">‹ 오늘</a>
@@ -50,7 +54,7 @@
 		<ErrorState message="레이스 예측을 불러오지 못했어요" onRetry={() => invalidate('app:race-hub')} />
 	{:else if !data.hub?.goal}
 		<a
-			href="{base}/coach/plan/new"
+			href="{base}{PLAN_NEW}"
 			class="flex flex-col gap-1 rounded-lg border border-dashed border-border-subtle bg-surface-2 p-4 hover:bg-surface-3"
 		>
 			<span class="text-sm font-semibold">목표 레이스를 등록해 보세요</span>
@@ -88,3 +92,4 @@
 		</div>
 	{/if}
 </div>
+</DrillPanel>

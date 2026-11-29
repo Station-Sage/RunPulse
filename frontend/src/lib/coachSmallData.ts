@@ -1,5 +1,6 @@
 // Coach S2(소량 데이터) 안내 — DESIGN-P7-REVIEW03 L4. 데이터가 모이는 동안 할 일과 근거 한계 문구.
 import { isSmallData, type UnlockMap } from './unlock.ts';
+import { PLAN_NEW } from './ctaRoutes.ts';
 
 export interface SmallDataTodo {
 	id: 'goal' | 'recent' | 'baseline';
@@ -10,7 +11,7 @@ export interface SmallDataTodo {
 }
 
 export const SMALL_DATA_TODOS: SmallDataTodo[] = [
-	{ id: 'goal', label: '목표 대회 정하기', kind: 'link', target: '/coach/plan/new' },
+	{ id: 'goal', label: '목표 대회 정하기', kind: 'link', target: PLAN_NEW },
 	{ id: 'recent', label: '최근 기록 해석', kind: 'chat', target: '최근 기록 해석해줘' },
 	{ id: 'baseline', label: '기준값 확인', kind: 'link', target: '/data/settings/profile' }
 ];

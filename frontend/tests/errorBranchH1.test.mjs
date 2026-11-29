@@ -8,9 +8,4 @@ const src = (p) => readFileSync(new URL(`../src/routes/${p}/+page.svelte`, impor
 test('coach 스레드 오류 분기에 보이는 h1', () => {
 	assert.match(src('coach/[threadId]'), /\{#if !thread\}\s*<h1 class="[^"]*">Coach 대화<\/h1>\s*<LoadFailure/);
 });
-test('소스 상세 오류·미존재 분기에 h1', () => {
-	assert.match(src('data/sources/[provider]'), /data\.notFound \|\| !d \|\| !line\}\s*<h1 class="sr-only">\{syncProviderName\(data\.provider\)\}<\/h1>/);
-});
-test('랩 실패·빈 분기에 h1', () => {
-	assert.match(src('library/[id]/laps'), /data\.laps\.length === 0\}\s*<h1 class="sr-only">랩<\/h1>/);
-});
+// 소스·랩 분기 h1 은 pageHeadContract.test.mjs 가 pageHeading 계약으로 검사한다.

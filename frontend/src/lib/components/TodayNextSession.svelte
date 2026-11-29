@@ -24,7 +24,7 @@
 	<div class="flex flex-col gap-2" aria-busy="true"><Skeleton class="w-24" /><Skeleton kind="chart" class="min-h-[88px]" /></div>
 {:then [n, hub]}
 	<WeekStrip {week} planId={n.plan?.goal.id ?? null} />
-	<div class="flex flex-col gap-2 border-t border-border-subtle pt-3">
+	<div id="next-session" class="flex flex-col gap-2 border-t border-border-subtle pt-3">
 		<h2 class="text-xs uppercase tracking-wide text-fg-muted">다음 세션</h2>
 		<NextSessionCard plan={n.plan} adjustment={n.adjustment} {today} raceGoal={hub?.goal ?? null} />
 	</div>

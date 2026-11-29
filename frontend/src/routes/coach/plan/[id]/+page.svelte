@@ -5,6 +5,7 @@
 	import type { PlanDetailPageData } from './+page';
 	import { formatDuration, formatPaceRange, weekProgressLabel, workoutLabel } from '$lib/format';
 	import { base } from '$app/paths';
+	import { PLAN_NEW } from '$lib/ctaRoutes';
 	import { inlineConfirm } from '$lib/overlay';
 	import Icon from '$lib/components/Icon.svelte';
 	import AdjustmentCard from '$lib/components/plan/AdjustmentCard.svelte';
@@ -117,7 +118,7 @@
 		<!-- 헤더 -->
 		<div class="border-b border-border-subtle px-4 py-4">
 			<div class="mb-1 flex items-center gap-2">
-				<a href="{base}/coach/plan/new" class="ml-auto text-xs text-fg-muted hover:underline" data-testid="plan-new-link">새 플랜</a>
+				<a href="{base}{PLAN_NEW}" class="ml-auto text-xs text-fg-muted hover:underline" data-testid="plan-new-link">새 플랜</a>
 				<a href="{base}/coach/plan?past=1" class="text-xs text-fg-muted hover:underline">지난 플랜</a>
 			</div>
 			<h1 class="text-base font-semibold">{data.plan.goal.name}</h1>

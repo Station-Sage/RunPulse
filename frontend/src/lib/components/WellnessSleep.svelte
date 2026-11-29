@@ -1,10 +1,15 @@
 <script lang="ts">
 	// 수면 카드 — 점수·시간(30일 평균 대비)·단계 막대. 단계가 없으면 "단계 데이터 없음".
 	import { base } from '$app/paths';
-	import { durDelta, fmtDur, stageSegments } from '$lib/wellnessDay';
+	import { durDelta, fmtDur, mean30Basis, stageSegments, stageSlug } from '$lib/wellnessDay';
+	import { metricDetailHref } from '$lib/metricDetail';
 	import type { WellnessDetailData } from '$lib/types';
 
-	let { sleep, date }: { sleep: NonNullable<WellnessDetailData['sleep']>; date: string } = $props();
+	let {
+		sleep,
+		date,
+		meanN = null
+	}: { sleep: NonNullable<WellnessDetailData['sleep']>; date: string; meanN?: number | null } = $props();
 	const segs = $derived(stageSegments(sleep.stages));
 	const STAGE_BG: Record<string, string> = {
 		deep: 'var(--color-series-1)',
@@ -22,9 +27,9 @@
 		<a href="{base}/library/metrics/sleep_score?date={date}" class="text-xs text-fg-muted">수면</a>
 		<span class="font-mono text-2xl font-semibold leading-none">{sleep.score ?? '—'}<span class="ml-1 text-xs font-normal text-fg-muted">점</span></span>
 	</div>
-	<p class="mt-2 font-mono text-lg">{fmtDur(sleep.duration_sec)}</p>
+	<p class="mt-2 font-mono text-lg"><a href={metricDetailHref(base, 'sleep_duration_sec', date)}>{fmtDur(sleep.duration_sec)}</a></p>
 	{#if delta != null}
-		<p class="text-xs text-fg-muted">30일 평균 {fmtDur(sleep.mean30_sec)} 대비 {delta}</p>
+		<p class="text-xs text-fg-muted">30일 평균 {fmtDur(sleep.mean30_sec)} 대비 {delta} <span>({mean30Basis(meanN)})</span></p>
 	{/if}
 	{#if segs.length > 0}
 		<div class="mt-3 flex h-3 overflow-hidden rounded-full" role="img" aria-label="수면 단계 비율">
@@ -32,7 +37,7 @@
 		</div>
 		<ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-secondary">
 			{#each segs as s (s.key)}
-				<li><span class="mr-1 inline-block h-2 w-2 rounded-full" style="background:{STAGE_BG[s.key]}"></span>{s.label} {fmtDur(s.sec)}</li>
+				<li><span class="mr-1 inline-block h-2 w-2 rounded-full" style="background:{STAGE_BG[s.key]}"></span><a href={metricDetailHref(base, stageSlug(s.key), date)}>{s.label} {fmtDur(s.sec)}</a></li>
 			{/each}
 		</ul>
 	{:else}

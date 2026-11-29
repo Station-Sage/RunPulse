@@ -250,5 +250,3 @@ def check_decision_stage_consistency():
             error(p)
     else:
         ok("DECISIONS.md 대기 기록과 BACKLOG.md stage 일치")
-
-
