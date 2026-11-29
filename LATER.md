@@ -42,3 +42,6 @@ Phase 4-5에서 보류한 항목은 현재 설계를 확장하지 않고, 콜드
 
 ## v2 를 메인 URL 로 승격 (2026-10-14 S3-8 답변)
 - 추후 v2 를 메인 URL 로 변경(현재 `/v2/` 하위). 변경 시 `spa_static` 의 경로 규칙·manifest `scope`·`start_url`·CSP 표면 분류(`/v2` 접두)를 함께 재검토. 참고: S3-8, S3-10.
+
+## 훈련 방식 원전 확인 (2026-11-29 사용자 결정)
+- Hansons 스트렝스 페이스, Higdon 주중 거리표, Pfitzinger 거리표, Daniels T·I 상한과 HR Z2 규칙은 2차 자료·기억 기반(`[?]`)이다. 원전을 확인하면 반영한다. `v0.3/data/phase-7-ui-renewal/DESIGN-PLAN-METHODS.md` §9
