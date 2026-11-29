@@ -239,12 +239,15 @@ def check_audit_inventory():
 @check("22. 결정-상태 불변식 (DECISIONS.md 대기 vs BACKLOG.md stage)", ["general"])
 def check_decision_stage_consistency():
     from scripts.audit import decision_guard
-    base = ROOT / "v0.3" / "data" / "phase-7-ui-renewal"
-    bl = base / "BACKLOG.md"
+    from scripts.autopilot import settings
+    # 어느 체크아웃에서 실행하든 라이브 큐(AUTOPILOT_HOST_DIR)를 본다 — ROOT 상대경로는
+    # 이 스크립트를 실행 중인 체크아웃의 BACKLOG.md 사본을 가리켜, external 선언이 있어도
+    # 그 사본 옆에는 queue_state.json 이 없어 StateError 로 깨진다.
+    bl = settings.QUEUE_PATH
     if not bl.exists():
         warn("BACKLOG.md 없음 — 건너뜀")
         return
-    problems = decision_guard.find_mismatches(bl, base / "DECISIONS.md")
+    problems = decision_guard.find_mismatches(bl, settings.DECISIONS_PATH)
     if problems:
         for p in problems:
             error(p)
