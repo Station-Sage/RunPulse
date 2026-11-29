@@ -1302,6 +1302,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 근거 줄 없이 정의 문구에 "목표 기록이 없으면 현재 VDOT 의 마라톤 페이스 기준" 고정 설명만 둔다(스키마 변경 없음, 개별 값 근거는 못 보임).
 - **권고**: 1번. 구조화 필드라 문구·i18n 을 프런트에서 통제할 수 있다.
 - **상태**: 사용자 결정 대기. 정의·링크 부분만 구현 완료.
+- **사용자 확정**: A안(선택안 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-bc11a9] 히어로 '세션 상세 ›' 링크가 raceHub 에 의존 — goal id 를 어디서 얻을까 (2026-11-26)
 - **배경**: `TodayHero.svelte:65` 가 `sessionDetail(goal?.id, briefing.session?.date)` 로 링크를 만들고 `goal` 은 `data.raceHub` 에서 온다(`today/+page.svelte:139-142`). raceHub 로딩 중·실패 시 `goal=null` 이라 플랜 홈으로 가고, 로딩 후 링크가 바뀐다. 현재 `briefing.session`(`today_hero._session`, 다음 세션 폴백 dict)에는 goal/plan id 필드가 없다. 어느 쪽이든 API 응답 형태 변경이라 임의 결정하지 않음.
@@ -1312,6 +1313,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. `/today` 응답 최상위에 `active_goal_id` 한 필드 추가(세션이 없는 상태에도 쓸 수 있으나 session 과 분리됨).
 - **권고**: 1번. 라우트 규칙은 `ctaRoutes.ts` 한 곳에 두고, 서버는 id 만 구조화 필드로 제공한다. 세션 폴백 dict 는 `get_active_goal` 의 id 를 채운다.
 - **상태**: 사용자 결정 대기. 코드 변경 없음(검증 커맨드 미실행).
+- **사용자 확정**: A안(선택안 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-1e9898] 훈련 이야기 칩(CTL·최장 거리)을 링크로 — 칩 응답 형태 변경 + 최장 활동 id 출처 (2026-11-26)
 - **배경**: `story_service.py` 칩은 `{label, value, drill}` 이고 프런트(`library/story/[period]/+page.svelte`)는 `c.label` 만 일반 `<span>` 으로 그린다. CTL 칩의 `drill` 은 `{scope_type:'daily', scope_id, metric:'ctl'}` 로 이미 있으나 쓰이지 않고, 최장 거리 칩은 `drill: null` 이며 `run_totals`(범위 밖)가 `longest_km` 만 돌려줘 활동 id 가 없다. 항목은 "칩에 slug/activity_id 를 싣는" 새 필드 추가(API 응답 형태 변경)라 임의 결정하지 않음.
@@ -1332,6 +1334,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 서버가 `href`·한 줄 문구를 모두 조립해 내려줌(프런트 단순, 라우트 규칙·문구가 서버에 중복).
 - **권고**: 1번. 기간 범위·활동 수·출처는 구조화 필드로 서버가 제공하고 라우트 규칙·문구는 프런트 한 곳에 둔다. max HR 은 활동마다 달라 대표값 정의가 필요하므로 별도 결정으로 분리한다.
 - **상태**: 사용자 결정 대기. 코드 변경 없음(검증 커맨드 미실행).
+- **사용자 확정**: A안(선택안 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-e4daa1] 검증 grep 이 scope 밖 파일 때문에 통과 불가
 
@@ -1412,6 +1415,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
   3. 기준일 표기 포기 — 링크만 유지(상세 페이지가 날짜를 보여줌).
 - **권고**: 1번. 추가 필드라 하위 호환이고 사실(날짜)을 서버가 구조화해 제공한다.
 - **상태**: 사용자 결정 대기. 링크 부분만 커밋. 서버·타입 미수정(plan_service.py, types/index.ts 는 이 이유로 미수정), 플랜 상세 페이지 파일도 변경 불필요해 미수정.
+- **사용자 확정**: A안(선택안 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-1e9898] 재실행 메모 — 결정 미회신으로 코드 변경 없음 (2026-11-27)
 - 위 두 섹션(2026-11-26, 2026-11-27)에 같은 갈림길(칩 응답에 `slug`/`activity_id` 추가 vs `drill` 확장 vs 서버 `href`)이 이미 기록돼 있고 사용자 회신이 없다. 항목은 **(판단 필요)** 태그라 지시 없이 진행하지 않는다.
@@ -1439,6 +1443,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 ## [AUD-6aa0c3] 재실행 메모 2 — verify 진단이 usage 로 바뀌었으나 원인은 동일 (2026-11-27)
 - `node scripts/audit/sweep_pw.mjs` 는 `<jobs.json>` 인자가 필수인 감사 도구이며(`process.argv[2]`), 이 워크트리엔 `scripts/synth_smoke/pw/node_modules/playwright` 도 없다. 인자를 받도록 고치려면 scope 밖 `scripts/audit/sweep_pw.mjs` 수정이 필요해 scope 파일(공통 컴포넌트)로는 해결 불가.
 - 갈림길(전역 24px 규칙 vs 화면별 교체 vs 24px 하한만 전역) 결정이 여전히 미회신이라 코드 변경 없음. 권고: verify 에서 sweep_pw 를 제거하거나 jobs 인자를 부여하고, 결정은 3번 후 2번.
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-1e9898] 재실행 메모 2 — 결정 미회신으로 코드 변경 없음 (2026-11-27)
 - 칩 응답 형태(`slug`/`activity_id` 추가 vs `drill` 확장 vs 서버 `href`) 결정이 여전히 회신되지 않았고 항목이 "(판단 필요)" 라 구현하지 않았다. `frontend/tests/storyChip.test.mjs`·`frontend/src/lib/storyChip.ts` 는 결정 전까지 없어 verify 가 "Could not find" 로 실패한다(경로는 `frontend/tests/` 가 맞고 verify 의 `cd frontend` 기준 상대 경로도 일치).
@@ -1447,6 +1452,7 @@ REVIEW-04 #S2(Coach 근거 없음, 입력창 미도킹) 해소. 근거 칩은 To
 ## [AUD-1e9898] 재실행 메모 3 — verify 'missing_target' 은 결정 대기의 결과, 코드 변경 없음 (2026-11-27)
 - verify 가 `frontend/tests/storyChip.test.mjs` 를 못 찾는 것은 테스트가 테스트할 `storyChip.ts`(`chipHref`)의 형태가 칩 응답 결정(`slug`/`activity_id` vs `drill` 확장 vs 서버 `href`)에 달려 있어서다. 결정 없이 테스트만 만들면 어느 쪽으로 정해도 틀릴 수 있는 계약을 고정하게 되어 만들지 않았다.
 - **권고**: 기존 권고(1번) 승인 시 `storyChip.ts`·테스트·서버 필드를 한 번에 구현. scope 파일 전부 미수정.
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-e4daa1] verify grep 이 scope 밖 템플릿 링크 때문에 실패 — 구현은 완료 (2026-11-27)
 - 30일 추세 카드(`WellnessTrends.svelte`)와 `WellnessCores`·`wellness/[date]` 드릴 링크는 `metricDetailHref` 로 일원화되어 있고(커밋 578abd3a) UTRS `MetricTerm` 도 붙어 있다. `test:unit` 890건 통과, `metricDetailHref` 카운트 각 2.
@@ -1461,12 +1467,14 @@ verify 의 `! grep` 이 잡는 6곳(coach/new, library/metrics/+page, metrics/[s
 ## [AUD-e4daa1] 재실행 5 메모 — 코드 변경 없음 (2026-11-27)
 
 동일 verify 실패(scope 밖 6곳). 재실행 4 와 같은 사유·권고(verify 를 scope 파일로 한정)로 코드 변경 없음. scope 파일은 이미 반영돼 있어 미수정.
+- **사용자 확정**: A안(이미 구현됨으로 완료 처리, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-b07b25] verify 의 vitest 가 프론트엔드 의존성에 없음 (2026-11-27)
 
 `frontend/src/lib/ctaRoutes.test.ts` 는 `from 'vitest'` 를 import 하지만 `frontend/package.json` 에 vitest 가 없다(단위 테스트는 `node --test tests/*.test.mjs`, `test:unit`). 그래서 `npm run check` 가 `Cannot find module 'vitest'` 오류 1건(경고 51건은 기존 것)으로 실패한다. 코드 로직(planGoalId 출처, `sessionDetail((goal|hub)` grep 0건)은 이미 반영돼 있다.
 - 선택지: (1) `package.json` 에 vitest devDependency 추가(scope 밖 파일 + 새 의존성) (2) 테스트를 기존 관례(`node --test`, tests/*.test.mjs)로 옮기고 verify 의 vitest 커맨드를 교체 (3) verify 의 vitest·check 를 유지하되 test 파일을 tsconfig exclude 처리(scope 밖).
 - **권고**: 2번 — 프로젝트 관례와 일치하고 새 의존성이 없다. verify 커맨드 수정이 필요하므로 사용자 결정 대기.
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-3bc2ad] verify 의 '/coach/plan/new' 부재 grep 이 기존 테스트(onboardingReturnB3)와 충돌 (2026-11-27)
 
@@ -1491,6 +1499,7 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 항목이 "(판단 필요)" 이고 둘 중 하나를 고르는 갈림길이라 코드는 건드리지 않았다. 확인한 현황: `frontend/src` 에 `SourceBadge` 컴포넌트 파일이 **존재하지 않는다**(grep 0건, 참조는 `providerHint.ts` 의 `showSourceBadge` 와 `tests/providerHint.test.mjs` 뿐). 즉 "만들어 놓고 안 쓰는 컴포넌트"가 아니라 컴포넌트 자체가 없고, 호출처 없는 판정 함수만 남아 있다. 붙이려면 컴포넌트 신설 + 데이터 계약이 필요하다.
 - 선택지: (1) `SourceBadge.svelte` 를 신설(kind=calc/user_input/device, detail=알고리즘 버전·계산 시각)하고 웰니스 readiness(UTRS·CIRS)·오늘 히어로·플랜 수치에 부착. 단 API 가 알고리즘 버전·계산 시각을 내려주는지 확인 필요 — 없으면 응답 스키마 변경(설계 변경). (2) 컴포넌트 없이 `showSourceBadge` 와 그 테스트만 삭제해 정리하고, 출처 표기는 LATER 로 미룸. (3) 1단계로 라벨만(kind 만, detail 없음) 표시하는 최소 SourceBadge 를 만들어 API 변경 없이 붙이고, detail 은 후속 항목으로 분리.
 - **권고**: 3번 — 출처 불명 수치 노출이라는 문제는 실재하고, kind 만으로도 "계산/입력/기기" 구분은 해결된다. 스키마 변경 없이 진행 가능하며 detail(버전·시각)은 API 확인 후 별도 항목으로. 사용자 확인 후 scope(컴포넌트·웰니스·Today 히어로·플랜 화면 파일)를 채워 재등록 필요.
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-3bc2ad] Step3Goal 리터럴 교체가 scope 밖 테스트와 충돌 (2026-11-28)
 
@@ -1506,18 +1515,21 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 
 ### [AUD-0eeb77] 재시도 메모 3 (2026-11-28)
 - 재확인: 코드 변경 없음. node --test 27건(freshness 포함) 통과, 금지 grep 통과. verify 마지막 줄만 세션 상세 `+page.ts` 의 호출 1건으로 실패하며 scope 밖이라 수정하지 않았다. 권고(허용 목록에 해당 경로 추가)는 위와 같고 사람 결정이 필요하다.
+- **사용자 확정**: A안(이미 구현됨으로 완료 처리, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-f57640] 수면 카드 출처 배지 — 컴포넌트·데이터 계약이 없다 (2026-11-28)
 
 항목이 "(판단 필요)" 이고, 구현하려면 설계 갈림길을 골라야 해서 코드는 건드리지 않았다. 확인한 현황: (a) `SourceBadge` 컴포넌트는 `frontend/src` 에 **존재하지 않는다**(AUD-0734c9 와 동일 — 참조는 `providerHint.ts` 의 `showSourceBadge` 판정 함수와 그 테스트뿐). (b) `build_day()` 의 `sleep` 객체는 `score·duration_sec·mean30_sec·stages` 만 내려주고 **provider 필드가 없다**(`wellness_day.py:226-228`). 출처를 표시하려면 응답에 필드를 추가하고 `WellnessDetailData['sleep']` 타입을 확장해야 하는데, 이는 API 응답 형태 변경이다. 또 수면 지표는 `daily_wellness`·메트릭 저장소에서 읽는 합성 값이라 "어느 provider 의 값인가"의 정의(최우선 소스? 병합?)부터 정해야 한다. "카드 전체를 링크로" 부분은 안쪽에 링크(duration·단계 링크)가 이미 있어 `<a>` 중첩 금지 때문에 stretched-link 패턴(카드 `relative` + 주 링크 `after:absolute inset-0`, 내부 링크는 `relative z-10`)이 필요하다 — 이쪽은 단독으로 진행 가능.
 - 선택지: (1) AUD-0734c9 의 SourceBadge(kind 만) 결정을 먼저 확정한 뒤, `sleep.provider: string | null` 을 `build_day` 에 추가(canonical 소스 = 해당 일 sleep_score 를 쓴 provider)하고 배지를 부착. (2) 이번엔 카드 전체 링크(stretched-link)만 구현하고 출처 배지는 AUD-0734c9 결정 이후 별도 항목으로 분리. (3) 배지 없이 텍스트 한 줄("출처: Garmin")만 표시 — provider 필드 추가는 여전히 필요.
 - **권고**: 2번 — 링크 영역 확대는 스키마 변경 없이 끝나고, 출처 배지는 컴포넌트 신설(AUD-0734c9)·provider 정의가 확정돼야 한 번에 맞는 형태로 들어간다. 사용자 확인 후 항목을 쪼개 재등록 필요.
+- **사용자 확정**: B안(폐기, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-2fc0cf] 플랜 시작 전(pre_plan) 날의 히어로 상태 — 새 BriefingState 값이 필요한가 (2026-11-28)
 
 항목이 "(판단 필요)" 이고, 구현하려면 API 응답 계약(`BriefingState` 열거형) 변경을 골라야 해서 코드는 건드리지 않았다. 확인한 현황: `briefing_core()`(`src/services/today_hero.py:145-158`)는 오늘이 `rest`/`pre_plan` 이면 `planned=None` 으로 두고, 활성 목표+주간 어딘가에 세션이 있으면(`has_plan`) 둘을 구분 없이 `state='rest'` 로 보낸다. 그래서 플랜 시작일 이전 날도 `todayHero.ts:105-106` 에서 "오늘은 휴식" 이 된다. `BriefingState`(`types/index.ts:742`)에는 `pre_plan` 에 해당하는 값이 없다. 주간 스트립의 `WeekDayState` 는 이미 `pre_plan` 과 `rest` 를 구분한다.
 - 선택지: (1) `BriefingState` 에 `'pre_plan'` 추가. 서버는 `today_day.state=='pre_plan'` 이면 `state='pre_plan'`, 히어로는 "플랜이 아직 시작 전이에요" + 시작일(다음 `upcoming` 세션 날짜) 안내, CTA 는 플랜 보기. rest 는 `today_day.state=='rest'` 일 때만. 응답 열거형 확장이라 다른 소비처(`today_reason_wording` 등)의 switch 점검이 필요하다. (2) 열거형은 그대로 두고 `pre_plan` 날은 기존 `no_plan` 으로 보내 "아직 훈련 계획이 없어요" 문구를 쓴다. 스키마 변경은 없지만 "플랜은 있고 곧 시작" 이라는 사실이 사라져 부정확하다. (3) `state='rest'` 는 유지하되 `rest_kind: 'planned' | 'pre_plan'` 필드를 추가해 프런트가 문구만 분기한다. 필드 추가가 필요하고 `rest` 의미가 계속 섞인다.
 - **권고**: 1번 — 상태 하나에 의미 하나를 두는 것이 기존 `WeekDayState` 와 일관되고, "rest 는 플랜이 명시적으로 휴식으로 둔 경우만" 이라는 항목 요구를 그대로 만족한다. 사용자 확인 후 진행(서버 분기·타입·`heroBase` 케이스·테스트는 scope 안에서 끝남. `today_reason_wording` 등 소비처 점검이 필요하면 scope 확장).
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-3c3a14] skipped·수동 완료 날의 히어로 상태 — BriefingState 열거형 확장 필요 (2026-11-28)
 
@@ -1527,6 +1539,7 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 - **권고**: 1번 — AUD-2fc0cf 의 pre_plan 권고와 함께 "상태 하나에 의미 하나" 로 열거형을 한 번에 확장(pre_plan·skipped·completed)하는 것이 일관적이다. 사용자 확인 후 진행(scope 안에서 끝남, `today_reason_wording` 소비처 점검 포함).
 
 검증 메모: 이 실행 환경에서 pytest 실행이 승인 대기로 막혀 테스트·npm check·check_docs 를 실행하지 못했다(코드는 미검증).
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-10007c] 웰니스 화면 출처 배지 — daily_wellness 코어 값의 provider 정의가 없다 (2026-11-28)
 
@@ -1539,6 +1552,7 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 항목이 "(판단 필요)" 이고, 구현하려면 API 응답 형태 변경과 "입력 출처" 정의가 선행돼야 해서 코드는 건드리지 않았다. 확인한 현황: (a) `GaugeEntry.provider`(`types/index.ts:793`)와 `build_readiness()` 의 `provider` 는 이미 있지만 값은 **계산 지표 행의 provider**(예: `runpulse:formula_v1`)이지 수면·HRV 를 측정한 기기가 아니다. (b) UTRS 는 `json_val.components` 에 성분 점수만 저장하고 입력별 provider 를 남기지 않는다(`utrs.py:87`). (c) 입력 원천인 `daily_wellness` 는 한 행에 병합 저장되며 source/provider 컬럼이 없다(AUD-10007c 와 동일 문제). (d) `gaugeSources.ts`·`gaugeProviderGuard.test.mjs`·`gaugeSources.test.mjs` 는 존재하지 않아 신설이 필요하고, `SourceBadge.svelte` 는 `calc`/`user_input` 만 받아 provider 표시용으로 확장해야 한다(AUD-0734c9·f57640 과 같은 결정).
 - 선택지: (1) 입력 출처 정의를 확정한다: UTRS 계산 시 사용한 입력(sleep·hrv·rhr 등)의 provider 를 `json_val.inputs` 에 기록(calculator 변경·버전 상승·algo_changelog)하고, `build_readiness` 가 `input_sources: [{input, provider}]` 를 내려주며 `gaugeSources.ts` 가 게이지 하단 배지·드릴 목록을 만든다. (2) 스키마·calculator 변경 없이 `build_readiness` 에서 각 입력 metric_store 행(sleep_score·hrv 등)의 `provider` 를 조회해 `input_sources` 를 합성한다. metric_store 에 있는 입력만 출처가 나오고 `daily_wellness` 코어 값은 "출처 미상". 응답 필드 추가는 필요하다. (3) 현행 `provider`(계산 출처)만 게이지 하단에 `SourceBadge kind='calc'` 로 표시하고 입력별 출처는 별도 항목으로 분리한다.
 - **권고**: 2번 — calculator·스키마 결정 없이 확인 가능한 출처만 정확히 보여 주고, 코어 값 출처는 AUD-10007c 의 컬럼 설계 결정 이후 확장한다. 사용자 확인 후 진행(scope 에 `utrs.py` 는 없어 1번은 scope 확장 필요).
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-5feed0] 레이스 예측 입력 출처 배지·심박 근거 출처 — 입력 출처의 정의·응답 형태가 없다 (2026-11-28)
 
@@ -1566,6 +1580,8 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 
 ### [AUD-10007c] 재시도 메모 2 (2026-11-28)
 - 재확인: 코어 값 출처 정의(컬럼 신설 vs metric_store 한정 vs 주 소스 일괄 표기)에 대한 사용자 결정이 아직 없다. 임의 선택하지 않고 코드 변경 없이 종료(권고 2번 유지). scope 파일(wellness_day.py·wellness_service.py·types/index.ts·api/wellness.ts·provider.ts·ProviderBadge.svelte·웰니스 [date] 페이지·테스트 3종)은 결정 전이라 미수정.
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-dd4c72] 플랜 헤더 "생성 시점 기준값" 의 출처 정의 (2026-11-28)
 항목이 "(판단 필요)" 이고 구현에 앞서 "생성 시점 기준값" 을 어디서 가져올지가 정해져야 해서 코드는 건드리지 않았다. 확인한 현황: (a) `goals` 테이블(`db_setup.py:459`)과 `get_active_plan` 응답에는 플랜 생성 시점의 CTL·VDOT 스냅샷이 없다(`created_at` 만 있음). (b) 플랜은 재계획(replan)으로 앵커가 바뀌므로 "생성 시점" 이 goal.created_at 인지 마지막 재계획 시점인지도 정해져 있지 않다. (c) "차이가 크면 재계획 배너" 의 임계값과 기존 `plan_advisory`(`replan` 규칙)·`ReplanBanner` 와의 관계(중복 안내 여부)가 미정이다. 어느 쪽이든 `get_active_plan` 응답 형태가 바뀐다.
@@ -1574,6 +1590,8 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 
 ### [AUD-10007c] 재시도 메모 3 (2026-11-28)
 - 재확인: 코어 값 출처 정의(컬럼 신설 vs metric_store 한정 vs 주 소스 일괄 표기)에 대한 사용자 결정이 여전히 없다. 임의 선택하지 않고 코드 변경 없이 종료(권고 2번 유지). scope 파일은 결정 전이라 미수정.
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
+- **사용자 확정**: C안(재정의 적용 — 재개발 투입, 콘솔에서 확정, 2026-11-29).
 
 ## [AUD-b53e23] verify 커맨드가 vitest 로 node:test 파일을 실행 — 통과 불가 (2026-11-28)
 구현(TodayFormChart→FormChart `onEvidence` 전달, 스크럽 라벨 드릴 버튼)은 커밋 d62e908e 에 이미 있다. `node --test` 로 5개 테스트 파일 24건 전부 pass, `npm run check` 0 ERRORS, `grep onEvidence` 일치. 그러나 verify 의 `npx vitest run tests/*.test.mjs` 는 해당 파일들이 `node:test` 기반이라 vitest 가 "No test suite found" 로 5건 모두 실패시킨다. 프로젝트의 `test:unit` 은 `node --test "tests/*.test.mjs"` 이며 vitest 는 쓰지 않는다. 범위 밖 파일(drill-special·a11y*)도 동일해 코드 쪽에서 고칠 수 없다.
