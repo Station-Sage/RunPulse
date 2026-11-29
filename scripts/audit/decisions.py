@@ -1,4 +1,4 @@
-"""구조화 결정함(A2) — 사용자 결정 대기 건을 pending_decisions.json 에 기록한다. 관제 콘솔 결정함이 그대로 읽는다.
+"""구조화 결정함(A2) — 사용자 결정 대기 건을 queue_state.json 의 decisions 키에 기록한다(S2a, 옛 pending_decisions.json 대체). 관제 콘솔 결정함이 그대로 읽는다.
 
 레코드: {id, kind, status(open|chosen|redo|applied), finding, scope, verify, rounds, summary, why, options[{key,name,pros,cons}], recommendation, revert, created, choice}.
 마크다운 보고서(pending_decisions.md)는 사람이 파일로 읽을 때를 위해 유지한다.
@@ -9,11 +9,11 @@ import json
 import time
 from pathlib import Path
 
-from scripts.autopilot import settings
+from scripts.autopilot import queue_state, settings
 
 # cwd 상대경로가 아니라 settings.STATE_DIR(오토파일럿 호스트 고정 경로) 기준 — 실행 위치에
 # 따라 다른 파일을 보는 사고를 막는다(settings.py 참고).
-DECISIONS_PATH = settings.STATE_DIR / "pending_decisions.json"
+DECISIONS_PATH = settings.STATE_DIR / "pending_decisions.json"  # 경로 기준점 — 실제 저장은 같은 폴더의 queue_state.json(decisions 키)
 REVERT = "git revert <커밋>; 관련 BACKLOG 항목 stage 를 needs_decision 으로 되돌림"
 
 
@@ -38,30 +38,29 @@ def build(iid: str, finding: dict, d: dict) -> dict:
             "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "choice": None}
 
 
+def _store(path: Path | None) -> Path:
+    """카드 저장 파일 = 경로 옆 queue_state.json 의 decisions 키(S2a: pending_decisions.json 은 더 이상 쓰지 않는다)."""
+    return queue_state.decisions_path_for(path or DECISIONS_PATH)
+
+
 def load(path: Path | None = None) -> list[dict]:
-    try:
-        return json.loads((path or DECISIONS_PATH).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
+    """깨진 상태 파일은 StateError 로 멈춘다(빈 목록 폴백 금지 — 기존 카드가 사라지는 사고를 막는다)."""
+    return queue_state.load_decisions(_store(path))
 
 
 def append(recs: list[dict], path: Path | None = None, fresh: bool = False) -> None:
     """id 로 중복을 건너뛴다. fresh=True 면 같은 id 의 닫힌(applied) 카드를 대체해 새 open 카드를 등록한다(재실패 대응)."""
-    p = path or DECISIONS_PATH
-    cur = load(p)
-    if fresh:
-        new_ids = {r["id"] for r in recs}
-        cur = [r for r in cur if not (r["id"] in new_ids and r.get("status") == "applied")]
-    have = {r["id"] for r in cur}
-    data = cur + [r for r in recs if r["id"] not in have]
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    def fn(cur: list[dict]) -> list[dict]:
+        if fresh:
+            new_ids = {r["id"] for r in recs}
+            cur = [r for r in cur if not (r["id"] in new_ids and r.get("status") == "applied")]
+        have = {r["id"] for r in cur}
+        return cur + [r for r in recs if r["id"] not in have]
+    queue_state.update_decisions(_store(path), fn)
 
 
 def save(data: list[dict], path: Path | None = None) -> None:
-    p = path or DECISIONS_PATH
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    queue_state.update_decisions(_store(path), lambda _cur: list(data))
 
 
 CLOSED_KEEP = 20
@@ -76,26 +75,31 @@ def prune(data: list[dict], keep: int = CLOSED_KEEP) -> list[dict]:
 
 def choose(iid: str, choice: str, path: Path | None = None, text: str = "") -> dict | None:
     """choice = 옵션 key(A,B…) → status chosen, 'redo' → status redo(다른 제안 요청). text = 사용자 의견(선택). 대상 레코드를 돌려준다."""
-    p = path or DECISIONS_PATH
-    data = load(p)
-    rec = next((r for r in data if r["id"] == iid), None)
-    if rec is None:
-        return None
-    rec["status"] = "redo" if choice == "redo" else "chosen"
-    rec["choice"] = choice
-    if text.strip():
-        rec["text"] = text.strip()[:1000]
-    p.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    return rec
+    out: dict = {}
+
+    def fn(data: list[dict]) -> list[dict]:
+        rec = next((r for r in data if r["id"] == iid), None)
+        if rec is None:
+            return data
+        rec["status"] = "redo" if choice == "redo" else "chosen"
+        rec["choice"] = choice
+        if text.strip():
+            rec["text"] = text.strip()[:1000]
+        out["rec"] = dict(rec)
+        return data
+    queue_state.update_decisions(_store(path), fn)
+    return out.get("rec")
 
 
 def save_note(iid: str, text: str, path: Path | None = None) -> dict | None:
     """선택·상태 변경 없이 사용자 의견만 저장한다(빈 문자열이면 지움). 대상 레코드를 돌려준다."""
-    p = path or DECISIONS_PATH
-    data = load(p)
-    rec = next((r for r in data if r["id"] == iid), None)
-    if rec is None:
-        return None
-    rec["text"] = text.strip()[:1000]
-    p.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    return rec
+    out: dict = {}
+
+    def fn(data: list[dict]) -> list[dict]:
+        rec = next((r for r in data if r["id"] == iid), None)
+        if rec is not None:
+            rec["text"] = text.strip()[:1000]
+            out["rec"] = dict(rec)
+        return data
+    queue_state.update_decisions(_store(path), fn)
+    return out.get("rec")

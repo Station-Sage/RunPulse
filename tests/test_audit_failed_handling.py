@@ -82,7 +82,7 @@ def test_done_and_dropped(tmp_path):
         consume.apply(q, lambda f: {}, dp)
         it = queue.parse(q)[0]
         assert it.stage == "done" and it.resolution == res
-        (tmp_path / "d.json").unlink()
+        (tmp_path / "queue_state.json").unlink(missing_ok=True)  # 카드는 queue_state.json 의 decisions 키 — 다음 반복을 빈 카드로 시작
 
 
 def test_failed_env_retry_resets_verify(tmp_path):
