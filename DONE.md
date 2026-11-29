@@ -1,5 +1,6 @@
 # DONE — 완료된 버그
 
+- **[AUD-96df8d]** 웰니스 코어 값 출처(2026-11-29) — 스키마 v52 `daily_wellness_source`, 값을 쓸 때만 항목별 provider 기록·웰니스 상세/게이지 입력 배지, 백필 스크립트(기본 dry-run), Garmin 체중 미저장 버그 수정. ADR-073.
 - **[AUD-MANUAL-18]** 오토파일럿 미완 감사 항목 직접 구현(2026-11-29) — 히어로 상태 3종·CTL 기준일·플랜 기준값·Tanda 근거·훈련 이야기 근거 링크·출처 배지(웰니스·게이지·심박 근거)·수면 카드 링크. AUD-6aa0c3 터치 대상 24px 하한(`.tap-min`)·검사 `tap_targets.mjs`. 상세: phase-7 DECISIONS.md
 - **[CONSOLE-PAUSE-VISIBLE]** 일시중지 로그·표시(핫픽스, 2026-11-27) — 일시중지/중지/재개 조작을 progress.log 에 기록(`control._mark_progress`). 루프가 PAUSE 플래그를 보면 단계 직전에 `pause_flag` 사유로 깨끗이 정지(이전엔 rc=1 로 무한 재시도하며 로그 범람). 상황판 상단에 '⏸ 일시중지됨' 배너·경고 점·토스트, 일시중지 버튼 비활성. 실패 3건(AUD-6aa0c3·1e9898·e4daa1)은 결함 verify 를 고쳐 재큐(실패 카드 B 선택은 failed 유지라 자동 재시도 없음).
 - **[AUTOPILOT-VERIFY-BASELINE]** 부재 검사 사전 점검(핫픽스, 2026-11-27) — `verify_doctor.lint` 가 `! grep` verify 를 큐 진입 전에 현재 트리에서 실행해 범위 밖 파일에 이미 적중하면 거부(항목이 고칠 수 없는 과도한 패턴, AUD-e4daa1 사례). 환경 복구(`provision`)를 3회차 전까지 시도. 환경·없는 테스트 파일 실패 2건은 이미 08:22/08:46 커밋이 처리(재발 시 lint·복구가 잡음).
