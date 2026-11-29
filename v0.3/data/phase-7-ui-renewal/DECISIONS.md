@@ -1613,3 +1613,15 @@ Today 의 세 CTA 중복은 이미 해소돼 있다: 히어로가 `PLAN_NEW`/`pl
 - 선택지: (1) verify 첫 줄을 `cd frontend && node --test tests/formChart.test.mjs tests/todayChart.test.mjs tests/drill-special.test.mjs tests/a11yStatic.test.mjs tests/a11yScrubText.test.mjs` 로 교체한 뒤 재큐. (2) vitest 를 도입하고 테스트를 이식(테스트 러너 설계 변경). (3) 위 확인 결과로 사람이 done 처리.
 - **권고**: 1번. 교체 전에 다시 큐에 넣으면 같은 배치가 반복해서 멈추고 AUD-799f02 도 밀린다.
 - **사용자 확정**: 1번 적용. verify를 `node --test` 커맨드로 교체하고 재큐 완료(2026-11-29).
+
+### [AUD-3bc2ad] 사용자 확정 (2026-11-29)
+- **사용자 확정**: 이미 구현됨으로 완료 처리(A안, 콘솔에서 확정).
+
+### [AUD-5feed0] 사용자 확정 (2026-11-29)
+- **사용자 확정**: 재정의 적용 — 재개발 투입(C안, 콘솔에서 확정).
+
+### [AUD-0eeb77] 사용자 확정 (2026-11-29)
+- **사용자 확정**: 재정의 적용 — 재개발 투입(C안, 콘솔에서 확정).
+
+### [AUD-dd4c72] 사용자 확정 (2026-11-29)
+- **사용자 확정**: 재정의 적용 — 재개발 투입(C안, 콘솔에서 확정).
