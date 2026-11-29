@@ -2402,9 +2402,9 @@
 
 - functions: test_latest_statuses_picks_last_occurrence, test_pending_status_but_stage_not_needs_decision_is_flagged, test_pending_status_with_needs_decision_stage_is_clean, test_no_code_done_without_pending_wording_is_flagged, test_resolved_decision_with_done_stage_is_clean, test_missing_decisions_file_is_clean, test_free_text_pending_without_status_line_is_flagged, test_repeated_retry_memos_still_pending_is_flagged, test_later_resolution_section_clears_pending
 
-### `test_audit_decisions.py` (41줄) — A2 — 구조화 결정함(pending_decisions.json) build/append/choose.
+### `test_audit_decisions.py` (72줄) — A2 — 구조화 결정함(pending_decisions.json) build/append/choose.
 
-- functions: test_build_fields, test_append_dedup_and_load, test_choose, test_build_fallback_fills_summary_and_default_options, test_tests_do_not_touch_live_decisions_store
+- functions: test_build_fields, test_append_dedup_and_load, test_choose, test_build_fallback_fills_summary_and_default_options, test_tests_do_not_touch_live_decisions_store, test_cards_stored_in_queue_state_decisions_key, test_corrupt_state_file_fails_closed, test_save_note_keeps_items_section
 
 ### `test_audit_dedupe.py` (41줄) — 등록 전 중복 필터(dedupe) — kind·위치 근접 판정과 propose 연동.
 
@@ -2446,7 +2446,7 @@
 
 - functions: test_state_roundtrip_and_default, test_propose_blocked_and_idempotent, test_needs_decision_items_do_not_stop_loop, test_legacy_await_state_resumes_like_develop, test_develop_review_goes_straight_to_done, test_round_ends_and_unit_cap, test_audit_failures_halt_and_pacing_block, test_audit_phase_runs_release_audit_when_version_due, test_audit_phase_falls_back_to_normal_when_release_blocked, test_round_end_deploys_when_units_done_and_reports_failure, test_run_until_stop_chains_steps_and_stops_on_skip, test_stop_flag_ends_after_round_without_new_audit, test_stop_flag_honored_when_no_new_candidates, test_only_needs_decision_left_does_not_stop, test_run_until_stop_converts_exception_and_pacinghold, test_propose_keeps_design_summary, test_no_candidate_design_goes_through_end_round, test_propose_limit_and_checkpoint, test_step_records_cursor_and_reset_clears, test_run_until_stop_saves_state_immediately_on_resume, test_item_level_failure_does_not_halt_loop, test_systemic_failure_still_halts, test_pause_flag_stops_step_cleanly_and_human_resume, test_develop_gate_block_waits_instead_of_spinning, test_develop_env_block_stops_as_blocked_with_cause, test_halt_is_written_to_progress_log
 
-### `test_audit_orchestrator.py` (118줄)
+### `test_audit_orchestrator.py` (119줄)
 
 - functions: test_record_round_resets_on_new_defects, test_gate_requires_clean_rounds_and_empty_queue, test_gate_round_cap, test_after_round_sets_plan_phase, test_plan_step_without_planner_awaits_user, test_end_round_routes_to_plan_when_gate_passes, test_critical_parsed_and_preferred, test_critical_blocks_gate_and_plan, test_propose_carries_critical, test_plan_step_waits_while_vision_decision_pending, test_gate_ignores_needs_decision_and_decided_failed
 
@@ -2547,6 +2547,10 @@
 
 - functions: test_find_commit_matches_exact_id_only, test_find_commit_respects_rev_range
 
+### `test_autopilot_migrate_state.py` (65줄) — S3 이행 스크립트 — dry-run 은 파일을 쓰지 않고, apply 는 옮기며, 두 번 돌려도 같은 결과(멱등)인지 검증.
+
+- functions: test_dry_run_plans_without_writing, test_apply_moves_items_and_cards_then_is_idempotent, test_missing_pending_file_is_fine, test_broken_pending_file_fails_closed, test_main_defaults_to_dry_run
+
 ### `test_autopilot_pacing.py` (115줄) — pacing.py — 세션·주간 rate_limit 기반 페이싱 판정.
 
 - functions: test_week_start_is_previous_thursday_22, test_session_ceiling_blocks_until_reset, test_expired_observation_ignored, test_weekly_pace_target_grows_with_time, test_weekly_over_target_blocks_and_under_allows, test_no_session_observation_is_allowed, test_session_pacing_toggle_via_tunables_json, test_weekly_block_resumes_at_nearer_five_hour_reset, test_weekly_target_is_ceiling_in_final_day, test_weekly_block_resumes_when_target_reaches_utilization, test_weekly_block_at_ceiling_resumes_at_reset, test_weekly_pacing_toggle_off_skips_weekly_gate, test_nested_unified_window_used_when_weekly_expired
@@ -2565,6 +2569,18 @@
 - class **TestNextRunnableIgnoresKind**: test_code_and_docs_both_runnable
 - class **TestMoveItem**: test_up_swaps_with_previous_queued_skipping_done, test_top_moves_before_first_queued_and_keeps_meta, test_first_and_non_queued_rejected
 - class **TestNextBatch**: test_empty_when_nothing_runnable, test_disjoint_scopes_run_alone, test_overlapping_scopes_are_grouped, test_transitive_overlap_through_union, test_cap_stops_growth, test_empty_scope_never_joins_as_follower, test_empty_scope_anchor_runs_alone, test_different_kind_not_grouped, test_critical_is_always_alone, test_critical_not_pulled_into_batch, test_max_size_one_matches_next_runnable, test_deps_not_done_are_excluded, test_real_aud_chain_capped
+
+### `test_autopilot_queue_reset.py` (36줄) — queue_reset — 실패·결정 대기 항목을 queued 로 되돌리고 실행 이력만 비우는지 검증.
+
+- functions: test_reset_clears_history_and_keeps_definition, test_reset_unknown_item_reports_error, test_main_returns_nonzero_for_unknown_item
+
+### `test_autopilot_queue_state.py` (102줄) — queue_state 상태 저장소 + queue.py external 오버레이 테스트.
+
+- class **TestLoad**: test_missing_file_raises_not_empty, test_corrupt_file_raises, test_wrong_version_raises
+- class **TestUpdate**: test_creates_file_and_merges_fields, test_keeps_backup_of_previous_file, test_refuses_to_overwrite_corrupt_file
+- class **TestDeclaresExternal**: test_detects_declaration, test_absent_declaration_is_false
+- class **TestNonExternalUnchanged**: test_update_writes_stage_into_meta
+- class **TestExternalOverlay**: test_stage_goes_to_state_file_not_meta, test_seed_from_meta_when_no_state_record, test_missing_state_file_fails_closed
 
 ### `test_autopilot_reconcile.py` (34줄) — review 항목 중 BASE_BRANCH 에 병합된 것만 done 으로 승격되는지.
 
@@ -4494,7 +4510,7 @@
 - functions: run
 
 ---
-총 988개 파일
+총 991개 파일
 
 ## docstring 누락
 
