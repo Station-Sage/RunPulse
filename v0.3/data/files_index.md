@@ -2081,7 +2081,7 @@
 
 ## `tests/`
 
-### `conftest.py` (234줄) — pytest 공통 fixture — v0.3 스키마.
+### `conftest.py` (241줄) — pytest 공통 fixture — v0.3 스키마.
 
 - functions: isolated_users_root, db_conn, db_conn_default, db_conn_user, sample_config
 
@@ -2499,9 +2499,9 @@
 
 - functions: test_sweep_main_prints_progress, test_sweep_main_reports_failure, test_sweep_once_streams_and_parses
 
-### `test_audit_triage.py` (149줄) — P6 — 판단 등급 분류(위험 가드·교차 검토·결정 보고서)와 loop 설계 단계 연동.
+### `test_audit_triage.py` (154줄) — P6 — 판단 등급 분류(위험 가드·교차 검토·결정 보고서)와 loop 설계 단계 연동.
 
-- functions: test_parse_design_and_check_conservative, test_risk_keyword_forces_user_without_calling_models, test_auto_requires_cross_review_with_other_model, test_disagree_or_bad_scope_or_missing_verify_is_user, test_report_has_options_and_reason, test_design_phase_splits_auto_and_user, test_is_large, test_large_design_escalates_to_opus_with_sonnet_reviewer, test_large_design_stays_sonnet_when_opus_not_allowed, test_open_unit_covering_kind_suppresses_duplicate_finding, test_design_prompt_asks_for_root_cause_and_recommendation, test_normalize_verify_runs_frontend_tests_from_frontend_dir, test_unsure_reasked_once_then_agree, test_disagree_not_reasked, test_design_parse_failure_retried_once, test_docs_scope_allowed, test_design_prompt_requires_korean
+- functions: test_parse_design_and_check_conservative, test_risk_keyword_forces_user_without_calling_models, test_auto_requires_cross_review_with_other_model, test_disagree_or_bad_scope_or_missing_verify_is_user, test_report_has_options_and_reason, test_design_phase_splits_auto_and_user, test_is_large, test_large_design_escalates_to_opus_with_sonnet_reviewer, test_large_design_stays_sonnet_when_opus_not_allowed, test_open_unit_covering_kind_suppresses_duplicate_finding, test_design_prompt_asks_for_root_cause_and_recommendation, test_normalize_verify_runs_frontend_tests_from_frontend_dir, test_unsure_reasked_once_then_agree, test_disagree_not_reasked, test_design_parse_failure_retried_once, test_docs_scope_allowed, test_ops_code_scope_needs_user, test_design_prompt_requires_korean
 
 ### `test_audit_versioning.py` (108줄)
 
@@ -2543,13 +2543,17 @@
 
 - functions: test_command_npm_and_pip, test_command_rejects_bad_input, test_install_results, test_build_dep_card
 
-### `test_autopilot_gate.py` (33줄) — tests/test_autopilot_gate.py — gate.check()의 ignore_budget 옵션 테스트.
+### `test_autopilot_gate.py` (43줄) — tests/test_autopilot_gate.py — gate.check()의 ignore_budget 옵션 테스트.
 
-- functions: test_ignore_budget_false_blocks_when_over_daily_cap, test_ignore_budget_true_skips_budget_check
+- functions: test_ignore_budget_false_blocks_when_over_daily_cap, test_ignore_budget_true_skips_budget_check, test_idle_check_sees_both_app_and_console_sessions
 
 ### `test_autopilot_git_util.py` (32줄) — scripts/autopilot/git_util.find_commit — 항목 ID 커밋 판정(접두 충돌 방지 포함).
 
 - functions: test_find_commit_matches_exact_id_only, test_find_commit_respects_rev_range
+
+### `test_autopilot_isolation.py` (51줄) — 무인 claude -p 격리(scripts/autopilot/isolation.py) — 개인 설정·외부 연결·자동 메모리를 싣지 않는다.
+
+- functions: test_unit_command_is_isolated, test_audit_command_is_isolated, test_env_disables_memory_and_connectors, test_stream_run_passes_isolated_env, test_tests_never_touch_live_state
 
 ### `test_autopilot_migrate_state.py` (65줄) — S3 이행 스크립트 — dry-run 은 파일을 쓰지 않고, apply 는 옮기며, 두 번 돌려도 같은 결과(멱등)인지 검증.
 
@@ -2628,9 +2632,9 @@
 
 - functions: test_diagnose, test_reason_tag_and_stop, test_retry_hint_contains_output, test_lint, test_handle_missing_target_extends_scope_then_stops, test_prompt_uses_hint, test_lint_absence_baseline_outside_scope, test_tag_reason_puts_errors_before_warnings, test_missing_package, test_lint_rejects_uninstalled_runner, test_handle_missing_dep_registers_install_card, test_count_absence_is_absence_hit, test_hit_target_finds_out_of_scope_file, test_handle_absence_hit_extends_scope, test_fix_target_real_and_absence_hit
 
-### `test_autopilot_worktree_provision.py` (128줄) — worktree.provision — 워크트리에 없는 untracked 의존성(.venv·node_modules)을 메인 체크아웃에서 링크.
+### `test_autopilot_worktree_provision.py` (145줄) — worktree.provision — 워크트리에 없는 untracked 의존성(.venv·node_modules)을 메인 체크아웃에서 링크.
 
-- functions: test_links_missing_paths_and_excludes, test_idempotent, test_replaces_broken_link, test_skips_existing_real_dir_and_missing_source, test_noop_when_same_dir_or_missing_wt, test_verify_env_normalizes_minimal_systemd_env, test_retry_prompt_includes_previous_verify_failure, test_discard_leftovers_and_sync_recovers, test_sync_merges_and_regenerates_files_index_conflict, test_sync_aborts_on_other_conflict
+- functions: test_links_missing_paths_and_excludes, test_idempotent, test_replaces_broken_link, test_repoints_link_to_another_checkout, test_default_source_is_autopilot_host, test_skips_existing_real_dir_and_missing_source, test_noop_when_same_dir_or_missing_wt, test_verify_env_normalizes_minimal_systemd_env, test_retry_prompt_includes_previous_verify_failure, test_discard_leftovers_and_sync_recovers, test_sync_merges_and_regenerates_files_index_conflict, test_sync_aborts_on_other_conflict
 
 ### `test_backfill_activity_groups.py` (84줄) — activity_groups 백필 스크립트 테스트.
 
@@ -2820,9 +2824,9 @@
 
 - functions: test_pause_resume_stop, test_tunables_validation, test_start_clears_stopped_cycle_state, test_pause_keeps_cycle_state, test_resume_starts_loop_but_pause_does_not, test_resume_after_failed_halt_keeps_cursor, test_set_timer_whitelist_and_commands
 
-### `test_console_deploy.py` (140줄) — 배포(C5) — 머지·게이트·push·p0 반영·서비스 재시작을 run() 가짜로 검증(실제 git/systemctl 미호출).
+### `test_console_deploy.py` (159줄) — 배포(C5) — 머지·게이트·push·p0 반영·서비스 재시작을 run() 가짜로 검증(실제 git/systemctl 미호출).
 
-- functions: fake_run, test_candidates_filters_base_zero_ahead_symbolic_head_and_ops_host, test_preview_detects_ops_paths, test_deploy_blocks_on_dirty_trunk, test_deploy_aborts_merge_conflict, test_deploy_resets_on_gate_failure, test_deploy_success_without_ops_skips_p0, test_deploy_success_with_ops_merges_p0_and_restarts, test_deploy_skips_p0_when_host_dirty
+- functions: fake_run, test_candidates_filters_base_zero_ahead_symbolic_head_and_ops_host, test_preview_detects_ops_paths, test_deploy_blocks_on_dirty_trunk, test_deploy_aborts_merge_conflict, test_deploy_resets_on_gate_failure, test_deploy_success_without_ops_skips_p0, test_deploy_success_with_ops_merges_p0_and_restarts, test_deploy_skips_p0_when_host_dirty, test_ops_gate_runs_trunk_tests_with_console_interpreter, test_audit_changes_count_as_ops
 
 ### `test_console_flow.py` (143줄) — 진행 흐름(flow.build) 계산 + 루프 이벤트 기록.
 
@@ -4534,7 +4538,7 @@
 - functions: run
 
 ---
-총 997개 파일
+총 998개 파일
 
 ## docstring 누락
 

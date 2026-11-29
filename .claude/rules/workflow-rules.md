@@ -1,5 +1,7 @@
 # 워크플로 규칙
 
+> 콘솔·감사·오토파일럿 작업에서는 아래의 `BACKLOG.md`·`DONE.md` 를 `docs/ops/` 의 같은 이름 파일로 읽는다. 오토파일럿 큐(`v0.3/data/phase-7-ui-renewal/BACKLOG.md`)는 별개다.
+
 ## 작업 순서
 1. `BACKLOG.md`에서 NOW 확인
 2. 복잡한 작업 시 plan mode (Shift+Tab)로 단계 분해
