@@ -39,7 +39,18 @@ def test_guards_leave_everything_untouched():
 def test_diverged_and_merge_failure_report_failed():
     r, log = run(**{"merge-base": (1, "")})
     assert r["outcome"] == "failed" and "갈라짐" in r["reason"] and r["kind"] == "diverged" and not any(a[1] == "merge" for a in log)
-    assert run(**{"merge --ff-only": (1, "x")})[0]["kind"] == "merge"
+    # ff-only 뿐 아니라 fallback real merge도 충돌(둘 다 실패)해야 비로소 사람에게 넘긴다.
+    r, log = run(**{"--ff-only": (1, "x"), "--no-ff": (1, "CONFLICT")})
+    assert r["kind"] == "merge" and "충돌" in r["reason"] and ["git", "merge", "--abort"] in log
+
+
+def test_ff_fails_but_real_merge_succeeds_is_not_a_failure():
+    """트렁크가 그 사이 전진해 ff가 안 되더라도, 충돌 없는 real merge로 풀리면 사람에게 안 넘긴다."""
+    r, log = run(**{"--ff-only": (1, "diverging branches")})
+    assert r["outcome"] == "done"
+    assert ["git", "merge", "--ff-only", "autopilot/phase7"] in log
+    assert ["git", "merge", "--no-ff", "--no-edit", "autopilot/phase7"] in log
+    assert ["git", "merge", "--abort"] not in log
 
 
 def test_merge_builds_frontend_only_when_changed():
