@@ -9,6 +9,7 @@ default 계정(`data/users/default`)은 쓰지 않는다 — DB 경로를 항상
 - serve_synth.py — 지정한 DB로 Flask 앱 기동(get_db_path 패치). 프론트는 `frontend/build`(v2)를 서빙.
 - race_check.py  — 동시 GET 요청 부하(`database is locked`/500 회귀 확인).
 - export_demo_milestones.py — /demo 스냅샷에 마일스톤 전체 이력(`/library/milestones`) 키를 넣는다(ADR-057).
+- screen_samples.py — 화면 주소의 `[param]` 에 넣는 샘플 값(콘솔 화면 점검기가 읽는 계약, ADR-080).
 - pw/            — Playwright 스크립트(node). smoke2(텍스트·가로 넘침) · sweep(요소 개수) ·
                    smoke(스크린샷+ACTIONS) · scrub(스트림 판독) · flow_checkin · flow_plan.
 

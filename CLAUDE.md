@@ -2,24 +2,11 @@
 
 Garmin·Strava·Intervals.icu·Runalyze 러닝 데이터를 통합해 지표와 코칭을 제공한다. Flask + SvelteKit, SQLite.
 
-## 폴더와 브랜치
-| 폴더 | 용도 | 브랜치 |
-|---|---|---|
-| `~/projects/RunPulse` | 앱 개발 + 운영 | `renew/data-architecture` (운영 소스) |
-| `~/projects/RunPulse-console` | 콘솔·감사·오토파일럿·작업자 실행기 | `ops/autopilot-host` (바꾸지 않음) |
-
-- 병합·push·운영 반영은 사용자가 지시할 때만 한다.
-- `main`·`dev` 는 현재 쓰지 않는다. 작업 브랜치는 `feat/*`, `fix/*`, `chore/*`.
-
-## 운영 주의 (RunPulse 폴더)
-- 폴더가 앱 컨테이너(`runpulse-runpulse-1`)에 그대로 연결돼 있다. `src/` 는 저장하면, `frontend/` 는 `npm run build` 하면 바로 운영에 반영된다.
-- `.env`, `config.json`, `.mcp.json`, `data/` 는 비밀·실데이터다. 커밋하지 않는다. `enc:` 자격증명은 컨테이너 안에서만 복호화된다.
-- 재시작 `docker restart runpulse-runpulse-1`, 로그 `docker logs --since 5m runpulse-runpulse-1`
+## 비밀과 데이터
+- `.env`, `config.json`, `.mcp.json`, `data/` 는 비밀·실데이터다. 커밋하지 않고 외부로 보내지 않는다.
 
 ## 테스트와 검사
-- 앱: `~/.venvs/runpulse/bin/python -m pytest tests/<대상>` (시스템 python3 에는 flask 가 없다)
-- 콘솔 영역: `scripts/test_ops.sh`
-- 전체 `pytest tests/` 는 사용자가 요청할 때만
+- 바꾼 부분의 테스트만 실행한다. 전체 `pytest tests/` 는 사용자가 요청할 때만. 인터프리터와 실행 위치는 실행 환경의 안내를 따른다.
 - 문서: `python3 scripts/check_docs.py`
 
 ## 코드와 문서
@@ -28,7 +15,7 @@ Garmin·Strava·Intervals.icu·Runalyze 러닝 데이터를 통합해 지표와 
 
 | 필요할 때만 읽는 것 | 위치 |
 |---|---|
-| 현재 작업·버그 | `BACKLOG.md` (콘솔: `docs/ops/BACKLOG.md`) |
+| 현재 작업·버그 | `BACKLOG.md` |
 | v2 화면 설계 | `v0.3/data/phase-7-ui-renewal/design-2026-10/README.md` |
 | 설계 결정(새 결정도 여기) | `v0.3/data/decisions.md` |
 | 스키마·레이어 | `v0.3/data/architecture.md` |
@@ -38,5 +25,4 @@ Garmin·Strava·Intervals.icu·Runalyze 러닝 데이터를 통합해 지표와 
 
 ## 작업 방식
 - 세션을 시작할 때 파일을 미리 읽지 않는다. 문서는 필요한 부분만 읽는다.
-- 코드를 고치기 전에 계획을 보여주고 승인받는다. 설계 변경은 확인한다.
 - 임시방편보다 근본 해결책을 제안한다. 설명은 핵심만.

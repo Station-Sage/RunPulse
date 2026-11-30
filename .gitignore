@@ -103,7 +103,6 @@ temp.sh
 
 # Audit files
 v0.3/data/audit/*
-!v0.3/data/audit/coverage_inventory.json
 
 # User data (DB, config per user)
 data/users/
@@ -118,7 +117,7 @@ data/runpulse.db
 data/2026_marathon_plan/
 data/*.zip
 
-# autopilot 런타임 상태 (원장·잠금·실행 로그 — 운영 이력이지 코드가 아님)
+# 옛 autopilot 런타임 상태 — 폴더에 남은 로컬 기록(커밋하지 않음)
 .claude/autopilot/
 
 # synth_smoke 하네스 산출물 (합성 DB·스크린샷·node_modules)
