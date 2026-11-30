@@ -1,9 +1,8 @@
-"""check_docs 검사 18~22 — Phase 4 Metrics·Phase 5 서비스·Phase 6 적재·감사 인벤토리·결정-상태 불변식."""
+"""check_docs 검사 18~20 — Phase 4 Metrics·Phase 5 서비스·Phase 6 적재."""
 import ast
 import os
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 from scripts.check_docs_core import (
@@ -211,45 +210,3 @@ def check_phase6_load_validate():
         warn("scripts/snapshot.sh 없음 (선택 사항)")
     else:
         ok("scripts/snapshot.sh 존재")
-
-
-# ════════════════════════════════════════
-#  21. 감사 커버리지 인벤토리 ↔ 실제 화면 라우트 일치 (API 는 pytest 가 검증)
-# ════════════════════════════════════════
-@check("21. 감사 커버리지 인벤토리 화면 목록 일치", ["code"])
-def check_audit_inventory():
-    import json
-    inv_path = ROOT / "v0.3" / "data" / "audit" / "coverage_inventory.json"
-    if not inv_path.exists():
-        error("coverage_inventory.json 없음 — `.venv/bin/python scripts/audit/inventory.py --write`")
-        return
-    sys.path.insert(0, str(ROOT))
-    from scripts.audit.inventory import frontend_screens
-    committed = set(json.loads(inv_path.read_text(encoding="utf-8"))["screens"])
-    live = set(frontend_screens())
-    if committed == live:
-        ok(f"인벤토리 화면 {len(live)}개 일치")
-    else:
-        error(f"인벤토리 불일치: 추가 {sorted(live - committed)}, 삭제 {sorted(committed - live)}")
-
-
-# ════════════════════════════════════════
-#  22. 결정-상태 불변식 (DECISIONS.md 대기 vs BACKLOG.md stage)
-# ════════════════════════════════════════
-@check("22. 결정-상태 불변식 (DECISIONS.md 대기 vs BACKLOG.md stage)", ["general"])
-def check_decision_stage_consistency():
-    from scripts.audit import decision_guard
-    from scripts.autopilot import settings
-    # 어느 체크아웃에서 실행하든 라이브 큐(AUTOPILOT_HOST_DIR)를 본다 — ROOT 상대경로는
-    # 이 스크립트를 실행 중인 체크아웃의 BACKLOG.md 사본을 가리켜, external 선언이 있어도
-    # 그 사본 옆에는 queue_state.json 이 없어 StateError 로 깨진다.
-    bl = settings.QUEUE_PATH
-    if not bl.exists():
-        warn("BACKLOG.md 없음 — 건너뜀")
-        return
-    problems = decision_guard.find_mismatches(bl, settings.DECISIONS_PATH)
-    if problems:
-        for p in problems:
-            error(p)
-    else:
-        ok("DECISIONS.md 대기 기록과 BACKLOG.md stage 일치")

@@ -1,7 +1,0 @@
-[Unit]
-Description=RunPulse 루프 감시 1회
-
-[Service]
-Type=oneshot
-WorkingDirectory=/home/ubuntu/projects/RunPulse-console
-ExecStart=/home/ubuntu/projects/RunPulse-console/.venv/bin/python -m scripts.audit.watch
