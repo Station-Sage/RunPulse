@@ -29,10 +29,6 @@ from src.utils.sync_jobs import (
 )
 from src.sync.sync_errors import SyncSourceError, classify_exception
 from src.utils.sync_gates import wait_sec
-from src.utils.sync_jobs_maintenance import (
-    cleanup_stale_running_jobs,
-    cleanup_stale_running_jobs_all_users,
-)
 from src.sync.ledger import claim_run, heartbeat
 
 # ── 전역 스레드 레지스트리 ────────────────────────────────────────────────
@@ -58,14 +54,6 @@ def _find_thread(service: str, user_id: str | None = None):
         if svc == service:
             return t
     return None
-
-# 프로세스 시작 시 이전 실행에서 남은 stale "running" 작업 정리
-try:
-    _cleaned = cleanup_stale_running_jobs() + cleanup_stale_running_jobs_all_users()
-    if _cleaned:
-        log.info("[bg_sync] stale 작업 %d개 정리됨", _cleaned)
-except Exception:
-    pass
 
 
 # ── 스레드 ───────────────────────────────────────────────────────────────

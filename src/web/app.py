@@ -106,12 +106,16 @@ def create_app() -> Flask:
 
     _auto_migrate()
 
+    # 이전 프로세스가 남긴 동기화 작업을 닫는다 — 자동 동기화가 새 작업을 만들기 전에
+    from src.utils.sync_jobs_maintenance import cleanup_on_startup
+    cleanup_on_startup()
+
     # 모든 유저 DB 마이그레이션 + 자동 주기 동기화 daemon thread 시작
     try:
         from src.sync.auto_sync import start as _start_auto_sync
         from src.db_setup import create_tables, migrate_db, get_db_path
-        from src.utils.user_context import list_user_ids
-        user_ids = list_user_ids() if (_project_root() / "data" / "users").exists() else ["default"]
+        from src.utils.user_context import list_user_ids, users_root
+        user_ids = list_user_ids() if users_root().exists() else ["default"]
         # 모든 유저 DB를 최신 스키마로 마이그레이션
         for _uid in user_ids:
             _db = get_db_path(_uid)

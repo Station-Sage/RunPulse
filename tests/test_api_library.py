@@ -36,9 +36,11 @@ def mini_app(tmp_path):
     conn.close()
 
     import src.api.routes_library as routes_library
+    import src.api.routes_library_activities as routes_activities
     import src.api.routes_library_streams as routes_streams
     _orig_route = routes_library.db_path
     routes_library.db_path = lambda: db_file
+    routes_activities.db_path = lambda: db_file
     routes_streams.db_path = lambda: db_file
 
     app = Flask(__name__)
@@ -50,6 +52,7 @@ def mini_app(tmp_path):
         yield client, act_id
 
     routes_library.db_path = _orig_route
+    routes_activities.db_path = _orig_route
     routes_streams.db_path = _orig_route
 
 

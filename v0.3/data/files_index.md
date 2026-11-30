@@ -955,7 +955,7 @@
 
 - functions: scheduler_mode, start, stop, restart, status
 
-### `bg_sync.py` (586줄) — 백그라운드 기간 동기화 실행기 — 서비스별 Thread + pause/stop 제어.
+### `bg_sync.py` (574줄) — 백그라운드 기간 동기화 실행기 — 서비스별 Thread + pause/stop 제어.
 
 - class **_Starting**: is_alive
 - class **BgSyncThread**: pause, resume, stop, cancel, run
@@ -1427,7 +1427,7 @@
 > 의존: src/services/, src/utils/metric_registry.py
 > 주의: 기존 뷰는 v0.2 스키마 기준 — 새 스키마와 혼용 금지
 
-### `app.py` (236줄) — RunPulse integration workbench web app.
+### `app.py` (240줄) — RunPulse integration workbench web app.
 
 - functions: create_app
 
@@ -1807,9 +1807,9 @@
 - class **SyncJob**: progress_pct, current_to, rate_limit
 - functions: windows, insert_job, create_job, get_job, get_active_job, get_latest_job, update_job, list_recent_jobs
 
-### `sync_jobs_maintenance.py` (52줄) — 원장 정리(유지보수) — 재시작·stale 로 남은 running/pending 행을 stopped 로 닫는다.
+### `sync_jobs_maintenance.py` (70줄) — 원장 정리(유지보수) — 재시작·stale 로 남은 running/pending 행을 stopped 로 닫는다.
 
-- functions: cleanup_stale_running_jobs, cleanup_stale_running_jobs_all_users
+- functions: cleanup_on_startup, cleanup_stale_running_jobs, cleanup_stale_running_jobs_all_users
 
 ### `sync_jobs_schema.py` (57줄) — sync_jobs.db 스키마 — 테이블 생성과 원장 열(error_code·http_status·source_path·counts_json·trigger·started_at·finished_at·result_json·params_json) 멱등 보장.
 
@@ -2081,9 +2081,14 @@
 
 ## `tests/`
 
-### `conftest.py` (196줄) — pytest 공통 fixture — v0.3 스키마.
+### `conftest.py` (140줄) — pytest 공통 fixture — v0.3 스키마.
 
-- functions: isolated_users_root, db_conn, db_conn_default, db_conn_user, sample_config
+- functions: isolated_users_root, pytest_sessionfinish, pytest_terminal_summary, db_conn, sample_config
+
+### `data_guard.py` (104줄) — 테스트가 실데이터·비밀 파일에 닿지 않게 한다 (ADR-082).
+
+- class **DataAccessError**: 없음
+- functions: isolate, protected, install
 
 ### `helpers_garmin.py` (58줄) — Garmin 연결 테스트 공용 가짜 `garminconnect.Garmin` — 실제 로그인·네트워크 호출 없음.
 
@@ -2703,6 +2708,10 @@
 
 - functions: env, test_safe_return_to, test_connect_intervals_saves_and_reports, test_connect_failure_rolls_back, test_connect_validation, test_connect_strava_redirect_validates_return_to, test_test_endpoint, test_disconnect_clears_credentials_only_keep_data
 
+### `test_data_guard.py` (74줄) — ADR-082 — 테스트는 실데이터에 닿지 않는다: 경로 격리와 접근 차단.
+
+- functions: blocked, test_data_and_config_paths_point_outside_the_repository, test_opening_protected_paths_is_blocked, test_listing_and_sqlite_connections_are_blocked, test_relative_path_from_the_repository_root_is_blocked, test_temporary_folders_named_data_are_allowed, test_blocked_access_fails_the_session_even_if_swallowed
+
 ### `test_data_health_service.py` (36줄) — tests/test_data_health_service.py — 부하 커버리지.
 
 - functions: test_empty, test_counts_missing_within_window_only
@@ -3072,31 +3081,6 @@
 
 - functions: sig, conn, kinds, test_load_spike_boundaries, test_recovery_low_needs_two_members, test_missing_signal_ignored, test_pain_flag_hides_illness, test_data_gap_boundaries, test_refresh_dedupes_and_updates, test_refresh_resolves_when_cleared, test_dismiss_suppresses_for_seven_days, test_order_and_seen, test_rule_failure_keeps_open_events
 
-### `test_integration_realdb.py` (1024줄) — 실 데이터(pansongit@gmail.com) 기반 통합 테스트.
-
-- class **TestRawActivitySummaries**: test_distance_m_range, test_elapsed_time_range, test_avg_pace_running_only, test_hr_range, test_elevation_nonneg, test_source_valid, test_timestamp_iso, test_no_duplicate_source_ids
-- class **TestRawWellness**: test_sleep_score_range, test_sleep_duration_range, test_hrv_range, test_resting_hr_range, test_body_battery_range, test_stress_range, test_weight_range, test_no_duplicate_dates
-- class **TestRawMetricStore**: test_ctl_atl_range, test_tsb_range, test_acwr_range, test_vo2max_range, test_training_load_range, test_hr_zone_sec_range, test_is_primary_uniqueness
-- class **TestRawActivityStreams**: test_heart_rate_range, test_cadence_range, test_speed_ms_range, test_altitude_range, test_lat_lon_bounds
-- class **TestRawCanonicalView**: test_no_source_id_dupes, test_canonical_lte_summaries, test_valid_sources, test_distance_range
-- class **TestTrendsRangesReal**: test_weekly_distances_in_km, test_weekly_pace_running, test_fitness_ctl_atl_range, test_fitness_tsb_range, test_nonzero_weeks_count
-- class **TestWeeklyScoreRangesReal**: test_score_range, test_grade_valid, test_components_non_negative
-- class **TestActivityDeepRangesReal**: recent_run_ids, test_structure_keys, test_pace_format_or_none, test_distance_km_unit, test_hr_in_range
-- class **TestEfficiencyRangesReal**: run_with_streams_id, test_calculate_efficiency_structure, test_decoupling_pct_range
-- class **TestRecoveryRangesReal**: test_recovery_status_always_dict, test_recovery_score_range, test_recovery_grade_valid, test_recovery_trend_structure
-- class **TestZonesRangesReal**: test_analyze_zones_structure, test_zone_pct_sums, test_weekly_zone_trend_length, test_weekly_zone_trend_pct_range
-- class **TestDashboardRangesReal**: dashboard, test_required_keys, test_training_phase_valid, test_weekly_summary_non_negative, test_ctl_when_present, test_pmc_chart_sorted, test_pmc_chart_values, test_daily_metric_chart
-- class **TestWellnessRangesReal**: test_detail_is_dict, test_hrv_range, test_resting_hr_range, test_sleep_score_range, test_trend_arrays_same_length
-- class **TestActivityServiceRangesReal**: test_list_pagination, test_list_distance_km, test_detail_structure, test_filter_sport, test_streams_values
-- class **TestDedupIntegrity**: test_group_source_uniqueness, test_canonical_ratio_plausible, test_no_orphan_canonical
-- class **TestExportRangesReal**: test_distance_km_from_canonical, test_pace_conversion_plausible
-- class **TestAllActivitySummaryColumns**: test_column_range
-- class **TestAllWellnessColumns**: test_column_range, test_sleep_start_time_exists
-- class **TestAllMetricStoreRanges**: test_metric_range
-- class **TestAllLapsRanges**: has_laps, test_laps_table_has_data, test_lap_distance_m_range, test_lap_duration_sec_range, test_lap_avg_hr_range, test_lap_avg_pace_running
-- class **TestAllBestEffortsRanges**: has_efforts, test_efforts_table_has_data, test_effort_distance_m_range, test_effort_elapsed_time_range, test_effort_implied_pace_running
-- functions: real_conn
-
 ### `test_intervals_extractor.py` (88줄) — Intervals.icu Extractor 단위 테스트.
 
 - class **TestIntervalsActivityCore**: test_required_fields, test_distance_time, test_stride_length_converted, test_training_load_in_metrics
@@ -3356,7 +3340,7 @@
 
 - functions: test_is_comeback_boundaries, test_comeback_ceiling, test_next_level_ramp, test_start_long_km, test_schedule_comeback_ramps_faster_and_v1_unchanged
 
-### `test_phase1_schema.py` (756줄) — Phase 1 스키마 & 기반 인프라 테스트.
+### `test_phase1_schema.py` (584줄) — Phase 1 스키마 & 기반 인프라 테스트.
 
 - class **TestSchemaCreation**: test_all_pipeline_tables_exist, test_all_app_tables_exist, test_canonical_view_exists, test_schema_version, test_activity_summaries_column_count, test_distance_is_meters_not_km, test_metric_store_columns, test_daily_wellness_no_source_column
 - class **TestConstraints**: test_activity_summaries_unique, test_metric_store_unique, test_metric_store_same_name_different_provider, test_daily_wellness_unique_date
@@ -3366,8 +3350,6 @@
 - class **TestDbHelpers**: test_upsert_payload_new, test_upsert_payload_unchanged, test_upsert_payload_changed, test_get_payload, test_upsert_activity, test_upsert_activity_update, test_upsert_metric_and_get_primary, test_upsert_metrics_batch, test_get_all_providers, test_get_metrics_by_category, test_upsert_daily_wellness_merge, test_get_db_status, test_get_activity_list
 - class **TestMigration**: test_migrate_idempotent, test_create_tables_idempotent
 - class **TestPerformance**: test_activity_list_under_200ms, test_metric_store_bulk_insert
-- class **TestRealDbDefault**: test_existing_tables, test_migrate_creates_new_tables, test_existing_data_preserved, test_schema_version_updated
-- class **TestRealDbUser**: test_has_real_data, test_migrate_preserves_data, test_migrate_adds_metric_store, test_source_payloads_exist, test_source_distribution, test_canonical_view_after_migrate, test_daily_wellness_has_data, test_db_summary
 
 ### `test_phase4_dod.py` (326줄) — Phase 4 DoD (Definition of Done) 검증 테스트 — 설계서 4-8 기준.
 
@@ -3834,6 +3816,10 @@
 
 - functions: build, client, test_resolve_existing_file_is_asset, test_resolve_missing_asset, test_resolve_client_routes_are_spa, test_resolve_never_serves_outside_build, test_cache_control_rules, test_missing_immutable_asset_is_404_not_html, test_deeplinks_return_index_html, test_immutable_asset_cached_one_year, test_version_json_not_immutable, test_favicon_200_when_present_404_when_absent, test_no_build_dir_clientroute_404, test_hashes_inline_only_deduped_in_order, test_hashes_skip_external_and_json, test_hashes_missing_file, test_hashes_cached_by_mtime, test_hashes_returns_copy, test_real_app_serve_v2_delegates
 
+### `test_startup_cleanup.py` (50줄) — ADR-082 — 동기화 원장 정리는 import 가 아니라 앱 시작 때 한 번 한다.
+
+- functions: test_importing_bg_sync_does_not_clean_the_ledger, test_cleanup_on_startup_closes_leftover_jobs, test_cleanup_on_startup_never_blocks_startup, test_create_app_cleans_up_once_before_auto_sync
+
 ### `test_startup_empty_db_migration.py` (21줄) — 빈 사용자 DB(가입 직후)에 create_tables → migrate_db 순서로 적용하면 실패하지 않는다.
 
 - functions: test_migrate_alone_fails_on_empty_db, test_create_tables_then_migrate_on_empty_db
@@ -4288,7 +4274,7 @@
 - functions: run
 
 ---
-총 940개 파일
+총 942개 파일
 
 ## docstring 누락
 

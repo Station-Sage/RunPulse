@@ -135,7 +135,9 @@ data/ops.db-shm
 data/auth.db
 data/auth.db-*
 data/calendar_feeds.db
+data/calendar_feeds.db-*
 data/mcp_tokens.db
+data/mcp_tokens.db-*
 data/synth_20users.db
 
 # 스모크 산출물/백테스트 임시 출력
