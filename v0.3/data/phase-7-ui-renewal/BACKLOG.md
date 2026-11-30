@@ -1,6 +1,8 @@
 <!-- autopilot-state: external -->
 # Phase 7 UI Renewal — BACKLOG
 
+> **갱신 종료(2026-11-30, ADR-080)** — 옛 오토파일럿 큐의 기록이다. 항목을 추가하거나 상태를 바꾸지 않는다. 열린 작업은 루트 `BACKLOG.md`.
+
 ## 진행 현황
 
 **현재 상태**: **Phase 7a 완료(D5·D3·D1·D2·Flask API·SvelteKit Today/Library/Coach

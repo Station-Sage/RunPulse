@@ -6,7 +6,7 @@ paths:
 # 백엔드 (src, tests)
 
 - 구성: `api`(v2 JSON `/api/v1`), `web`(Flask 셸·남은 v1 라우트), `services`, `sync`, `metrics`, `training`, `ai`·`ai_worker`, `auth`, `ops`
-- 테스트: `~/.venvs/runpulse/bin/python -m pytest tests/<파일>` (콘솔 폴더에서는 `.venv/bin/python`)
+- 테스트: 관련 파일만 `python -m pytest tests/<파일>` (인터프리터 경로는 실행 환경의 안내를 따른다)
 - 쓰기 요청(POST/PUT/PATCH/DELETE)을 보내는 test_client 호출에는 `headers={"Origin": "http://localhost"}` (conftest 가 Origin 관문을 enforce 로 고정)
 - 테스트는 `data/users` 를 읽거나 만들지 않는다. `db_conn` 픽스처나 `tmp_path` 를 쓴다.
 - AI 응답 파싱 실패는 규칙 기반으로 폴백한다. 지표 데이터가 없으면 오류 대신 "데이터 수집 중".

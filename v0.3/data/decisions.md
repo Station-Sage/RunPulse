@@ -597,3 +597,13 @@
 - 배경: 한 프로젝트에서 앱 개발과 콘솔 개발의 지침·작업 내역·메모리가 섞였다.
 - 결정(사용자): `RunPulse` = 앱 개발+운영, `RunPulse-console`(구 `RunPulse-p0`) = 콘솔·감사·오토파일럿 개발+실행. 콘솔 작업 내역은 `docs/ops/`, 폴더 역할은 `CLAUDE.local.md`(git 제외). 무인 claude 실행은 개인 설정·외부 연결·자동 메모리를 싣지 않는다(`scripts/autopilot/isolation.py`). 워크트리 패키지는 콘솔 폴더에서 링크한다.
 - 다음: 작업자 격리(컨테이너) → 자동 배포 → 운영 도구 저장소 분리. 오토파일럿·콘솔은 분리 뒤 재설계 예정.
+
+## ADR-080: 콘솔 저장소를 분리하고 앱 지침을 역할로 나눈다 (2026-11-30, SEPARATION-R3)
+
+- 배경: 앱 브랜치에 콘솔 코드·테스트·작업 내역이 함께 있어 앱 작업과 콘솔 작업이 섞였다.
+- 결정(사용자): 콘솔은 별도 저장소 `~/projects/RunPulse-console`(새 이력)에 둔다. 앱에서는 콘솔 코드·테스트·`docs/ops`·`check_docs` #21·#22 를 일반 커밋으로 제거한다(이력은 고치지 않음).
+- 두 저장소의 계약은 앱의 `scripts/synth_smoke`(합성 데이터·서버, `screen_samples.py` 의 화면 샘플 값)와 의존성 목록 파일이다.
+- 지침: 모두에게 적용하는 것은 `CLAUDE.md`·`.claude/rules/`, 대화형 세션 것은 `.claude/session-rules.md`(git 밖 `CLAUDE.local.md` 가 불러옴).
+- 옛 오토파일럿 큐·`DECISIONS.md` 는 갱신 종료. `BACKLOG.md`·`LATER.md`·`DONE.md` 는 콘솔 작업 목록이 생기면 옮기고 폐지한다.
+- ADR-074 의 폴더·브랜치 구성은 이 결정으로 바뀐다. ADR-075~079(작업자 실행기)는 콘솔 저장소 `docs/decisions.md` 에 있다.
+

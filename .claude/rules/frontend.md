@@ -4,7 +4,7 @@ paths:
 ---
 # 화면 (SvelteKit)
 
-- 명령(`frontend/`): `npm run check`, `npm run test:unit`, `npm run build` — 빌드는 바로 운영(`/v2/`)에 반영된다.
+- 명령(`frontend/`): `npm run check`, `npm run test:unit`, `npm run build`
 - 화면을 바꾸면 브라우저(390px 포함)로 확인한다. 합성 DB 스모크: `scripts/synth_smoke/`
 - 데모 `snapshot.json` 은 릴리스마다 다시 만든다.
 
