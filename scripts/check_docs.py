@@ -2,7 +2,7 @@
 """문서 정합성 검증 스크립트 (v0.3 Phase 6 확장판).
 
 검사 항목:
- 1. BACKLOG.md NOW 항목 수 (5개 이하)                    [general]
+ 1. (삭제됨) 작업 목록은 콘솔에서 관리                    [general]
  2. files_index.md 동기화 검증                            [code]
  3. 300줄 초과 파일 목록                                  [code]
  4. pytest 수집 수 출력                                   [code]

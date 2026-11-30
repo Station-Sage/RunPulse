@@ -1,4 +1,4 @@
-"""check_docs 검사 1~7 — BACKLOG·files_index·줄수·pytest 수집·metric_dictionary·calculator/semantic 수."""
+"""check_docs 검사 2~7 — files_index·줄수·pytest 수집·metric_dictionary·calculator/semantic 수."""
 import ast
 import os
 import re
@@ -9,28 +9,6 @@ from pathlib import Path
 from scripts.check_docs_core import (
     MAX_LINES, ROOT, SCAN_DIRS, _get_docstring, _parse_columns_from_ddl, check, error, ok, warn,
 )
-
-
-# ════════════════════════════════════════
-#  1. BACKLOG.md NOW 항목 수
-# ════════════════════════════════════════
-@check("1. BACKLOG.md NOW 항목 수", ["general"])
-def check_backlog():
-    backlog = ROOT / "BACKLOG.md"
-    if not backlog.exists():
-        warn("BACKLOG.md 없음 (선택 사항)")
-        return
-    text = backlog.read_text(encoding="utf-8")
-    now_match = re.search(r"## NOW.*?\n(.*?)(?=\n## |\Z)", text, re.DOTALL)
-    if now_match:
-        now_items = re.findall(r"^- \[ \]", now_match.group(1), re.MULTILINE)
-        count = len(now_items)
-        if count <= 5:
-            ok(f"NOW 항목: {count}개 (최대 5개)")
-        else:
-            warn(f"NOW 항목: {count}개 (최대 5개 권장)")
-    else:
-        ok("NOW 섹션 없음 (정상)")
 
 
 # ════════════════════════════════════════

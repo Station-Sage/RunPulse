@@ -79,7 +79,7 @@ csv/*.csv          # 기존 빠른 CSV 3종(사람용)
 raw_payloads/<src>.jsonl
 ```
 - 시각: 저장값 그대로 내보낸다. 활동 `start_time` 은 현지 벽시계(TZ-1·TZ-2 결정 따름), 잡 메타·`created_at` 류 생성 시각은 `datetime.now().astimezone().isoformat()`. manifest 에 열별 시각 의미(`local_wall` / `offset_iso` / `utc_naive`)를 적는다.
-- 재가져오기: 이번 범위는 **내보내기만**, manifest 에 `format_version` 만 둔다. 전체 import 는 로드맵(`LATER.md` 등록, EXP-6) — 테이블 단위 원형 보존으로 여지를 남긴다.
+- 재가져오기: 이번 범위는 **내보내기만**, manifest 에 `format_version` 만 둔다. 전체 import 는 로드맵(콘솔 항목 `LATER-10`, EXP-6) — 테이블 단위 원형 보존으로 여지를 남긴다.
 - 원본 payload(raw)는 현행대로 포함(EXP-5). 외부 계정 프로필 정보가 들어갈 수 있음을 README 에 적는다.
 
 ### 2.3 생성 방식 — 기존 백그라운드 잡 재사용
@@ -123,7 +123,7 @@ raw_payloads/<src>.jsonl
 | `frontend/src/lib/components/MenuDrawer.svelte` | 수정 | V1-11: `dataLinks` 의 "CSV 내보내기" 링크를 v1 `/activities/export.csv` 에서 v2 내보내기 화면(`{base}/data/export`, `routes/data/export/+page.svelte`)으로 연결 — 드로어의 기존 `{base}/data` 링크와 같은 v2 내부 링크 방식. 드로어의 다른 항목은 다루지 않음(V1-5) | ±2 |
 | `src/web/views_export.py` | 유지 | 이번 변경 없음. v2 가 import 하는 함수 없음(grep), 공유 로직(`get_activity_list`)은 이미 `src/services`. 재설계: view 밖으로 이관 후 UI 일몰(이관할 로직 없음 — 라우트만 일몰) | 0 |
 | tests: `test_export_groups.py`, `test_export_archive.py`, `test_export_service.py`(확장), `test_routes_data_export.py`(확장), 프론트 `exportScope.test.ts`, `ExportScopeForm.test.ts`, `ExportConfirmDialog.test.ts` | 신규/수정 | 함수마다 ≥1 | ~40개 |
-| `LATER.md` | 메인 처리 | 전체 import 로드맵 항목 등록(EXP-6) — 이 설계 구현 범위 아님 | — |
+| 콘솔 항목 `LATER-10` | 메인 처리 | 전체 import 로드맵 항목 등록(EXP-6) — 이 설계 구현 범위 아님 | — |
 
 ## 4. 단계·검증
 1. **S1 그룹 허용 목록**: export_groups.py. 검증 — db_setup·db_schema_v* 의 모든 `CREATE TABLE` 이 "그룹 소속 또는 항상 제외" 중 하나로 분류됐는지 검사하는 테스트(새 테이블 추가 시 자동 실패 → 누락 방지). v38 3개 소속 단언: context_episodes→episodes, race_calendar→races, illness_consent_events→profile(EXP-20); v38 미적용 DB 에서 profile 은 `illness_consent_events` 만 `not_migrated`. `sensitive_groups` 상수가 {episodes, coach, profile} 인지 단언(EXP-21). 기본 체크 집합이 정확히 {activities, metrics, raw, episodes, races} 이고 `include_dismissed` 기본 false 인지 검사(EXP-15). check_docs.py 검사 후보로도 등록 검토.

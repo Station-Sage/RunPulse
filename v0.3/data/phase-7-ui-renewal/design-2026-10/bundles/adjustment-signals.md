@@ -65,12 +65,12 @@
 **3.7 트리거 확장(D2·D9·D13·D20·D21, `adjuster_v3`).** 판정 규칙(체크인 피로·통증 임계는 ADJ-20·21 결정값, 그 외 임계는 **제안 값** — 모두 백테스트·빈도 관찰(§3.13) 후 재조정):
 - **단독 OR(하나만으로 하향)**: 통증 기록(`plan_pain`, D+1~2) · 체크인 통증(`user_inputs.pain` ∈ {`moderate`,`severe`} — **moderate 이상**(ADJ-21 a), `none`·`mild`·빈 값은 OR 트리거 아님, 통증 경로와 동일 처리; 값 집합은 프론트 `PainLevel = 'none'|'mild'|'moderate'|'severe'`(`lib/types/index.ts:12`)·서버 `PAIN_LEVELS`(`patterns/server-input-origin-validation.md` §2.4)) · 질병(확인된 `illness` 에피소드, NEW-3).
 - **2개 합의 AND**: CRS `level ≤ 1` · ACWR `≥ 1.5` · 체크인 피로 당일/전일 `fatigue ≥ 7`(**1~10 척도**, ADJ-20 a — 백테스트 후 재조정) 중 **2개 이상**이 같은 날 성립하면 하향. 1개만 성립하면 role=support로 기록만. 강도: CRS level 0 포함 시 rest/skip 후보, ACWR `≥ 1.8` 포함 시 Q-day → easy replace, 그 외 reduce. ACWR 1.3~1.5는 support.
-- 기존 `readiness_decision`(BB·수면·스트레스·TSB) 하향은 **AND 합의의 1표로 세지 않고 현행 단독 경로 그대로 유지**(source=`readiness`, ADJ-13 추가 결정). 이 규칙은 추후 데이터 분석·ML/백테스트로 재검토해 결정한다(`LATER.md` 'ADJ-READINESS-VOTE').
+- 기존 `readiness_decision`(BB·수면·스트레스·TSB) 하향은 **AND 합의의 1표로 세지 않고 현행 단독 경로 그대로 유지**(source=`readiness`, ADJ-13 추가 결정). 이 규칙은 추후 데이터 분석·ML/백테스트로 재검토해 결정한다(콘솔 항목 `ADJ-READINESS-VOTE`).
 - stale 허용(D9): stale·partial 신호도 trigger 가능, 대신 `freshness`·`as_of`를 signals에 기록하고 상세에 표시.
 - 제안 강도는 `readiness_decision`의 `adjusted_type` 체계 재사용(새 op 없음). race 행·rest 행 제외.
 - 버전: v3 배포 후 자동 행은 모두 `rule_version='adjuster_v3'`(버전 = 배포된 규칙 세트), `pain_v1` 불변. Calculator 아님 → `algo_changelog` 대신 ADR-035 개정에 기록.
 
-**3.8 주 트리거 선정(D15·D17·D18 확정 + NEW-3).** trigger가 복수면 고정 순서 **`pain > illness > checkin > race > crs > acwr > readiness`**로 source를 고른다(안전 우선·결정적). `race`(RC-6 미반영 대회 recovery 창 Q-day 하향)는 **checkin 바로 뒤, crs 앞**(ADJ-17 a). 동률·미판정은 `readiness`(decisions-table ADJ-15·ADJ-3 문구와 일치). **'미판정' = 주 트리거 후보가 2개 이상 동률인 경우만**(ADJ-18 b) — OR trigger 없이 AND 합의만 성립한 경우는 '미판정'이 아니다. 이때 AND 구성원(체크인 피로=`checkin`(ADJ-15 'checkin(통증·피로)'), `crs`, `acwr`)이 trigger 후보이고 위 고정 순서로 source를 고른다(이 문서의 적용 해석). 고정 순서 아래에서 '동률'이 실제로 생기는 경로는 §9 확인 항목. 표시 순서(D3)도 동일. 이 순서는 확정값이지만 **추후 데이터 백테스트·ML로 재검토할 대상이며 `LATER.md`에 기록돼 있다**(ADJ-17).
+**3.8 주 트리거 선정(D15·D17·D18 확정 + NEW-3).** trigger가 복수면 고정 순서 **`pain > illness > checkin > race > crs > acwr > readiness`**로 source를 고른다(안전 우선·결정적). `race`(RC-6 미반영 대회 recovery 창 Q-day 하향)는 **checkin 바로 뒤, crs 앞**(ADJ-17 a). 동률·미판정은 `readiness`(decisions-table ADJ-15·ADJ-3 문구와 일치). **'미판정' = 주 트리거 후보가 2개 이상 동률인 경우만**(ADJ-18 b) — OR trigger 없이 AND 합의만 성립한 경우는 '미판정'이 아니다. 이때 AND 구성원(체크인 피로=`checkin`(ADJ-15 'checkin(통증·피로)'), `crs`, `acwr`)이 trigger 후보이고 위 고정 순서로 source를 고른다(이 문서의 적용 해석). 고정 순서 아래에서 '동률'이 실제로 생기는 경로는 §9 확인 항목. 표시 순서(D3)도 동일. 이 순서는 확정값이지만 **추후 데이터 백테스트·ML로 재검토할 대상이며 콘솔 항목 `LATER-11`로 남아 있다**(ADJ-17).
 
 | 순위 | source | 트리거 종류(§3.7) |
 |---|---|---|
@@ -80,7 +80,7 @@
 | 4 | `race` | 미반영 대회 recovery 창 Q-day(RC-6, §3.4) |
 | 5 | `crs` | AND 합의 구성원 |
 | 6 | `acwr` | AND 합의 구성원 |
-| 7 | `readiness` | 현행 단독 경로(투표 안 함)·동률(=미판정, ADJ-18) 기본값 | readiness는 AND 합의에 투표하지 않는다(§3.7, `LATER.md` 'ADJ-READINESS-VOTE').
+| 7 | `readiness` | 현행 단독 경로(투표 안 함)·동률(=미판정, ADJ-18) 기본값 | readiness는 AND 합의에 투표하지 않는다(§3.7, 콘솔 항목 `ADJ-READINESS-VOTE`).
 
 **3.9 스키마·마이그레이션(v37 → v38 → v39).**
 - **v37 `plan_adjustments` 재생성(본 번들)**: ① `running.db.bak-v36-<ts>` 파일 백업 + `PRAGMA integrity_check` ② 한 트랜잭션에서 v33 패턴 재사용 — `plan_adjustments_new`(CHECK `source IN ('pain','illness','checkin','crs','acwr','readiness','race','travel','altitude','user','coach')`(NEW-2), `signals_json` 추가) → `INSERT … SELECT` + 재분류 → 인덱스 재생성 → 행 수·id 일치 검증 후 RENAME ③ 멱등: CHECK에 `'illness'`가 있으면 skip.
@@ -159,7 +159,7 @@
 - **v3 전부 OR / 전부 AND** — D13 혼합 채택(안전 신호는 단독, 측정·피로는 합의).
 
 ## 7. 결정 필요
-- 결정 완료(표 참조: `decisions-table.md` ADJ-1~23·NEW-1~3·NEW-38·V1-1·V1-2·V1-13·PLN-23·24·28·30·31(E)·34·42, 본문 D번호 = ADJ번호). PLN-42로 레거시 삭제 범위 확정(`plan_adjustments` 전체 포함 6종, goals 는 active·cancelled 만, 사용자가 v40 이전 직접 실행, §3.14). 남은 확인: §3.14 삭제·v37 실행 순서(`coach-plan-bundle.md` §8-12). 구현 S0 확정 대기: ADJ-23 N·최소 표본·분모(§3.13 제안값). ADJ-17 주 트리거 순서는 확정, 재검토는 백테스트·ML 후(`LATER.md`). ADJ-13 readiness 투표 여부는 추가 결정으로 현행 유지, 재결정은 `LATER.md` 'ADJ-READINESS-VOTE'. 제안 상태로 남은 것: §3.9 과거 행 trigger 1건 백필(ADJ-6 단서).
+- 결정 완료(표 참조: `decisions-table.md` ADJ-1~23·NEW-1~3·NEW-38·V1-1·V1-2·V1-13·PLN-23·24·28·30·31(E)·34·42, 본문 D번호 = ADJ번호). PLN-42로 레거시 삭제 범위 확정(`plan_adjustments` 전체 포함 6종, goals 는 active·cancelled 만, 사용자가 v40 이전 직접 실행, §3.14). 남은 확인: §3.14 삭제·v37 실행 순서(`coach-plan-bundle.md` §8-12). 구현 S0 확정 대기: ADJ-23 N·최소 표본·분모(§3.13 제안값). ADJ-17 주 트리거 순서는 확정, 재검토는 백테스트·ML 후(콘솔 항목 `LATER-11`). ADJ-13 readiness 투표 여부는 추가 결정으로 현행 유지, 재결정은 콘솔 항목 `ADJ-READINESS-VOTE`. 제안 상태로 남은 것: §3.9 과거 행 trigger 1건 백필(ADJ-6 단서).
 
 ## 8. 범위 밖 메모
 - `session_outcomes.crs_at_session`·replanner CRS 경고 문구, 폭염 보정의 일일 조정 연결(본 설계는 support/context 기록까지), R8 거리 비율 규칙, 신규 수집 신호 입력 UI(new-signals·product), race_calendar 관리 화면·리플랜 질문(race-calendar), `b_race_week` 죽은 경로 정리.

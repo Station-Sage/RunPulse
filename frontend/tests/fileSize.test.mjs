@@ -1,4 +1,4 @@
-// 파일 300줄 상한 점검(소프트) — 초과해도 실패시키지 않고 경고만 낸다. 분리는 러너가 BACKLOG 후속 항목(SPLIT-*)으로 남긴다.
+// 파일 300줄 상한 점검(소프트) — 초과해도 실패시키지 않고 경고만 낸다. 분리는 후속 작업(SPLIT-*)으로 남긴다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';

@@ -4207,9 +4207,9 @@
 
 - functions: check, section, error, warn, ok
 
-### `check_docs_general.py` (235줄) — check_docs 검사 1~7 — BACKLOG·files_index·줄수·pytest 수집·metric_dictionary·calculator/semantic 수.
+### `check_docs_general.py` (213줄) — check_docs 검사 2~7 — files_index·줄수·pytest 수집·metric_dictionary·calculator/semantic 수.
 
-- functions: check_backlog, check_files_index, check_line_count, check_pytest_collect, check_metric_dictionary, check_calculator_count, check_semantic_groups
+- functions: check_files_index, check_line_count, check_pytest_collect, check_metric_dictionary, check_calculator_count, check_semantic_groups
 
 ### `check_docs_phase_a.py` (215줄) — check_docs 검사 14~17 — 설계서 숫자·docstring 누락·Phase 2 Extractor·Phase 3 Sync.
 
