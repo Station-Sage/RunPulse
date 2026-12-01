@@ -2239,9 +2239,9 @@
 
 - functions: db, test_v48_idempotent_and_checks, test_claim_order_priority_then_id, test_claim_sets_running_and_attempts, test_claim_race_no_double_claim, test_claim_skips_expired_and_cancelled, test_finish_only_from_running, test_recover_stale_requeue_then_fail, test_stale_coach_job_is_not_sent_again, test_recover_on_startup_by_worker_id, test_heartbeat_keeps_alive, test_progress_and_cancel_flag, test_pause_and_worker_available, test_purge_bodies
 
-### `test_ai_session_pool.py` (185줄) — session_pool — 상주 세션 다중 턴·재개·퇴역·취소·툴 상한 (가짜 CLI).
+### `test_ai_session_pool.py` (195줄) — session_pool — 상주 세션 다중 턴·재개·퇴역·취소·툴 상한 (가짜 CLI).
 
-- functions: argv_for, mk, turn, row, test_multi_turn_same_process, test_retire_reasons, test_seed_prompt_limits, test_retire_starts_new_session, test_resume_failure_marks_broken_and_reseeds, test_tool_cap_interrupts, test_cancel_interrupts_and_discards_process, test_cancel_without_result_starts_new_session, test_callback_error_discards_process_and_next_answer_is_its_own, test_leftover_output_replaces_process, test_deadline_kills_process, test_pool_lru_and_idle_reap, test_missing_session_starts_new_one, test_other_execution_error_keeps_the_session
+- functions: argv_for, mk, turn, row, test_multi_turn_same_process, test_retire_reasons, test_seed_prompt_limits, test_retire_starts_new_session, test_resume_failure_marks_broken_and_reseeds, test_tool_cap_interrupts, test_cancel_interrupts_and_discards_process, test_cancel_without_result_starts_new_session, test_callback_error_discards_process_and_next_answer_is_its_own, test_leftover_output_replaces_process, test_lines_glued_after_result, test_deadline_kills_process, test_pool_lru_and_idle_reap, test_missing_session_starts_new_one, test_other_execution_error_keeps_the_session
 
 ### `test_ai_settings.py` (116줄) — ai_settings_service + /data/settings/ai 라우트 — 키 값 비노출, PATCH 검증, 사용량, 연결 테스트.
 

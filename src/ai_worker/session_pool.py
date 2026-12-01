@@ -267,9 +267,12 @@ class SessionPool:
                     if not chunk:
                         break
                     r.buf += chunk
-                    while b"\n" in r.buf and not res.got_result:   # 결과 뒤의 줄은 남겨 다음 턴에서 확인한다
-                        raw, r.buf = r.buf.split(b"\n", 1)
+                    while b"\n" in r.buf:
+                        raw, rest = r.buf.split(b"\n", 1)
                         ev = cr.parse_line(raw.decode("utf-8", "replace"))
+                        if res.got_result and ev and ev.get("type") in TURN_OUTPUT:
+                            break   # 결과 뒤의 턴 출력은 이 답에 섞지 않고 남겨 다음 턴에서 확인한다
+                        r.buf = rest
                         if ev:
                             cr.feed(res, ev)
                     if on_progress and now - last >= 1.0:

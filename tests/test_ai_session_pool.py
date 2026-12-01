@@ -146,6 +146,16 @@ def test_leftover_output_replaces_process(tmp_path):
     pool.close_all()
 
 
+def test_lines_glued_after_result(tmp_path):
+    """결과와 함께 온 한도 알림은 반영하고, 뒤따르는 다른 결과는 이 답에도 다음 답에도 섞지 않는다."""
+    pool = mk(tmp_path)
+    r1, m1 = turn(pool, "coach:11", "GLUE")
+    assert r1.text == "turn1:GLUE" and r1.quota is True
+    r2, m2 = turn(pool, "coach:11", "next", row(session_id=m1["session_id"]))
+    assert r2.text.endswith("next") and m2["retired_reason"] == "stale_output"
+    pool.close_all()
+
+
 def test_deadline_kills_process(tmp_path):
     pool = mk(tmp_path)
     r, _ = turn(pool, "coach:5", "SLOW", deadline_sec=0.5)

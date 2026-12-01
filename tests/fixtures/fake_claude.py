@@ -46,8 +46,15 @@ for line in sys.stdin:
     for _ in range(3 if "TOOLS" in text else 0):
         out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "x"}]}})
     out({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "a"}}})
-    out({"type": "result", "subtype": "success", "session_id": sid, "result": f"turn{turn}:{text[:20]}",
-         "usage": {"input_tokens": 10, "output_tokens": 5}})
+    done = {"type": "result", "subtype": "success", "session_id": sid, "result": f"turn{turn}:{text[:20]}",
+            "usage": {"input_tokens": 10, "output_tokens": 5}}
+    if "GLUE" in text:   # 결과와 같은 덩어리로 뒤따르는 줄 (한도 알림, 남는 결과)
+        after = [{"type": "rate_limit_event", "rate_limit_info": {"status": "rejected"}},
+                 {"type": "result", "subtype": "success", "session_id": sid, "result": "leftover", "usage": {}}]
+        sys.stdout.write("".join(json.dumps(o) + "\n" for o in [done, *after]))
+        sys.stdout.flush()
+        continue
+    out(done)
     if "TAIL" in text:   # 턴이 끝난 뒤 남는 출력
         time.sleep(0.3)
         out({"type": "result", "subtype": "success", "session_id": sid, "result": "leftover", "usage": {}})
