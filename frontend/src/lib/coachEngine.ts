@@ -19,7 +19,17 @@ const REASON_TEXT: Record<string, string> = {
 	quota_global: 'AI 사용량 일시 제한',
 	busy: 'AI 요청 혼잡',
 	cq_timeout: 'Claude 워커 응답 없음',
-	quota_sub: 'Claude 구독 한도'
+	quota_sub: 'Claude 구독 한도',
+	// 코치 답의 실패 사유(ADR-085)
+	engine_off: '코치 엔진 꺼짐',
+	engine_stopped: '코치 엔진 멈춤',
+	engine_paused: '코치 엔진 일시 정지',
+	engine_error: '코치 엔진 오류',
+	deadline: '10분 안에 답이 오지 않음',
+	interrupted: '중간에 끊김',
+	cancelled: '중단',
+	bad_output: '답 형식이 맞지 않음',
+	internal: '처리 오류'
 };
 
 export function reasonText(reason: string | null | undefined): string {

@@ -356,6 +356,10 @@ export interface ChatMessage {
 	followups?: CoachChip[];
 	/** pending/working 메시지만 — SSE 엔드포인트(S4 상태 기계). */
 	stream_url?: string;
+	/** pending/working 이고 AI 작업이 있는 메시지 — 저장된 작업 상태(ADR-085). */
+	progress?: import('../coachStream').ServerProgress;
+	/** 지표 재계산과 겹쳐 만든 답. */
+	during_recompute?: boolean;
 	client_msg_id?: string | null;
 	parent_message_id?: number | null;
 }

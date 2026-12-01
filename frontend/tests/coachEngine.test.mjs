@@ -84,3 +84,8 @@ test('hasFailedRetry: 성공 답변 중 앞선 실패가 있을 때만 (S4-88)',
 	assert.equal(hasFailedRetry({ status: 'fallback', attempts: [fail] }), false); // 폴백은 배너의 '원인 보기'
 	assert.equal(hasFailedRetry(undefined), false);
 });
+
+test('reasonText: 코치 답의 실패 사유(ADR-085)', () => {
+	for (const [code, text] of [['engine_off', '코치 엔진 꺼짐'], ['deadline', '10분 안에 답이 오지 않음'], ['interrupted', '중간에 끊김']])
+		assert.equal(reasonText(code), text);
+});

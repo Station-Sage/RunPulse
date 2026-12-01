@@ -52,7 +52,7 @@
 			/>
 		{:else}
 		<ChatBody content={msg.content} />
-		{#if label}
+		{#if label && banner !== 'error' && banner !== 'cancelled'}
 			<p class="mt-1 text-[11px] font-medium text-fg-secondary" data-testid="engine-label">{label}</p>
 			{#if retried}
 				<button type="button" class="inline-flex min-h-11 items-center text-[11px] underline text-fg-secondary"
@@ -76,10 +76,18 @@
 		{:else if banner === 'rule_only'}
 			<a href="{base}/data/settings/ai" class="mt-1 inline-flex min-h-11 items-center text-[11px] underline text-fg-secondary">AI 설정 ›</a>
 		{:else if banner === 'error'}
-			<p class="mt-1 text-[11px] text-semantic-red">
-				답변을 만들지 못했어요 ({reasonText(engine?.reason)}) ·
-				<button type="button" class="underline" data-testid="regenerate" disabled={regenerating} onclick={() => onRegenerate(msg.id)}>↻ 다시 생성</button>
-			</p>
+			<div class="mt-1 text-xs" data-testid="failed-note">
+				<p class="text-semantic-red">답변을 만들지 못했어요 ({reasonText(engine?.reason)})</p>
+				<div class="flex flex-wrap gap-4 text-fg-secondary">
+					<button type="button" class="min-h-11 underline disabled:opacity-40" data-testid="regenerate" disabled={regenerating}
+						onclick={() => onRegenerate(msg.id)}>↻ 다시 시도</button>
+					<button type="button" class="min-h-11 underline disabled:opacity-40" data-testid="rule-answer" disabled={regenerating}
+						onclick={() => onRuleAnswer?.(msg.id)}>규칙 답변 받기</button>
+					{#if engine?.attempts?.length}
+						<button type="button" class="min-h-11 underline" onclick={() => onShowReason(msg)}>원인 보기 ›</button>
+					{/if}
+				</div>
+			</div>
 		{:else if banner === 'cancelled'}
 			<p class="mt-1 text-[11px] text-fg-secondary" data-testid="cancelled-note">
 				중단됨 ·
@@ -88,6 +96,11 @@
 		{/if}
 		{#if msg.as_of}
 			<p class="mt-0.5 text-[10px] text-fg-muted">{msg.as_of} 기준</p>
+		{/if}
+		{#if msg.during_recompute}
+			<p class="mt-1 text-[11px] text-fg-secondary" data-testid="recompute-note">
+				재계산 중에 만든 답 — 지표가 비어 있거나 바뀌는 중일 수 있어요
+			</p>
 		{/if}
 
 		{#if msg.evidence && msg.evidence.length > 0}

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	initialStream, applyEvent, isSlow, reconnectStep, stageLine, isPendingStatus, SLOW_MS
+	initialStream, applyEvent, isSlow, reconnectStep, stageLine, isPendingStatus, elapsedLine, SLOW_MS
 } from '../src/lib/coachStream.ts';
 
 const run = (events) => events.reduce((s, [n, d, id]) => applyEvent(s, n, d, id), initialStream());
@@ -83,4 +83,43 @@ test('stageLine / isPendingStatus', () => {
 	assert.equal(isPendingStatus('working'), true);
 	assert.equal(isPendingStatus('done'), false);
 	assert.equal(isPendingStatus(undefined), false);
+});
+
+// ── ADR-085: 서버 작업 상태 ──
+const serverStage = (phase, label, extra = {}) => ({ key: phase, phase, label, ...extra });
+
+test('서버 작업 상태: 대기 → 처리 → 중단 중 — 마지막 단계 문구를 그대로 보인다', () => {
+	let s = applyEvent(initialStream(), 'stage', serverStage('queued', '대기 중 · 앞 질문을 처리하는 중'), 1);
+	assert.equal(s.wait, 'queued');
+	assert.equal(stageLine(s), '대기 중 · 앞 질문을 처리하는 중');
+	s = applyEvent(s, 'stage', serverStage('working', '데이터 확인 중: get_wellness'), 2);
+	assert.equal(stageLine(s), '데이터 확인 중: get_wellness…');
+	s = applyEvent(s, 'stage', serverStage('stopping', '중단하는 중'), 3);
+	assert.equal(s.wait, 'stopping');
+	assert.equal(stageLine(s), '중단하는 중…');
+	s = applyEvent(s, 'stage', serverStage('working', '답 작성 중'), 4);
+	assert.equal(stageLine(s), '답 작성 중…'); // 다시 온 단계가 맨 뒤
+});
+
+test('isSlow: 대기·중단 중에는 느림 안내가 없고 처리 중에만 있다', () => {
+	const at = (phase) => applyEvent(initialStream(), 'stage', serverStage(phase, 'x'), 1);
+	assert.equal(isSlow(at('queued'), 0, SLOW_MS * 3), false);
+	assert.equal(isSlow(at('stopping'), 0, SLOW_MS * 3), false);
+	assert.equal(isSlow(at('working'), 0, SLOW_MS), true);
+});
+
+test('elapsedLine: 서버가 준 경과에 지난 시간을 더하고 상한에서 멈춘다', () => {
+	const s = applyEvent(initialStream(), 'stage', serverStage('working', 'x', { elapsed_s: 80, limit_s: 600 }), 1, 1000);
+	assert.equal(elapsedLine(s, 1000), '1:20 / 최대 10:00');
+	assert.equal(elapsedLine(s, 4500), '1:23 / 최대 10:00');
+	assert.equal(elapsedLine(s, 10_000_000), '10:00 / 최대 10:00');
+	assert.equal(elapsedLine(initialStream(), 0), null);
+	assert.equal(elapsedLine(applyEvent(s, 'done', { status: 'done' }, 2), 5000), null);
+});
+
+test('다른 AI 단계(작업 상태 없음)로 넘어가면 상한 표시를 거둔다', () => {
+	let s = applyEvent(initialStream(), 'stage', serverStage('queued', 'x', { elapsed_s: 1, limit_s: 600 }), 1, 0);
+	s = applyEvent(s, 'stage', { key: 'model', label: '답변 작성 중' }, 2);
+	assert.equal(s.wait, null);
+	assert.equal(s.clock, null);
 });

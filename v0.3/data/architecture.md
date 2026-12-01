@@ -62,7 +62,6 @@ RunPulse는 단순한 러닝 로그 앱이 아닙니다. 여러 플랫폼에 흩
 | 4 | gear | 장비 참조 | 11 | ~20 |
 | 4 | weather_cache | 날씨 캐시 (open_meteo) | 15 | ~1,000 |
 | 4 | sync_jobs | 동기화 관리 | 13 | ~200 |
-| 4 | chat_messages | AI 채팅 이력 | — | ~500 |
 | 4 | goals | 사용자 목표 | — | ~10 |
 | 4 | planned_workouts | 훈련 계획 | — | ~100 |
 | 4 | user_training_prefs | 훈련 설정 | — | ~5 |
@@ -73,6 +72,22 @@ RunPulse는 단순한 러닝 로그 앱이 아닙니다. 여러 플랫폼에 흩
 | — | v_canonical_activities | 대표 활동 뷰 | — | (view) |
 
 > 컬럼 상세, 제약조건 → `phase-1.md` / 컬럼·메트릭 전체 배정표 → `data_master.md` (자동 생성)
+
+### DB 파일 두 개 (v53, ADR-085)
+
+사용자 폴더에 `running.db`(위 표)와 `coach.db` 를 둔다. `running.db` 는 동기화·재계산이 오래 잠그므로 코치가 쓰는 표를 나눈다.
+
+| coach.db 표 | 역할 |
+|---|---|
+| chat_threads, chat_messages | AI 코치 대화 |
+| coach_consent | LLM 전송 동의 |
+| ai_jobs, ai_sessions, ai_worker_state | Claude 작업 큐·대화 세션·코치 엔진 상태 |
+| ai_outputs | 저장해 둔 AI 문장·분석 |
+
+- 앱(웹)은 `running.db` 연결에 `coach.db` 를 붙인다(`db_coach.attach`, 표 이름 그대로 조회). `running.db` 에 같은 이름의 표를 만들지 않는다.
+- AI 작업 큐와 코치 엔진은 `coach.db` 를 직접 연다(`db_coach.connect`). 코치 엔진은 `running.db` 를 읽기만 한다(접근 규칙).
+- 두 파일에 걸친 변경은 한 번에 묶이지 않는다 — 순서를 정한다(`context_episode_delete`).
+- 백업은 두 파일을 함께 한다.
 
 ### 핵심 설계 원칙
 

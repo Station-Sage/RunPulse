@@ -1,6 +1,6 @@
 // Coach 답변 SSE 연결 — EventSource 자동 재연결(Last-Event-ID) → 3회 실패 시 2초 폴링(design §6.2).
 import { getMessage } from './coach';
-import { MAX_RECONNECTS, POLL_MS, reconnectStep } from '$lib/coachStream';
+import { MAX_RECONNECTS, POLL_MS, reconnectStep, type ServerProgress } from '$lib/coachStream';
 import type { ChatMessage } from '$lib/types';
 
 const EVENTS = ['stage', 'delta', 'evidence', 'done', 'error'] as const;
@@ -11,6 +11,8 @@ export interface StreamHandlers {
 	onReconnecting: (reconnecting: boolean) => void;
 	/** 폴링으로 내려간 뒤 서버 행이 더는 진행 중이 아닐 때 최종 메시지. */
 	onPolled: (message: ChatMessage) => void;
+	/** 폴링 중에 받은 서버 작업 상태. */
+	onProgress?: (progress: ServerProgress) => void;
 }
 
 export interface StreamHandle {
@@ -20,6 +22,7 @@ export interface StreamHandle {
 export function openMessageStream(messageId: number, handlers: StreamHandlers, lastEventId = 0): StreamHandle {
 	let closed = false;
 	let failures = 0;
+	let planned = false;   // 서버가 'bye'를 보내고 닫는 중 — 끊김으로 세지 않는다
 	let source: EventSource | null = null;
 	let pollTimer: ReturnType<typeof setTimeout> | null = null;
 	let lastId = lastEventId;
@@ -39,6 +42,7 @@ export function openMessageStream(messageId: number, handlers: StreamHandlers, l
 				handlers.onPolled(msg);
 				return;
 			}
+			if (msg.progress) handlers.onProgress?.(msg.progress);
 		} catch {
 			// 네트워크가 아직 안 돌아왔다 — 계속 폴링한다.
 		}
@@ -67,8 +71,14 @@ export function openMessageStream(messageId: number, handlers: StreamHandlers, l
 				handlers.onEvent(name, data, id);
 			});
 		}
+		// 서버는 긴 연결을 주기적으로 닫는다 — EventSource 가 Last-Event-ID 를 실어 스스로 다시 연결한다.
+		source.addEventListener('bye', () => (planned = true));
 		source.onerror = () => {
 			if (closed) return;
+			if (planned) {
+				planned = false;
+				return;
+			}
 			failures += 1;
 			handlers.onReconnecting(true);
 			if (reconnectStep(failures) === 'poll' || failures > MAX_RECONNECTS) {

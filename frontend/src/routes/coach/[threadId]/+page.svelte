@@ -57,7 +57,7 @@
 		messages = messages.map((x) => (x.id === m.id ? { ...x, ...m } : x)); setTimeout(scrollToBottom, 50);
 	});
 	onMount(() => {
-		for (const m of messages) if (m.role === 'assistant' && isPendingStatus(m.status)) live.watch(m.id);
+		for (const m of messages) if (m.role === 'assistant' && isPendingStatus(m.status)) live.watch(m.id, m.progress);
 		requestAnimationFrame(scrollToBottom);   // C-04: 긴 대화는 최신 메시지부터 보인다
 	});
 	onDestroy(() => live.stopAll());
@@ -86,7 +86,8 @@
 
 	async function cancel(messageId: number) {
 		try {
-			await cancelMessage(messageId);
+			const res = await cancelMessage(messageId);
+			if (res.status === 'stopping') live.stopping(messageId);   // "중단됨"은 서버가 멈춤을 확인한 뒤
 		} catch (e) {
 			errorMessage = e instanceof ApiError ? e.message : '중단하지 못했어요.';
 		}
