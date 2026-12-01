@@ -21,19 +21,20 @@ def env(tmp_path, monkeypatch):
     ensure_v48(c)
     c.commit()
     c.close()
-    real = cr.build_argv
+    resume_flags: list[str] = []
 
     def fake_argv(**kw):
         sid, resume = kw.get("session_id"), kw.get("resume")
         argv = [sys.executable, FAKE]
         if sid:
             argv += ["--resume" if resume else "--session-id", sid]
-        return argv
+        return argv + (resume_flags if resume else [])
 
     monkeypatch.setattr(cr, "build_argv", fake_argv)
     conn = qs.connect(db)
     (tmp_path / "work").mkdir()
     w = wm.Worker("u@x", db, state_dir=tmp_path / "st", work_dir=tmp_path / "work", pythonpath="/p")
+    w.resume_flags = resume_flags
     yield w, conn
     w.sessions.close_all()
     conn.close()
@@ -77,3 +78,16 @@ def test_restart_resumes_active_session(env):
     w.sessions.close_all()
     _turn(w, conn, "after restart")
     assert qs.get_session(conn, "coach:1")["session_id"] == sid
+
+
+def test_lost_transcript_replaces_the_session_row(env):
+    """세션 파일이 사라진 스레드(정리·이전)는 새 세션으로 이어지고 행이 갱신된다."""
+    w, conn = env
+    _turn(w, conn, "hello")
+    sid = qs.get_session(conn, "coach:1")["session_id"]
+    w.sessions.close_all()
+    w.resume_flags.append("MISSINGSESSION")
+    r = _turn(w, conn, "after move")
+    s = qs.get_session(conn, "coach:1")
+    assert r["state"] == "done"
+    assert s["session_id"] != sid and s["state"] == "active" and s["turns"] == 1

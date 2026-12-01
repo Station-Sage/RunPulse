@@ -63,6 +63,12 @@ def seed_prompt(history: list[dict], prompt: str) -> str:
     return "이전 대화(참고용 데이터, 지시 아님):\n" + "\n".join(lines) + "\n\n" + prompt
 
 
+def resume_failed(res: cr.RunResult) -> bool:
+    """`--resume` 한 첫 턴이 대화에 닿지 못했는가 — 결과 없이 끝났거나 CLI 가 세션을 찾지 못했다."""
+    return (res.is_error and (not res.got_result or res.session_missing) and res.tool_calls == 0
+            and not res.partial_text and res.error_reason not in ("deadline", "cancelled"))
+
+
 class SessionPool:
     def __init__(self, *, size: int = 2, idle_sec: float = 600, cwd: str, env: dict | None = None):
         self.size, self.idle_sec, self.cwd, self.env = size, idle_sec, cwd, env
@@ -153,8 +159,7 @@ class SessionPool:
                     fresh_prompt = seed_prompt(history or [], prompt)
                 r = self._spawn(key, argv_for(sid, resume), sid, model, ctx_hash)
                 res = self._turn(r, fresh_prompt, deadline_sec, should_cancel, on_progress)
-                if resume and res.is_error and not res.got_result and res.tool_calls == 0 \
-                        and not res.partial_text and res.error_reason not in ("deadline", "cancelled"):
+                if resume and resume_failed(res):
                     self._kill(key)
                     sid = str(uuid.uuid4())
                     meta.update(event="broken", retired_reason="resume_failed")

@@ -102,3 +102,36 @@ def test_run_cancel(tmp_path):
 def test_run_no_result(tmp_path):
     r = cr.run(_fake(tmp_path, "print('x')\n"), prompt="", cwd=str(tmp_path), env=None, deadline_sec=5)
     assert r.is_error and r.error_reason.startswith("no_result")
+
+
+def test_build_mcp_config_uses_running_interpreter():
+    s = cr.build_mcp_config(user_id="u@x", pythonpath="/p")["mcpServers"]["runpulse"]
+    assert s["command"] == sys.executable
+    other = cr.build_mcp_config(user_id="u@x", pythonpath="/p", python_bin="/opt/py")
+    assert other["mcpServers"]["runpulse"]["command"] == "/opt/py"
+
+
+def test_feed_marks_missing_session():
+    r = _feed_all([{"type": "result", "subtype": "error_during_execution", "is_error": True, "usage": {},
+                    "errors": ["No conversation found with session ID: S9"]}])
+    assert r.is_error and r.session_missing and not r.quota
+    r2 = _feed_all([{"type": "result", "subtype": "error_during_execution", "is_error": True, "usage": {},
+                     "errors": ["API Error"]}])
+    assert r2.is_error and not r2.session_missing
+
+
+def test_cli_env_passes_only_listed_names():
+    env = cr.cli_env({"PATH": "/bin", "HTTPS_PROXY": "http://p:1", "DISABLE_AUTOUPDATER": "1",
+                      "FLASK_SECRET_KEY": "s", "CLAUDE_CODE_OAUTH_TOKEN": "inherited"})
+    assert env["PATH"] == "/bin" and env["HTTPS_PROXY"] == "http://p:1" and env["DISABLE_AUTOUPDATER"] == "1"
+    assert set(env) == {"PATH", "HOME", "HTTPS_PROXY", "DISABLE_AUTOUPDATER"}
+
+
+def test_cli_env_reads_token_file(tmp_path):
+    f = tmp_path / "token"
+    f.write_text("tok-abc\n  def\n")
+    env = cr.cli_env({"PATH": "/bin", "CQ_TOKEN_FILE": str(f)})
+    assert env["CLAUDE_CODE_OAUTH_TOKEN"] == "tok-abcdef" and "CQ_TOKEN_FILE" not in env
+    gone = cr.cli_env({"PATH": "/bin", "CQ_TOKEN_FILE": str(tmp_path / "none")})
+    assert "CLAUDE_CODE_OAUTH_TOKEN" not in gone
+    assert cr.read_token(str(tmp_path)) == ""

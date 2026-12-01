@@ -116,3 +116,26 @@ def test_pool_lru_and_idle_reap(tmp_path):
     assert pool.count() == 2 and "a" not in pool.res
     time.sleep(0.4)
     assert set(pool.reap_idle()) == {"b", "c"} and pool.count() == 0
+
+
+def _resume_with(flag):
+    return lambda sid, resume: argv_for(sid, resume) + ([flag] if resume else [])
+
+
+def test_missing_session_starts_new_one(tmp_path):
+    pool = mk(tmp_path)
+    r, m = pool.run_turn("coach:6", argv_for=_resume_with("MISSINGSESSION"), model="sonnet", ctx_hash="h",
+                         prompt="q", session_row=row(), deadline_sec=10, history=[{"role": "user", "content": "old"}])
+    assert m["event"] == "broken" and m["retired_reason"] == "resume_failed"
+    assert not r.is_error and m["session_id"] != "s"
+    assert r.text.startswith("turn1:이전 대화")  # 새 세션의 첫 턴에 최근 대화를 다시 넣는다
+    pool.close_all()
+
+
+def test_other_execution_error_keeps_the_session(tmp_path):
+    pool = mk(tmp_path)
+    r, m = pool.run_turn("coach:7", argv_for=_resume_with("EXECERROR"), model="sonnet", ctx_hash="h",
+                         prompt="q", session_row=row(), deadline_sec=10)
+    assert m["event"] == "resume" and m["session_id"] == "s"
+    assert r.is_error and r.error_reason == "error_during_execution"
+    pool.close_all()

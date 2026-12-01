@@ -8,6 +8,13 @@ sid = sys.argv[sys.argv.index("--session-id") + 1] if "--session-id" in sys.argv
     sys.argv[sys.argv.index("--resume") + 1] if "--resume" in sys.argv else "none")
 if "--resume" in sys.argv and "BADRESUME" in " ".join(sys.argv):
     sys.exit(1)
+if "--resume" in sys.argv and ("MISSINGSESSION" in sys.argv or "EXECERROR" in sys.argv):
+    # 실제 CLI(2.1.332) 모양 — 첫 입력 뒤 error_during_execution 결과를 내고 끝난다.
+    sys.stdin.readline()
+    why = f"No conversation found with session ID: {sid}" if "MISSINGSESSION" in sys.argv else "API Error"
+    print(json.dumps({"type": "result", "subtype": "error_during_execution", "is_error": True,
+                      "session_id": sid, "errors": [why], "usage": {}}), flush=True)
+    sys.exit(1)
 turn = 0
 
 

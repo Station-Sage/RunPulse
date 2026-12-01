@@ -1,4 +1,4 @@
-"""AI 워커 진입점 — preflight, 큐 폴링·실행, 하트비트, 쿼터 일시정지, 연속 오류 자가정지 (host systemd 용)."""
+"""AI 워커 진입점 — preflight, 큐 폴링·실행, 하트비트, 쿼터 일시정지, 연속 오류 자가정지 (compose `ai-engine`)."""
 from __future__ import annotations
 
 import hashlib
@@ -44,7 +44,7 @@ class Worker:
         self.sessions = SessionPool(size=2, cwd=str(self.work_dir), env=self._env())
 
     def _env(self) -> dict:
-        return {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(Path.home())}
+        return cr.cli_env()
 
     # --- preflight -------------------------------------------------------
     def preflight(self) -> str | None:
@@ -57,6 +57,9 @@ class Worker:
         if not m or int(m.group(1)) not in ALLOWED_CLI_MAJORS:
             return f"cli_version_unsupported:{out.strip()}"
         self.cli_version = m.group(0)
+        token_file = os.environ.get(cr.TOKEN_FILE_ENV)
+        if token_file and not cr.read_token(token_file):
+            return f"token_unavailable:{token_file}"
         for suffix in ("", "-wal", "-shm"):
             p = self.db_path + suffix
             if os.path.exists(p) and not os.access(p, os.W_OK):

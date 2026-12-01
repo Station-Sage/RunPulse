@@ -2,14 +2,22 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
+import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Callable
+from pathlib import Path
+from typing import Callable, Mapping
 
 QUOTA_PAUSE_FALLBACK_SEC = 15 * 60
+# CLI 에 넘기는 환경 변수 — PATH·HOME 밖에는 이 이름만(컨테이너의 프록시 설정). 그 밖의 값은 넘기지 않는다.
+CLI_ENV_PASS = ("HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY",
+                "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_AUTOUPDATER")
+TOKEN_FILE_ENV = "CQ_TOKEN_FILE"
+_SESSION_MISSING = "No conversation found"
 _QUOTA_WORDS = re.compile(r"usage limit|rate limit|limit reached|quota|too many requests|overloaded_quota", re.I)
 
 
@@ -40,11 +48,33 @@ def build_argv(*, model: str, system_prompt_file: str | None = None, mcp_config:
     return argv
 
 
-def build_mcp_config(*, user_id: str, pythonpath: str, python_bin: str = "/usr/bin/python3",
+def read_token(path: str) -> str:
+    """토큰 파일의 값(공백·줄바꿈 제거). 읽을 수 없으면 빈 문자열."""
+    try:
+        return "".join(Path(path).read_text(encoding="utf-8").split())
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
+def cli_env(source: Mapping[str, str] | None = None) -> dict:
+    """CLI 에 넘기는 환경. `CQ_TOKEN_FILE` 이 있으면 그 파일의 토큰을 CLI 환경에만 넣는다."""
+    src = os.environ if source is None else source
+    env = {"PATH": src.get("PATH", "/usr/bin:/bin"), "HOME": str(Path.home())}
+    env.update({k: src[k] for k in CLI_ENV_PASS if k in src})
+    token = read_token(src[TOKEN_FILE_ENV]) if src.get(TOKEN_FILE_ENV) else ""
+    if token:
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = token
+    return env
+
+
+def build_mcp_config(*, user_id: str, pythonpath: str, python_bin: str | None = None,
                      path_env: str = "/usr/bin:/bin", home: str = "") -> dict:
-    """runpulse MCP 서버 한 개만 담은 설정. 사용자 id 는 환경변수로 고정된다."""
+    """runpulse MCP 서버 한 개만 담은 설정. 사용자 id 는 환경변수로 고정된다.
+
+    python_bin 기본값은 워커를 실행 중인 인터프리터다(호스트와 컨테이너의 설치 위치가 다르다).
+    """
     return {"mcpServers": {"runpulse": {
-        "command": python_bin, "args": ["-m", "src.mcp_server"],
+        "command": python_bin or sys.executable, "args": ["-m", "src.mcp_server"],
         "env": {"PYTHONPATH": pythonpath, "RUNPULSE_USER_ID": user_id, "PATH": path_env, "HOME": home},
     }}}
 
@@ -64,6 +94,7 @@ class RunResult:
     tool_names: list = field(default_factory=list)
     partial_text: str = ""
     got_result: bool = False
+    session_missing: bool = False  # --resume 한 세션을 CLI 가 찾지 못함
     events: int = 0
     extra: dict = field(default_factory=dict)
 
@@ -122,6 +153,8 @@ def feed(res: RunResult, ev: dict) -> None:
         if ev.get("is_error") or ev.get("subtype") not in (None, "success"):
             res.is_error = True
             res.error_reason = str(ev.get("subtype") or "cli_error")
+            if any(str(e).startswith(_SESSION_MISSING) for e in ev.get("errors") or []):
+                res.session_missing = True
             if _QUOTA_WORDS.search(res.text or "") or ev.get("api_error_status") == 429:
                 res.quota = True
 

@@ -137,3 +137,17 @@ def test_preflight_version_unsupported(env):
     fake.write_text("#!/bin/sh\necho '3.0.0'\n")
     fake.chmod(0o755)
     assert _worker(db, tmp, _ok, claude_bin=str(fake)).preflight().startswith("cli_version_unsupported")
+
+
+def test_preflight_token_file(env, monkeypatch):
+    db, conn, tmp = env
+    fake = tmp / "claude"
+    fake.write_text("#!/bin/sh\necho '2.1.332 (Claude Code)'\n")
+    fake.chmod(0o755)
+    token = tmp / "token"
+    monkeypatch.setenv("CQ_TOKEN_FILE", str(token))
+    w = _worker(db, tmp, _ok, claude_bin=str(fake))
+    assert w.preflight().startswith("token_unavailable")
+    token.write_text("tok\n")
+    assert w.preflight() is None
+    assert _worker(db, tmp, _ok)._env()["CLAUDE_CODE_OAUTH_TOKEN"] == "tok"
