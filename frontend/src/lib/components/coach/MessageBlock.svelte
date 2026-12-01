@@ -83,9 +83,6 @@
 						onclick={() => onRegenerate(msg.id)}>↻ 다시 시도</button>
 					<button type="button" class="min-h-11 underline disabled:opacity-40" data-testid="rule-answer" disabled={regenerating}
 						onclick={() => onRuleAnswer?.(msg.id)}>규칙 답변 받기</button>
-					{#if engine?.attempts?.length}
-						<button type="button" class="min-h-11 underline" onclick={() => onShowReason(msg)}>원인 보기 ›</button>
-					{/if}
 				</div>
 			</div>
 		{:else if banner === 'cancelled'}
