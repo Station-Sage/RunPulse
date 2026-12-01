@@ -70,6 +70,10 @@ def test_rule_only_without_keys_and_rule_by_choice(db_conn, calls):
     assert r.engine.status == "rule_only" and r.engine.fallback_reason == "no_key"
     r2 = chat_result(db_conn, "안녕", {"ai": {"provider": "rule", "gemini_api_key": "k"}}, require_consent=True)
     assert r2.engine.status == "rule_by_choice" and calls == []
+    assert r2.engine.fallback_reason is None   # 설정에서 AI 를 끔
+    asked = {"ai": {"provider": "rule", "gemini_api_key": "k", "rule_requested": True}}
+    r3 = chat_result(db_conn, "안녕", asked, require_consent=True)
+    assert r3.engine.status == "rule_by_choice" and r3.engine.fallback_reason == "user_skip" and calls == []
 
 
 def test_exclude_notes_keeps_memo_out_of_prompt(db_conn, monkeypatch):

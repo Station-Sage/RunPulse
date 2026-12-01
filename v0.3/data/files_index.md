@@ -162,7 +162,7 @@
 
 - functions: suggested_questions, get_activity_context, activity_prompt_summary
 
-### `coach_async.py` (268줄) — Coach 비동기 답변 실행기 — 워커 스레드·메시지별 이벤트 로그·중단·SSE 직렬화 (design §6.2, §7.1, ADR-085).
+### `coach_async.py` (269줄) — Coach 비동기 답변 실행기 — 워커 스레드·메시지별 이벤트 로그·중단·SSE 직렬화 (design §6.2, §7.1, ADR-085).
 
 - class **_Run**: emit, finish
 - functions: register, launch, source_text, wait_stopped, start, cancel, sse, stream
@@ -1308,7 +1308,7 @@
 
 - functions: complete, call_with_tools, call_claude, call_openai, call_gemini, call_groq, call_genspark, call_genspark_selenium
 
-### `chat_engine_result.py` (192줄) — 채팅 엔진 결과 모델 + provider 체인 실행 (30-coach-chat design §4.1·§4.3·§6.2).
+### `chat_engine_result.py` (193줄) — 채팅 엔진 결과 모델 + provider 체인 실행 (30-coach-chat design §4.1·§4.3·§6.2).
 
 - class **Attempt**: 없음
 - class **EngineInfo**: 없음
@@ -2558,7 +2558,7 @@
 - class **_Resp**: json
 - functions: test_stage_events_per_provider_and_rule, test_cancelled_stops_chain_before_next_provider, test_tool_stage_emitted
 
-### `test_chat_engine_result.py` (138줄) — chat_result — 엔진 상태·동의 게이트·체인 구성·예산 (30-coach-chat design §4.1·§4.3·§8).
+### `test_chat_engine_result.py` (142줄) — chat_result — 엔진 상태·동의 게이트·체인 구성·예산 (30-coach-chat design §4.1·§4.3·§8).
 
 - class **_Resp**: json
 - functions: calls, test_404_on_selected_falls_to_second_provider, test_all_fail_gives_rule_fallback_with_reason, test_no_external_call_before_consent, test_consent_for_other_provider_requires_reconsent, test_fallback_disabled_uses_single_provider, test_rule_only_without_keys_and_rule_by_choice, test_exclude_notes_keeps_memo_out_of_prompt, test_budget_exhausted_stops_chain, test_legacy_chat_returns_tuple, test_rule_text_has_no_ai_coach_self_reference, test_v2_chip_with_ai_uses_free_text_path_with_tools, test_fallback_order_custom_and_cq_third, test_fallback_order_empty_means_no_fallback_and_default_kept
@@ -2612,7 +2612,7 @@
 
 - functions: test_tables_match_the_app, test_roundtrip_keeps_new_conversations, test_dry_run_changes_nothing, test_refuses_without_changing, test_fresh_db_has_nothing_to_roll_back, test_command_line
 
-### `test_coach_engine_health.py` (136줄) — coach_engine_health / coach_consent — 엔진 라벨, H0 집계, 동의 upsert.
+### `test_coach_engine_health.py` (137줄) — coach_engine_health / coach_consent — 엔진 라벨, H0 집계, 동의 upsert.
 
 - functions: test_labels, test_health_degraded_after_three_fallbacks_and_clears_on_ok, test_health_ignores_rule_only, test_save_consent_upsert_keeps_accepted_at_for_same_provider, test_save_consent_rejects_non_llm, test_get_engine_rule_only_when_no_keys, test_legacy_rule_label_single_source, test_row_status_overrides_engine_json, test_message_engine_view_lists_actual_attempts, test_failure_history_prefix_on_retry_success, test_failure_history_absent_for_plain_and_legacy_messages, test_every_status_reason_has_label, test_consent_accepts_claude_queue_and_engine_is_llm
 
@@ -2644,7 +2644,7 @@
 - class **TestChipAndFollowups**: seen, test_chip_only_thread_uses_chip_text, test_followups_exclude_asked_chips, test_regenerate_keeps_chip_id, test_user_messages_have_no_followups
 - functions: create_thread, add_message
 
-### `test_coach_states.py` (385줄) — 코치 답의 화면 상태 = 서버 상태 (ADR-085) — 앱 실행기 + 코치 엔진(가짜 CLI)을 함께 돌려 확인한다.
+### `test_coach_states.py` (386줄) — 코치 답의 화면 상태 = 서버 상태 (ADR-085) — 앱 실행기 + 코치 엔진(가짜 CLI)을 함께 돌려 확인한다.
 
 - class **Engine**: start, beat, close
 - functions: db, engines, test_answer_goes_through_the_engine, test_a_long_data_lookup_is_shown_as_such, test_engine_off_fails_with_reason_and_no_rule_answer, test_usage_limit_pause_is_a_definite_failure, test_definite_failure_switches_to_consented_provider, test_waiting_does_not_switch_and_shows_why, test_stop_waits_until_engine_has_stopped, test_stop_while_queued_is_immediate, test_queued_question_survives_a_silent_engine, test_running_job_with_silent_engine_fails, test_stop_with_dead_engine_ends_as_cancelled, test_time_limit_counts_from_the_question, test_restart_attaches_to_the_sent_job_without_sending_again, test_restart_stores_an_answer_that_already_finished_even_if_engine_is_off, test_rule_answer_comes_after_the_ai_job_stopped, test_same_thread_next_question_waits_for_the_previous_one, test_answer_made_during_recompute_is_marked, test_long_stream_says_bye_so_the_screen_reconnects

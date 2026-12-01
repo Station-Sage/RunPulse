@@ -352,6 +352,7 @@ def test_rule_answer_comes_after_the_ai_job_stopped(db, engines):
     rule, before = _view(db, new["id"]), _view(db, old)
     assert before["status"] == "cancelled" and [j["state"] for j in _jobs(db, old)] == ["cancelled"]
     assert rule["status"] == "done" and rule["engine"]["status"] == "rule_by_choice" and rule["content"]
+    assert rule["engine"]["label"] == "규칙 답변 (직접 선택)"
     assert _stages(new["id"])[0]["phase"] == "stopping" and _jobs(db, new["id"]) == []
 
 

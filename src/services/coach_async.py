@@ -163,8 +163,9 @@ def start(db_file: str | Path, config: dict | None, assistant_id: int, mode: str
     if src is None:
         return False
     thread_id, user_text, chip_id = src
-    if mode == "rule":
-        config = {**(config or {}), "ai": {**(config or {}).get("ai", {}), "provider": "rule"}}
+    if mode == "rule":   # 이 답만 규칙으로. rule_requested 는 설정에서 AI 를 끈 답과 표시를 구분한다
+        ai = {**(config or {}).get("ai", {}), "provider": "rule", "rule_requested": True}
+        config = {**(config or {}), "ai": ai}
     run = register(assistant_id, resumed=resumed)
     if run is None:
         return False

@@ -22,6 +22,7 @@ def test_labels():
     assert h.engine_label("fallback", "rule", None, 0, "http_404") == "규칙 답변 (AI 연결 실패)"
     assert h.engine_label("rule_only", "rule", None, 0, None) == "규칙 답변 (AI 미설정)"
     assert h.engine_label("rule_by_choice", "rule", None, 0, None) == "규칙 답변 (AI 끔)"
+    assert h.engine_label("rule_by_choice", "rule", None, 0, "user_skip") == "규칙 답변 (직접 선택)"
     assert "동의 필요" in h.engine_label("error", None, None, 0, "no_consent")
     assert h.engine_label("cancelled", None, None, 0, None) == "중단됨"
 

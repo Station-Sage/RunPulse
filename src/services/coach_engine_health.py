@@ -56,7 +56,7 @@ def engine_label(status: str, provider: str | None, model: str | None, tool_call
     if status == "rule_only":
         return "규칙 답변 (AI 미설정)"
     if status == "rule_by_choice":
-        return "규칙 답변 (AI 끔)"
+        return "규칙 답변 (직접 선택)" if reason == "user_skip" else "규칙 답변 (AI 끔)"
     if status == "error":
         return f"답변을 만들지 못했어요 ({reason_label(reason)})"
     if status == "cancelled":

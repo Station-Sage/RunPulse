@@ -159,13 +159,14 @@ def run_chain(conn: sqlite3.Connection, prompt: str, config: dict | None, chain:
 
 def engine_for_rule(selected: str, config: dict | None, empty_reason: str | None,
                     attempts: list[Attempt]) -> EngineInfo:
-    """규칙 답변이 나간 경우의 EngineInfo — 선택(끔)/AI 미설정/미동의/전 provider 실패를 구분한다."""
+    """규칙 답변이 나간 경우의 EngineInfo — 직접 선택/선택(끔)/AI 미설정/미동의/전 provider 실패를 구분한다."""
     if attempts:
         reason = next((a.reason for a in attempts if a.reason in BUDGET_REASONS), attempts[0].reason)
         resets = resets_at() if reason in QUOTA_REASONS else None
         return EngineInfo("fallback", "rule", None, attempts, reason, resets_at=resets)
     if selected == "rule" or (selected not in LLM_PROVIDERS and selected != CLAUDE_QUEUE):
-        return EngineInfo("rule_by_choice")
+        asked = ((config or {}).get("ai") or {}).get("rule_requested")   # [규칙 답변 받기]
+        return EngineInfo("rule_by_choice", fallback_reason="user_skip" if asked else None)
     return EngineInfo("rule_only", fallback_reason=empty_reason or "no_key")
 
 
