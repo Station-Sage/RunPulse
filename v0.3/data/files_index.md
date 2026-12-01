@@ -162,16 +162,16 @@
 
 - functions: suggested_questions, get_activity_context, activity_prompt_summary
 
-### `coach_async.py` (235줄) — Coach 비동기 답변 실행기 — 워커 스레드·메시지별 이벤트 로그·취소 플래그·SSE 직렬화 (design §6.2, §7.1).
+### `coach_async.py` (268줄) — Coach 비동기 답변 실행기 — 워커 스레드·메시지별 이벤트 로그·중단·SSE 직렬화 (design §6.2, §7.1, ADR-085).
 
 - class **_Run**: emit, finish
-- functions: source_text, replay_events, start, cancel, sse, stream
+- functions: register, launch, source_text, wait_stopped, start, cancel, sse, stream
 
 ### `coach_consent.py` (51줄) — Coach LLM 전송 동의 저장소 — coach_consent 단일 행(30-coach-chat design §4.3).
 
 - functions: get_consent, save_consent
 
-### `coach_engine_health.py` (173줄) — Coach 엔진 상태 — 메시지별 엔진 라벨, 최근 20개 집계(H0 배너), GET /coach/engine 페이로드.
+### `coach_engine_health.py` (174줄) — Coach 엔진 상태 — 메시지별 엔진 라벨, 최근 20개 집계(H0 배너), GET /coach/engine 페이로드.
 
 - functions: model_label, reason_label, failure_history, engine_label, parse_engine, attempt_views, message_engine_view, health_summary, get_engine
 
@@ -179,13 +179,25 @@
 
 - functions: is_drifted, with_current, build_answer_evidence, view_evidence
 
-### `coach_service.py` (288줄) — Phase 7 서비스 레이어 - Coach 스레드 CRUD + AI 호출 래핑.
+### `coach_reply.py` (96줄) — pending 답 하나를 만들어 저장한다 — 엔진 호출, 보낸 AI 작업 이어 받기, 중단·실패·재계산 표시 (ADR-085).
 
-- functions: get_thread, create_thread, add_message, generate_reply, get_message, regenerate
+- functions: generate_reply
+
+### `coach_resume.py` (109줄) — 앱(웹)이 다시 뜬 뒤 진행 중이던 답 잇기 — 저장된 AI 작업에 다시 붙는다(질문을 다시 보내지 않는다, ADR-085).
+
+- functions: ensure_running, start_regenerated, resume_pending, resume_all
+
+### `coach_service.py` (166줄) — Phase 7 서비스 레이어 - Coach 스레드 CRUD + AI 호출 래핑.
+
+- functions: get_thread, create_thread, add_message, get_message, regenerate
 
 ### `coach_threads.py` (71줄) — Coach 스레드 목록·제목 — coach_service 에서 분리(C-05 페이지 단위·C-11 제목 정리·C-16 정렬 보조 키).
 
 - functions: plain_title_text, derive_title, list_threads, list_threads_page
+
+### `coach_view.py` (115줄) — chat_messages 행 → API 메시지 dict·끝난 답의 이벤트 — evidence·engine·sent_scope·followups 파싱, 진행 중이면 저장된 작업 상태.
+
+- functions: asked_chips, message_view, row_view, replay_events
 
 ### `context_autodetect.py` (114줄) — 여행·고지대 자동 감지 (NEW-2·8) — 최근 활동에서 후보(origin='auto', status='candidate')만 만든다.
 
@@ -223,13 +235,13 @@
 
 - functions: set_source_enabled, auto_settings, validate_auto_patch, patch_auto
 
-### `deep_analysis.py` (170줄) — 사용자 요청 심화 분석 (V2-AI-CLAUDE-QUEUE E5-d, deep_v1) — 오늘(또는 지정) 훈련을 opus 가 도구로 조회하며 해설한다.
+### `deep_analysis.py` (182줄) — 사용자 요청 심화 분석 (V2-AI-CLAUDE-QUEUE E5-d, deep_v1) — 오늘(또는 지정) 훈련을 opus 가 도구로 조회하며 해설한다.
 
 - functions: scope_key, pick_activity_id, build_prompt, src_hash, split_output, get_cached, generate, start_background, cancel, run_state
 
-### `deep_thread.py` (98줄) — 심화 분석 → 코치 스레드 — 'AI 분석'을 코치 대화의 첫 답변으로 만든다 (opus 분석 결과 + 후속 칩).
+### `deep_thread.py` (119줄) — 심화 분석 → 코치 스레드 — 'AI 분석'을 코치 대화의 첫 답변으로 만든다 (opus 분석 결과 + 후속 칩).
 
-- functions: start
+- functions: run_message, activity_of, resume, start
 
 ### `export_archive.py` (207줄) — 내보내기 아카이브 zip 작성 — 그룹별 테이블 CSV/JSON·원본 jsonl·manifest·README (data-export §2.2).
 
@@ -575,7 +587,7 @@
 
 - functions: confirm, remove, get, candidates
 
-### `recompute_service.py` (154줄) — 지표 재계산 작업 — 시작·진행률·전후 비교(CTL·TSB·VDOT·마라톤 예측·UTRS). 작업 원장은 sync_jobs(service='recompute').
+### `recompute_service.py` (156줄) — 지표 재계산 작업 — 시작·진행률·전후 비교(CTL·TSB·VDOT·마라톤 예측·UTRS). 작업 원장은 sync_jobs(service='recompute').
 
 - functions: parse_scope, snapshot, before_after, start, job_view, preview_profile
 
@@ -854,6 +866,10 @@
 
 - class **RECCalculator**: compute
 
+### `recompute_flag.py` (39줄) — 전체 지표 재계산이 도는 중인지의 표시(앱 프로세스 메모리) — "재계산 중에 만든 답" 판정용(ADR-085).
+
+- functions: running, mark, overlapped
+
 ### `relative_effort.py` (90줄) — Relative Effort (Strava 방식) — 심박존 기반 노력도 점수.
 
 - class **RelativeEffortCalculator**: compute
@@ -955,7 +971,7 @@
 
 - functions: scheduler_mode, start, stop, restart, status
 
-### `bg_sync.py` (574줄) — 백그라운드 기간 동기화 실행기 — 서비스별 Thread + pause/stop 제어.
+### `bg_sync.py` (575줄) — 백그라운드 기간 동기화 실행기 — 서비스별 Thread + pause/stop 제어.
 
 - class **_Starting**: is_alive
 - class **BgSyncThread**: pause, resume, stop, cancel, run
@@ -1284,7 +1300,7 @@
 
 - functions: seconds_to_pace
 
-### `chat_engine.py` (280줄) — AI 채팅 엔진 — 교체 가능 구조.
+### `chat_engine.py` (230줄) — AI 채팅 엔진 — 교체 가능 구조.
 
 - functions: get_ai_provider, chat_result, llm_followups, chat
 
@@ -1292,22 +1308,26 @@
 
 - functions: complete, call_with_tools, call_claude, call_openai, call_gemini, call_groq, call_genspark, call_genspark_selenium
 
-### `chat_engine_result.py` (174줄) — 채팅 엔진 결과 모델 + provider 체인 실행 (30-coach-chat design §4.1·§4.3·§6.2).
+### `chat_engine_result.py` (192줄) — 채팅 엔진 결과 모델 + provider 체인 실행 (30-coach-chat design §4.1·§4.3·§6.2).
 
 - class **Attempt**: 없음
 - class **EngineInfo**: 없음
 - class **ChatResult**: engine_dict
-- functions: fallback_providers, build_chain, run_chain, engine_for_rule, engine_for_ok
+- functions: fallback_providers, build_chain, run_chain, engine_for_rule, engine_for_failure, engine_for_stopped, engine_for_ok
 
 ### `chat_engine_rules.py` (24줄) — AI 채팅 — 규칙 기반 답변 디스패처 (30-coach-chat design §7.3).
 
 - functions: rule_based_response
 
+### `chat_prompt.py` (69줄) — Coach 시스템 프롬프트와 provider 에 보내는 질문문 조립.
+
+- (public API 없음)
+
 ### `chat_readiness.py` (48줄) — Coach 채팅용 컨디션 판정 — Today 브리핑·계획 다운그레이드와 같은 `readiness_decision`을 쓴다.
 
 - functions: attach_readiness, decision_lines, plan_line
 
-### `claude_queue.py` (79줄) — claude_queue 앱 측 클라이언트 — 큐에 job 을 넣고 결과를 폴링한다 (flask 의존 없음).
+### `claude_queue.py` (117줄) — claude_queue 앱 측 클라이언트 — 큐에 job 을 넣고 결과를 폴링한다 (flask 의존 없음).
 
 - functions: enabled_for, status, run_job
 
@@ -1347,15 +1367,19 @@
 - class **Ticket**: 없음
 - functions: now_kst, limits, day_of, resets_at, scope, ensure_scope, uid_from_db, current, admit, settle, chars_of, usage_today, global_ratio, reset_for_tests
 
-### `provider_claude_queue.py` (91줄) — claude_queue provider 어댑터 — 큐 가용 여부 확인과 ProviderError 매핑 (DESIGN-V2-AI-CLAUDE-QUEUE §E2).
+### `provider_claude_queue.py` (134줄) — claude_queue provider 어댑터 — 큐 가용 여부 확인과 ProviderError 매핑 (DESIGN-V2-AI-CLAUDE-QUEUE §E2).
 
-- functions: db_path_of, uid_of, available, complete, try_complete, complete_coach
+- functions: db_path_of, uid_of, enabled, available, unavailable_reason, complete, try_complete, complete_coach
 
-### `provider_common.py` (102줄) — AI provider 공통 — 구조화 오류(ProviderError), 모델 ID 해석, 타임아웃(30-coach-chat design §4.3·§6.2).
+### `provider_common.py` (106줄) — AI provider 공통 — 구조화 오류(ProviderError), 모델 ID 해석, 타임아웃(30-coach-chat design §4.3·§6.2).
 
 - class **ProviderError**: 없음
 - class **RateLimitError**: 없음
 - functions: model_for, api_key_for, reason_for_status, check_response, timeout_for, wrap_transport_error
+
+### `queue_state.py` (104줄) — 화면이 기다리는 AI 작업의 상태 — 저장된 job·엔진 하트비트에서 화면 문구를 만들고, 상한·엔진 무응답을 마감한다 (ADR-085).
+
+- functions: failure_reason, engine_trouble, describe, enforce_limits
 
 ### `suggestions.py` (20줄) — 추천 칩 레지스트리 — 칩 id → 라벨·프롬프트 템플릿 이름.
 
@@ -1427,7 +1451,7 @@
 > 의존: src/services/, src/utils/metric_registry.py
 > 주의: 기존 뷰는 v0.2 스키마 기준 — 새 스키마와 혼용 금지
 
-### `app.py` (240줄) — RunPulse integration workbench web app.
+### `app.py` (247줄) — RunPulse integration workbench web app.
 
 - functions: create_app
 
@@ -1945,7 +1969,7 @@
 
 - functions: client_family, calendar_feed
 
-### `routes_coach.py` (295줄) — /api/v1/coach — threads(+:id, +:id/messages) · messages(:id, /stream, /cancel, /regenerate) · suggestions · activity-context · engine · consent.
+### `routes_coach.py` (299줄) — /api/v1/coach — threads(+:id, +:id/messages) · messages(:id, /stream, /cancel, /regenerate) · suggestions · activity-context · engine · consent.
 
 - functions: get_coach_suggestions, get_coach_activity_context, get_coach_threads, post_coach_threads, get_coach_thread_detail, post_coach_thread_messages, get_coach_message, get_coach_message_stream, post_coach_cancel, post_coach_regenerate, get_coach_engine, put_coach_consent
 
@@ -2243,9 +2267,9 @@
 
 - functions: dbp, test_enabled_for, test_status_worker_down, test_run_job_timeout_when_nobody_claims, test_run_job_done, test_ping_api_disabled_and_origin, test_status_api_reports_worker_and_jobs
 
-### `test_ai_queue_store.py` (170줄) — ai_worker.queue_store + coach.db 의 AI 작업 표 — claim 경합·정체 회수·만료·일시정지·CHECK 제약.
+### `test_ai_queue_store.py` (221줄) — ai_worker.queue_store + coach.db 의 AI 작업 표 — claim 경합·정체 회수·만료·일시정지·CHECK 제약.
 
-- functions: db, test_schema_idempotent_and_checks, test_claim_order_priority_then_id, test_claim_sets_running_and_attempts, test_claim_race_no_double_claim, test_claim_skips_expired_and_cancelled, test_finish_only_from_running, test_recover_stale_requeue_then_fail, test_stale_coach_job_is_not_sent_again, test_recover_on_startup_by_worker_id, test_heartbeat_keeps_alive, test_progress_and_cancel_flag, test_pause_and_worker_available, test_purge_bodies
+- functions: db, test_schema_idempotent_and_checks, test_claim_order_priority_then_id, test_claim_sets_running_and_attempts, test_claim_race_no_double_claim, test_claim_skips_expired_and_cancelled, test_finish_only_from_running, test_recover_stale_requeue_then_fail, test_stale_coach_job_is_not_sent_again, test_recover_on_startup_by_worker_id, test_heartbeat_keeps_alive, test_progress_and_cancel_flag, test_pause_and_worker_available, test_purge_bodies, test_priority_by_kind_coach_first, test_claim_waits_for_the_previous_question_of_the_same_thread, test_claim_coach_only_skips_background, test_progress_news_changes_only_when_progress_changes, test_message_job_cancel_and_close
 
 ### `test_ai_session_pool.py` (195줄) — session_pool — 상주 세션 다중 턴·재개·퇴역·취소·툴 상한 (가짜 CLI).
 
@@ -2310,9 +2334,10 @@
 
 - functions: test_purge_transcripts_removes_only_old_jsonl, test_purge_transcripts_missing_dir
 
-### `test_ai_worker_main.py` (187줄) — ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner).
+### `test_ai_worker_main.py` (270줄) — ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner).
 
-- functions: env, test_tick_runs_job_done, test_concurrency_limit, test_quota_pauses_and_fails_job, test_self_pause_after_consecutive_errors, test_cancel_marks_cancelled, test_bad_input_fails_without_retry, test_read_job_builds_mcp_config_with_uid, test_preflight_cli_missing, test_preflight_work_dir_must_be_empty, test_preflight_version_unsupported, test_preflight_token_file, test_preflight_refuses_without_live_coach_db_and_does_not_create_it, test_preflight_requires_readable_running_db, test_preflight_failure_is_recorded_when_coach_db_is_ready, test_preflight_does_not_need_write_access_to_running_db
+- class **_Pool**: submit
+- functions: env, test_tick_runs_job_done, test_concurrency_limit, test_quota_pauses_and_fails_job, test_self_pause_after_consecutive_errors, test_cancel_marks_cancelled, test_bad_input_fails_without_retry, test_read_job_builds_mcp_config_with_uid, test_preflight_cli_missing, test_preflight_work_dir_must_be_empty, test_preflight_version_unsupported, test_preflight_token_file, test_preflight_refuses_without_live_coach_db_and_does_not_create_it, test_preflight_requires_readable_running_db, test_preflight_failure_is_recorded_when_coach_db_is_ready, test_preflight_does_not_need_write_access_to_running_db, test_one_slot_is_kept_for_coach_questions, test_two_coach_questions_may_use_both_slots, test_tick_without_claim_only_beats, test_deadline_is_capped_by_expiry, test_heartbeat_continues_while_finishing_after_stop_signal
 
 ### `test_algo_changelog.py` (45줄) — algo_changelog 계약 테스트 — Calculator 버전과 변경 이력의 일치를 강제.
 
@@ -2571,7 +2596,7 @@
 
 - functions: test_suggested_questions_by_class, test_activity_context_card, test_activity_context_missing, test_prompt_summary_and_thread_injection, test_prompt_summary_includes_feedback_and_respects_note_consent, test_list_rows_carry_rpe
 
-### `test_coach_async.py` (154줄) — coach_async 테스트 — 워커 실행·이벤트 로그·SSE 복원·취소 (INLINE 모드로 결정적 실행).
+### `test_coach_async.py` (159줄) — coach_async 테스트 — 워커 실행·이벤트 로그·SSE 복원·취소 (INLINE 모드로 결정적 실행).
 
 - functions: db_file, test_start_runs_and_streams_events, test_stream_honors_last_event_id, test_stream_restores_from_db_when_log_is_gone, test_duplicate_start_while_running_is_rejected, test_start_unknown_message_returns_false, test_rule_mode_skips_ai, test_worker_exception_emits_error, test_cancel_running_sets_flag, test_cancel_orphan_pending_marks_row, test_orphan_pending_stream_becomes_error, test_source_text_follows_regenerate_chain
 
@@ -2579,7 +2604,7 @@
 
 - functions: test_insight_lines_order_and_filter, test_insight_lines_missing_table, test_system_ctx_and_hash_stable, test_turn_prompt_truncates, test_build_cq, test_run_chain_picks_prompt_per_provider
 
-### `test_coach_db_call_sites.py` (212줄) — 코치 표를 쓰는 함수는 coach.db 를 스스로 붙인다(ADR-085) — 갓 연 running.db 연결로 부른다.
+### `test_coach_db_call_sites.py` (213줄) — 코치 표를 쓰는 함수는 coach.db 를 스스로 붙인다(ADR-085) — 갓 연 running.db 연결로 부른다.
 
 - functions: db, fresh, test_every_module_with_coach_sql_attaches, test_conversation_functions, test_cancel_and_stream_use_coach_db, test_consent_and_activity_context, test_queue_status_and_job, test_ai_outputs_functions, test_deep_thread_start, test_episode_delete_removes_chat_in_coach_db_and_old_copy, test_episode_delete_keeps_chat_when_running_db_is_locked, test_export_job_runs_through_the_service, test_export_includes_coach_group, test_chat_works_while_running_db_is_locked
 
@@ -2618,6 +2643,11 @@
 - class **TestAsyncContract**: test_create_returns_pending_and_user_message_immediately, test_create_thread_is_idempotent_by_client_msg_id, test_add_message_is_idempotent_by_client_msg_id, test_status_mapping, test_followups_json_preferred_over_engine_json
 - class **TestChipAndFollowups**: seen, test_chip_only_thread_uses_chip_text, test_followups_exclude_asked_chips, test_regenerate_keeps_chip_id, test_user_messages_have_no_followups
 - functions: create_thread, add_message
+
+### `test_coach_states.py` (376줄) — 코치 답의 화면 상태 = 서버 상태 (ADR-085) — 앱 실행기 + 코치 엔진(가짜 CLI)을 함께 돌려 확인한다.
+
+- class **Engine**: start, beat, close
+- functions: db, engines, test_answer_goes_through_the_engine, test_engine_off_fails_with_reason_and_no_rule_answer, test_usage_limit_pause_is_a_definite_failure, test_definite_failure_switches_to_consented_provider, test_waiting_does_not_switch_and_shows_why, test_stop_waits_until_engine_has_stopped, test_stop_while_queued_is_immediate, test_queued_question_survives_a_silent_engine, test_running_job_with_silent_engine_fails, test_stop_with_dead_engine_ends_as_cancelled, test_time_limit_counts_from_the_question, test_restart_attaches_to_the_sent_job_without_sending_again, test_restart_stores_an_answer_that_already_finished_even_if_engine_is_off, test_rule_answer_comes_after_the_ai_job_stopped, test_same_thread_next_question_waits_for_the_previous_one, test_answer_made_during_recompute_is_marked, test_long_stream_says_bye_so_the_screen_reconnects
 
 ### `test_config_sync_sources.py` (28줄) — 레거시 `<소스>_disabled` 키 마이그레이션과 is_source_enabled.
 
@@ -2859,9 +2889,9 @@
 
 - functions: db, test_split_output, test_pick_activity_id_prefers_latest_run, test_generate_stores_and_caches, test_generate_failures, test_background_progress_and_cancel, test_api
 
-### `test_deep_thread.py` (79줄) — deep_thread 테스트 — 'AI 분석'이 코치 스레드의 첫 답변이 된다 (INLINE 모드).
+### `test_deep_thread.py` (85줄) — deep_thread 테스트 — 'AI 분석'이 코치 스레드의 첫 답변이 된다 (INLINE 모드).
 
-- functions: db_file, test_start_ready_fills_first_message, test_start_failed_and_cancelled, test_stage_emitter_reports_tools, test_post_route_returns_thread
+- functions: db_file, test_start_ready_fills_first_message, test_start_failed_and_cancelled, test_job_state_is_forwarded_as_stage_events, test_post_route_returns_thread
 
 ### `test_di_v2.py` (28줄) — P7-PRED-89: DI v2 — 랩 기반 후반 효율 유지율, 상한 없음.
 
@@ -3638,6 +3668,10 @@
 
 - functions: test_sync_state_payload_max_uses_covering_index, test_profile_latest_metric_uses_name_scope_index
 
+### `test_queue_state.py` (98줄) — queue_state — 저장된 job·하트비트에서 화면 상태를 만들고 상한·무응답을 마감한다 (ADR-085).
+
+- functions: c, test_engine_trouble, test_describe_queued_reasons, test_describe_working_and_stopping, test_enforce_limits, test_failure_reason_codes, test_recompute_flag
+
 ### `test_race_calendar_service.py` (205줄) — RC-a: race_calendar 서비스·상태 전이·목표 동기화.
 
 - functions: test_add_defaults_and_duplicate, test_add_second_a_conflicts, test_past_date_allowed, test_lazy_done_and_zones, test_needs_review_zone, test_update_applied_goes_stale_and_editable_whitelist, test_update_not_found, test_cancel_saves_prev_and_blocks_goal_race, test_restore_future_restores_prev_values, test_restore_past_needs_confirm, test_restore_non_cancelled_409, test_restore_a_conflict_demote, test_restore_over_goal_race_requires_goal_link, test_restore_goal_link_wrong_target, test_restore_reapply_unavailable_becomes_stale, test_reopen, test_create_goal_with_race_demotes_old_a_and_syncs_cache, test_add_goal_compat_creates_linked_race, test_add_goal_without_date_has_no_race_then_attach, test_update_goal_delegates_to_race, test_push_cache_rc21_exception_keeps_null_date, test_demote_a_blocked_for_goal_race, test_check_invariants_detects_drift
@@ -4307,7 +4341,7 @@
 - functions: run
 
 ---
-총 950개 파일
+총 958개 파일
 
 ## docstring 누락
 

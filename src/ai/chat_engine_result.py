@@ -36,7 +36,7 @@ class Attempt:
 
 @dataclass
 class EngineInfo:
-    status: str  # ok | fallback | rule_only | rule_by_choice
+    status: str  # ok | fallback | rule_only | rule_by_choice | error(실패 + 이유) | cancelled
     provider: str = "rule"
     model: str | None = None
     attempts: list[Attempt] = field(default_factory=list)
@@ -78,7 +78,7 @@ def build_chain(selected: str, config: dict | None, consent: dict | None,
                 require_consent: bool, *, cq_available: bool = False) -> tuple[list[str], str | None]:
     """(시도할 provider 목록, 체인이 비었을 때 사유 no_key/no_consent/None).
 
-    선택 → 2순위 → 3순위(ai.fallback_order, 기본 gemini·groq) → 규칙. selected=claude_queue 는 키 없이 큐 가용 여부(cq_available)로 선두를 정한다.
+    선택 → 2순위 → 3순위(ai.fallback_order, 기본 gemini·groq) → 규칙. selected=claude_queue 는 키 없이 cq_available(큐를 쓰도록 설정됨)로 선두를 정한다.
     require_consent=False(v1 /ai-coach)는 동의 없이 같은 순서. 동의 모드에서는 동의의 fallback_enabled 가 꺼져 있으면 폴백 없음.
     """
     keyed = [p for p in LLM_PROVIDERS if api_key_for(p, config)]
@@ -108,20 +108,24 @@ def run_chain(conn: sqlite3.Connection, prompt: str, config: dict | None, chain:
               cancelled=None, cq: dict | None = None) -> tuple[str | None, str | None, list[Attempt]]:
     """체인을 순서대로 호출. prompt 가 (cq용, 폴백용) 튜플이면 provider 별로 골라 쓴다. (텍스트, 응답한 provider, attempts). 전부 실패하면 (None, None, attempts).
 
-    on_event("stage", {...})를 provider 호출 전·조회 도구마다 보낸다. cancelled()가 True면 다음 호출 전에 멈춘다.
+    on_event("stage", {...})를 provider 호출 전·조회 도구마다 보낸다. claude_queue 는 저장된 job 상태(대기·처리·중단 중)를
+    보낸다. cancelled()가 True면 다음 호출 전에 멈추고, 취소로 끝난 시도 뒤에는 다음 provider 로 넘어가지 않는다.
     """
     deadline = time.monotonic() + TOTAL_BUDGET
     attempts: list[Attempt] = []
     for prov in chain:
         if cancelled is not None and cancelled():
             break
-        if prov == CLAUDE_QUEUE:
+        queued = prov == CLAUDE_QUEUE
+        if queued:
             cq = {**(cq or {}), "deadline_sec": (cq or {}).get("deadline_sec") or CQ_COACH_DEADLINE,
-                  "should_cancel": cancelled}
+                  "should_cancel": cancelled,
+                  "on_state": (lambda view: on_event("stage", {**view, "provider": CLAUDE_QUEUE}))
+                  if on_event is not None else None}
         elif attempts and attempts[-1].provider == CLAUDE_QUEUE:
             deadline = time.monotonic() + TOTAL_BUDGET   # 큐 대기가 폴백 예산을 갉아먹지 않게 재시작
         stats: dict = {}
-        if on_event is not None:
+        if on_event is not None and not queued:
             on_event("stage", {"key": "model", "label": "답변 작성 중", "tool": None, "provider": prov})
         started = time.monotonic()
         attempt = Attempt(provider=prov, ok=False,
@@ -130,7 +134,7 @@ def run_chain(conn: sqlite3.Connection, prompt: str, config: dict | None, chain:
             text = complete(prov, (prompt[0] if prov == CLAUDE_QUEUE else prompt[1]) if isinstance(prompt, tuple) else prompt, config, conn=conn, tools=tools, deadline=deadline, stats=stats, **({"cq": cq} if prov == CLAUDE_QUEUE else {}),
                             on_tool=(lambda name: on_event("stage", {
                                 "key": "tool", "label": f"데이터 확인 중: {name}", "tool": name}))
-                            if on_event is not None else None)
+                            if on_event is not None and not queued else None)
             attempt.ok = bool(text)
             if not text:
                 attempt.reason = "parse_error"
@@ -146,6 +150,8 @@ def run_chain(conn: sqlite3.Connection, prompt: str, config: dict | None, chain:
         attempts.append(attempt)
         if attempt.ok:
             return text, prov, attempts
+        if attempt.reason == "cancelled":
+            break
         if attempt.reason in BUDGET_REASONS or time.monotonic() >= deadline:
             break  # 예산 거부는 사용자·전역 단위라 다음 provider도 같은 결과
     return None, None, attempts
@@ -163,6 +169,18 @@ def engine_for_rule(selected: str, config: dict | None, empty_reason: str | None
     return EngineInfo("rule_only", fallback_reason=empty_reason or "no_key")
 
 
+def engine_for_failure(attempts: list[Attempt]) -> EngineInfo:
+    """화면 답에서 시도한 provider 가 모두 실패 — 규칙 답변을 붙이지 않고 "실패 + 이유"(ADR-085)."""
+    reason = next((a.reason for a in attempts if a.reason in BUDGET_REASONS), attempts[0].reason)
+    resets = resets_at() if reason in QUOTA_REASONS else None
+    return EngineInfo("error", attempts[0].provider, attempts[0].model, attempts, reason, resets_at=resets)
+
+
+def engine_for_stopped(attempts: list[Attempt]) -> EngineInfo:
+    """사용자가 중단한 답."""
+    return EngineInfo("cancelled", attempts[-1].provider if attempts else "rule", None, attempts, "cancelled")
+
+
 def engine_for_ok(provider: str, attempts: list[Attempt]) -> EngineInfo:
     switched = attempts[0].reason if attempts[0].provider != provider else None
     tools = list(dict.fromkeys(t for a in attempts if a.provider == provider for t in a.tools))
@@ -171,4 +189,4 @@ def engine_for_ok(provider: str, attempts: list[Attempt]) -> EngineInfo:
 
 
 __all__ = ["Attempt", "ChatResult", "EngineInfo", "build_chain", "run_chain", "engine_for_ok",
-           "engine_for_rule"]
+           "engine_for_rule", "engine_for_failure", "engine_for_stopped"]

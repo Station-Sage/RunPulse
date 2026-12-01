@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 
 from src import db_coach
@@ -20,7 +21,8 @@ from src.ai_worker import queue_store as qs
 from src.ai_worker.housekeeping import purge_transcripts
 from src.ai_worker.session_pool import SessionPool
 
-DEADLINE_SEC = {"coach": 120, "insight_polish": 60, "narrative": 90, "adherence": 90,
+# 실행 시한(초). job 의 만료(expires_at)가 더 이르면 그때까지 — 코치 질문은 보낸 때부터 10분(ADR-085)
+DEADLINE_SEC = {"coach": 600, "insight_polish": 60, "narrative": 90, "adherence": 90,
                 "plan_draft": 240, "deep_analysis": 240, "ping": 60}
 HEARTBEAT_SEC = 5
 POLL_SEC = 1.0
@@ -37,6 +39,7 @@ class Worker:
         self.worker_id = f"w{os.getpid()}-{int(time.time())}"
         self.cli_version = ""
         self.active: set[int] = set()
+        self.background: set[int] = set()   # active 중 코치 질문이 아닌 것 — 자리 1개는 코치 질문용
         self.consec_errors = 0
         self.db_timeout = 5.0
         self.stop = threading.Event()
@@ -102,7 +105,7 @@ class Worker:
                 return
             res = self.runner(
                 argv, prompt=prompt, cwd=str(self.work_dir), env=env,
-                deadline_sec=DEADLINE_SEC.get(job["kind"], 90),
+                deadline_sec=deadline_of(job),
                 should_cancel=rep.cancelled, on_progress=rep.progress)
             self._settle(conn, job, res)
         except Exception as e:
@@ -112,6 +115,7 @@ class Worker:
             # 결과를 저장할 때까지 active 에 남겨 heartbeat 를 이어 간다.
             with self._lock:
                 self.active.discard(jid)
+                self.background.discard(jid)
             if rep:
                 rep.close()
             conn.close()
@@ -129,7 +133,7 @@ class Worker:
             res, meta = self.sessions.run_turn(
                 key, argv_for=lambda sid, resume: self._prepare(job, (sid, resume))[0],
                 model=job["model"], ctx_hash=job.get("ctx_hash") or "", prompt=str(inp.get("prompt", "")),
-                session_row=row, deadline_sec=DEADLINE_SEC["coach"], history=inp.get("history") or [],
+                session_row=row, deadline_sec=deadline_of(job), history=inp.get("history") or [],
                 forced_retire=inp.get("retire"), should_cancel=rep.cancelled, on_progress=rep.progress)
         except Exception:
             if row:
@@ -180,8 +184,8 @@ class Worker:
             self.consec_errors = 0
 
     # --- 루프 ------------------------------------------------------------
-    def tick(self, conn, pool: ThreadPoolExecutor | None = None) -> int:
-        """한 번의 폴링: 하트비트·회수·만료·집기. 시작한 job 수를 반환."""
+    def tick(self, conn, pool: ThreadPoolExecutor | None = None, *, claim: bool = True) -> int:
+        """한 번의 폴링: 하트비트·회수·만료·집기. 시작한 job 수를 반환. claim=False 면 새 job 을 집지 않는다."""
         now = qs.now_iso()
         with self._lock:
             ids = list(self.active)
@@ -191,15 +195,19 @@ class Worker:
                                active_jobs=n_active, started_at=self.started_at, now=now)
         qs.recover_stale(conn, None, now)
         qs.expire_queued(conn, now)
-        if qs.is_paused(conn, self.worker_id, now):
+        if not claim or qs.is_paused(conn, self.worker_id, now):
             return 0
         started = 0
         while n_active + started < self.concurrency:
-            job = qs.claim(conn, self.worker_id, qs.now_iso())
+            with self._lock:
+                coach_only = len(self.background) >= max(1, self.concurrency - 1)
+            job = qs.claim(conn, self.worker_id, qs.now_iso(), coach_only=coach_only)
             if not job:
                 break
             with self._lock:
                 self.active.add(job["id"])
+                if job["kind"] != "coach":
+                    self.background.add(job["id"])
             started += 1
             if pool:
                 pool.submit(self.run_job, job)
@@ -224,19 +232,33 @@ class Worker:
         qs.recover_stale(conn, self.worker_id)
         last_purge = 0.0
         with ThreadPoolExecutor(max_workers=self.concurrency) as pool:
-            while not self.stop.is_set():
+            # 끝내라는 신호 뒤에도 처리 중인 답을 마칠 때까지 하트비트를 잇는다(새 job 은 집지 않는다)
+            while not self.stop.is_set() or self.active:
+                draining = self.stop.is_set()
                 try:
-                    self.tick(conn, pool)
-                    self.sessions.reap_idle()
-                    if time.monotonic() - last_purge > 3600:
-                        qs.purge_bodies(conn)
-                        purge_transcripts(self.work_dir)
-                        last_purge = time.monotonic()
+                    self.tick(conn, pool, claim=not draining)
+                    if not draining:
+                        self.sessions.reap_idle()
+                        if time.monotonic() - last_purge > 3600:
+                            qs.purge_bodies(conn)
+                            purge_transcripts(self.work_dir)
+                            last_purge = time.monotonic()
                 except Exception as e:
                     print(f"tick error: {e}", file=sys.stderr)
-                self.stop.wait(POLL_SEC if not self.active else HEARTBEAT_SEC / 2)
+                if draining:
+                    time.sleep(POLL_SEC)
+                else:
+                    self.stop.wait(POLL_SEC if not self.active else HEARTBEAT_SEC / 2)
         self.sessions.close_all()
         return 0
+
+
+def deadline_of(job: dict) -> float:
+    """이 job 의 실행 시한(초) — kind 의 시한과 만료까지 남은 시간 중 짧은 것."""
+    limit = DEADLINE_SEC.get(job["kind"], 90)
+    left = (datetime.fromisoformat(job["expires_at"].replace("Z", "+00:00"))
+            - datetime.now(timezone.utc)).total_seconds()
+    return max(1.0, min(limit, left))
 
 
 def main() -> int:

@@ -53,11 +53,17 @@ def test_start_failed_and_cancelled(db_file, monkeypatch):
     assert _row(db_file, created["assistant_message"]["id"])["status"] == "cancelled"
 
 
-def test_stage_emitter_reports_tools():
-    run = coach_async._Run()
-    deep_thread._stage_emitter(run)('{"tools": ["get_activity"]}', "")
-    deep_thread._stage_emitter(run)(None, "")
-    assert [e[2]["key"] for e in run.events if e[1] == "stage"] == ["analyzing", "thinking"]
+def test_job_state_is_forwarded_as_stage_events(db_file, monkeypatch):
+    def fake(conn, config, aid, **kw):
+        assert kw["message_id"]
+        kw["on_state"]({"key": "working", "phase": "working", "label": "데이터 확인 중: get_activity"})
+        return READY
+
+    monkeypatch.setattr(deep_analysis, "generate", fake)
+    mid = deep_thread.start(str(db_file), {}, 1)["assistant_message"]["id"]
+    stages = [e[2] for e in coach_async._RUNS[mid].events if e[1] == "stage"]
+    assert stages == [{"key": "working", "phase": "working", "label": "데이터 확인 중: get_activity",
+                       "provider": "claude_queue"}]
 
 
 def test_post_route_returns_thread(db_file, monkeypatch):

@@ -19,7 +19,7 @@ def _fake_ai_chat(monkeypatch):
     from src.ai.chat_engine_result import ChatResult, EngineInfo
 
     def _fake(conn, user_message, config=None, chip_id=None, thread_id=None, consent=None,
-              require_consent=False, on_event=None, cancelled=None):
+              require_consent=False, on_event=None, cancelled=None, **_kw):
         if on_event:
             on_event("stage", {"key": "model", "label": "답변 작성 중"})
         return ChatResult(f"[fake] {user_message}에 대한 응답", EngineInfo("ok", "fake", "fake-model"),

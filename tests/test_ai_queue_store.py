@@ -168,3 +168,54 @@ def test_purge_bodies(db):
     assert q.purge_bodies(c, now=q.shift(t0, 3 * 86400)) == 0
     assert q.purge_bodies(c, now=q.shift(t0, 8 * 86400)) == 1
     assert c.execute("SELECT result_text FROM ai_jobs").fetchone()[0] is None
+
+
+def test_priority_by_kind_coach_first(db):
+    _, c = db
+    ids = {k: q.enqueue(c, kind=k, model="m", input_json="{}") for k in
+           ("narrative", "deep_analysis", "ping", "insight_polish", "coach")}
+    order = [q.claim(c, "w")["kind"] for _ in range(5)]
+    assert order == ["coach", "ping", "deep_analysis", "narrative", "insight_polish"] and len(ids) == 5
+
+
+def test_claim_waits_for_the_previous_question_of_the_same_thread(db):
+    _, c = db
+    first = q.enqueue(c, kind="coach", model="m", input_json="{}", thread_key="coach:1")
+    q.enqueue(c, kind="coach", model="m", input_json="{}", thread_key="coach:1")
+    other = q.enqueue(c, kind="coach", model="m", input_json="{}", thread_key="coach:2")
+    assert q.claim(c, "w")["id"] == first and q.claim(c, "w")["id"] == other and q.claim(c, "w") is None
+    q.finish(c, first, "done", result_text="ok")
+    assert q.claim(c, "w")["thread_key"] == "coach:1"
+
+
+def test_claim_coach_only_skips_background(db):
+    _, c = db
+    q.enqueue(c, kind="narrative", model="m", input_json="{}")
+    assert q.claim(c, "w", coach_only=True) is None
+    jid = q.enqueue(c, kind="coach", model="m", input_json="{}")
+    assert q.claim(c, "w", coach_only=True)["id"] == jid
+
+
+def test_progress_news_changes_only_when_progress_changes(db):
+    _, c = db
+    i = _job(c)
+    t0 = q.now_iso()
+    q.claim(c, "w", now=t0)
+    q.update_progress(c, i, progress_json='{"events":1}', partial_text="a", now=q.shift(t0, 1))
+    q.update_progress(c, i, progress_json='{"events":1}', partial_text="a", now=q.shift(t0, 9))
+    assert q.get_job(c, i)["progress_at"] == q.shift(t0, 1)
+    q.update_progress(c, i, progress_json='{"events":2}', partial_text="a", now=q.shift(t0, 12))
+    assert q.get_job(c, i)["progress_at"] == q.shift(t0, 12)
+
+
+def test_message_job_cancel_and_close(db):
+    _, c = db
+    waiting = q.enqueue(c, kind="coach", model="m", input_json="{}", message_id=5)
+    assert q.job_for_message(c, 5)["id"] == waiting and q.job_for_message(c, 6) is None
+    assert q.request_cancel(c, waiting) == "cancelled"
+    running = q.enqueue(c, kind="coach", model="m", input_json="{}", message_id=5)
+    q.claim(c, "w")
+    assert q.job_for_message(c, 5)["id"] == running and q.request_cancel(c, running) == "running"
+    assert not q.close_job(c, running, "queued", "failed", "x")
+    assert q.close_job(c, running, "running", "failed", "stale") and q.request_cancel(c, 999) is None
+    assert not q.finish(c, running, "done", result_text="late")   # 앱이 마감한 job 은 덮지 않는다

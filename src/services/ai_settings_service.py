@@ -46,7 +46,7 @@ def usage_7d(conn: sqlite3.Connection) -> dict:
         tool_calls += int(eng.get("tool_calls") or 0)
         if status == "ok":
             by_provider[eng.get("provider") or "?"] = by_provider.get(eng.get("provider") or "?", 0) + 1
-        elif status == "fallback":
+        elif status == "fallback" or (status == "error" and eng.get("attempts")):
             fallback += 1
         elif status in ("rule_only", "rule_by_choice"):
             rule += 1

@@ -19,7 +19,7 @@ def _fake_ai_chat(monkeypatch):
     from src.ai.chat_engine_result import ChatResult, EngineInfo
 
     def _fake(conn, user_message, config=None, chip_id=None, thread_id=None, consent=None,
-              require_consent=False, on_event=None, cancelled=None):
+              require_consent=False, on_event=None, cancelled=None, **_kw):
         return ChatResult("[fake]", EngineInfo("ok", "fake", "fake-model"), as_of="2026-09-30")
 
     monkeypatch.setattr("src.ai.chat_engine.chat_result", _fake)

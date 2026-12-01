@@ -56,7 +56,8 @@ def _coach(db, sql, args=()):
 def test_every_module_with_coach_sql_attaches():
     pattern = re.compile(r"\b(?:FROM|INTO|UPDATE|JOIN)\s+(?:chat_threads|chat_messages|coach_consent|ai_jobs|"
                          r"ai_sessions|ai_worker_state|ai_outputs)\b")
-    opened_by_caller = {"ai_worker/queue_store.py"}   # db_coach.connect 로 연 연결을 받는 순수 SQL
+    # 호출자가 coach.db 를 열었거나 붙인 연결을 받는 곳(빠뜨리면 "no such table" 로 드러난다)
+    opened_by_caller = {"ai_worker/queue_store.py", "ai/queue_state.py", "services/coach_view.py"}
     missing = [str(p.relative_to(SRC)) for p in SRC.rglob("*.py")
                if pattern.search(text := p.read_text(encoding="utf-8")) and "db_coach." not in text
                and str(p.relative_to(SRC)) not in opened_by_caller]

@@ -1,9 +1,9 @@
-"""Coach 비동기 답변 실행기 — 워커 스레드·메시지별 이벤트 로그·취소 플래그·SSE 직렬화 (design §6.2, §7.1).
+"""Coach 비동기 답변 실행기 — 워커 스레드·메시지별 이벤트 로그·중단·SSE 직렬화 (design §6.2, §7.1, ADR-085).
 
 POST가 pending 행을 만들고 start()로 워커를 띄우면, GET /coach/messages/:id/stream 이 이벤트 로그를 읽는다.
-이벤트: stage(엔진 훅) · error(fallback 사유) · delta · evidence · done. 로그는 프로세스 메모리에만 있으므로
-재시작·만료 후에는 DB 행에서 같은 이벤트를 다시 만든다(replay_events). 현재 provider는 비스트리밍이라
-delta는 완성된 답변을 잘라 보낸 것이다.
+이벤트: stage(진행 상태) · error(실패·옛 규칙 대체 사유) · delta · evidence · done · bye(서버가 연결을 닫음 — 다시 잇기).
+로그는 프로세스 메모리에만 있다. 앱이 다시 뜨면 `coach_resume` 가 저장된 AI 작업에 다시 붙고, 끝난 답은 DB 행에서
+같은 이벤트를 만든다(replay_events). 현재 provider는 비스트리밍이라 delta는 완성된 답변을 잘라 보낸 것이다.
 """
 from __future__ import annotations
 
@@ -15,19 +15,26 @@ import time
 from pathlib import Path
 
 from src import db_coach
+from src.ai import queue_state
+from src.ai_worker import queue_store as qs
 from src.services import coach_service
+from src.services.coach_view import replay_events
 
 log = logging.getLogger(__name__)
 
-CHUNK_CHARS = 40
 PING_SECONDS = 15
+STREAM_MAX_SEC = 90     # 한 연결이 요청 스레드(gunicorn 8개)를 오래 쥐지 않게 — 화면이 마지막 id 부터 다시 잇는다
+STOP_WAIT_SEC = 90      # 규칙 답변 전에 앞 AI 작업이 멈추기를 기다리는 최대 시간(무응답이면 60초에 마감된다)
+STOP_POLL_SEC = 0.25
 KEEP_SECONDS = 600
 MAX_RUNS = 200
 INLINE = False  # 테스트 전용 — True면 start()가 워커 스레드 없이 호출 스레드에서 끝까지 실행한다.
+STOPPING = {"key": "stopping", "phase": "stopping", "label": "중단하는 중"}
 
 
 class _Run:
-    def __init__(self) -> None:
+    def __init__(self, base: int = 0) -> None:
+        self.base = base   # 이벤트 id 의 시작 — 이어 붙은 실행은 앞 실행이 보낸 id 보다 커야 한다
         self.events: list[tuple[int, str, dict]] = []
         self.cond = threading.Condition()
         self.done = False
@@ -36,7 +43,7 @@ class _Run:
 
     def emit(self, name: str, data: dict) -> None:
         with self.cond:
-            self.events.append((len(self.events) + 1, name, data))
+            self.events.append((self.base + len(self.events) + 1, name, data))
             self.cond.notify_all()
 
     def finish(self) -> None:
@@ -61,6 +68,23 @@ def _prune() -> None:
         del _RUNS[done[0]]
 
 
+def register(assistant_id: int, *, resumed: bool = False) -> _Run | None:
+    """메시지의 실행을 등록한다. 이미 돌고 있으면 None."""
+    with _LOCK:
+        if assistant_id in _RUNS and not _RUNS[assistant_id].done:
+            return None
+        _prune()
+        run = _RUNS[assistant_id] = _Run(int(time.time()) if resumed else 0)
+    return run
+
+
+def launch(target, args: tuple, name: str) -> None:
+    if INLINE:
+        target(*args)
+    else:
+        threading.Thread(target=target, args=args, daemon=True, name=name).start()
+
+
 def source_text(conn: sqlite3.Connection, assistant_id: int) -> tuple[int, str, str | None] | None:
     """assistant 행 → (thread_id, 답해야 할 사용자 질문, chip_id). 재생성이면 부모 체인을 따라 올라간다."""
     db_coach.attach(conn)
@@ -82,49 +106,36 @@ def source_text(conn: sqlite3.Connection, assistant_id: int) -> tuple[int, str, 
     return None
 
 
-def _attempts(conn: sqlite3.Connection, message_id: int) -> tuple[str | None, list[dict]]:
-    from src.services.coach_engine_health import parse_engine
-    db_coach.attach(conn)
-    row = conn.execute("SELECT engine_json FROM chat_messages WHERE id = ?", (message_id,)).fetchone()
-    eng = parse_engine(row[0] if row else None) or {}
-    out = [{"provider": a.get("provider"), "model": a.get("model"),
-            "status": "ok" if a.get("ok") else (a.get("reason") or "failed"), "ms": a.get("latency_ms")}
-           for a in eng.get("attempts") or []]
-    return eng.get("fallback_reason"), out
-
-
-def replay_events(conn: sqlite3.Connection, message_id: int) -> list[tuple[str, dict]]:
-    """완료된 assistant 행 → delta·evidence·done(+fallback이면 앞에 error) 이벤트 목록(stage 제외)."""
-    view = coach_service.get_message(conn, message_id)
-    if view is None:
-        return []
-    status = view["status"]
-    if status == "error":
-        return [("error", {"status": "error", "reason": "internal", "attempts": []})]
-    out: list[tuple[str, dict]] = []
-    if status == "fallback":
-        reason, attempts = _attempts(conn, message_id)
-        out.append(("error", {"status": "fallback", "reason": reason, "attempts": attempts}))
-    text = view["content"] or ""
-    out += [("delta", {"text": text[i:i + CHUNK_CHARS]}) for i in range(0, len(text), CHUNK_CHARS)]
-    if view["evidence"]:
-        out.append(("evidence", view["evidence"]))
-    engine = view["engine"]
-    out.append(("done", {
-        "status": status,
-        "engine": {"provider": engine.get("provider"), "model": engine.get("model"), "label": engine.get("label"),
-                   "tool_calls": 0},
-        "as_of": {"basis": "generated", "at": view.get("as_of")},
-        "followups": view["followups"],
-    }))
-    return out
+def wait_stopped(run: _Run, db_file: str, message_id: int) -> None:
+    """message_id 의 AI 작업을 중단하고 멈춘 것이 확인될 때까지 기다린다(run 이 중단되면 그만둔다)."""
+    cancel(db_file, message_id)
+    deadline = time.monotonic() + STOP_WAIT_SEC
+    shown = False
+    conn = db_coach.connect(db_file)
+    try:
+        while not run.cancel.is_set() and time.monotonic() < deadline:
+            try:
+                job = qs.job_for_message(conn, message_id)
+                if job is None or job["state"] in qs.TERMINAL:
+                    return
+                if not shown:
+                    shown = True
+                    run.emit("stage", dict(STOPPING))
+                queue_state.enforce_limits(conn, job["id"])
+            except sqlite3.OperationalError:
+                pass   # 잠깐의 잠금 — 다음 차례에 다시 본다
+            time.sleep(STOP_POLL_SEC)
+    finally:
+        conn.close()
 
 
 def _execute(run: _Run, db_file: str, config: dict | None, thread_id: int, assistant_id: int,
-             user_text: str, chip_id: str | None) -> None:
+             user_text: str, chip_id: str | None, replaces: int | None = None) -> None:
     from src.ai import llm_budget
     conn = sqlite3.connect(db_file)
     try:
+        if replaces is not None:
+            wait_stopped(run, db_file, replaces)
         with llm_budget.scope(llm_budget.uid_from_db(db_file), "coach"):
             coach_service.generate_reply(conn, thread_id, assistant_id, user_text, config=config,
                                          chip_id=chip_id, on_event=run.emit, cancelled=run.cancel.is_set)
@@ -138,8 +149,12 @@ def _execute(run: _Run, db_file: str, config: dict | None, thread_id: int, assis
         run.finish()
 
 
-def start(db_file: str | Path, config: dict | None, assistant_id: int, mode: str = "ai") -> bool:
-    """pending assistant 행의 답변 생성을 시작한다. mode='rule'이면 AI 호출 없이 규칙 답변만. 이미 돌고 있으면 False."""
+def start(db_file: str | Path, config: dict | None, assistant_id: int, mode: str = "ai", *,
+          replaces: int | None = None, resumed: bool = False) -> bool:
+    """pending assistant 행의 답변 생성을 시작한다. 이미 돌고 있으면 False.
+
+    mode='rule'이면 AI 호출 없이 규칙 답변만. replaces 는 먼저 멈춰야 하는 앞 답(그 AI 작업이 멈춘 뒤 시작).
+    """
     conn = sqlite3.connect(str(db_file))
     try:
         src = source_text(conn, assistant_id)
@@ -150,52 +165,68 @@ def start(db_file: str | Path, config: dict | None, assistant_id: int, mode: str
     thread_id, user_text, chip_id = src
     if mode == "rule":
         config = {**(config or {}), "ai": {**(config or {}).get("ai", {}), "provider": "rule"}}
-    with _LOCK:
-        if assistant_id in _RUNS and not _RUNS[assistant_id].done:
-            return False
-        _prune()
-        run = _RUNS[assistant_id] = _Run()
-    args = (run, str(db_file), config, thread_id, assistant_id, user_text, chip_id)
-    if INLINE:
-        _execute(*args)
-    else:
-        threading.Thread(target=_execute, args=args, daemon=True, name=f"coach-{assistant_id}").start()
+    run = register(assistant_id, resumed=resumed)
+    if run is None:
+        return False
+    launch(_execute, (run, str(db_file), config, thread_id, assistant_id, user_text, chip_id, replaces),
+           f"coach-{assistant_id}")
     return True
 
 
-def cancel(db_file: str | Path, assistant_id: int) -> str | None:
-    """진행 중이면 취소 플래그를 세운다. 돌고 있지 않은데 pending/working이면 cancelled로 마감한다. 상태를 반환."""
-    run = _RUNS.get(assistant_id)
-    if run is not None and not run.done:
-        run.cancel.set()
-        return "cancelled"
-    conn = sqlite3.connect(str(db_file))
+def cancel(db_file: str | Path, assistant_id: int, config: dict | None = None) -> str | None:
+    """중단을 요청한다. 반환: "stopping"(AI 작업이 멈추기를 기다림) · "cancelled" · 이미 끝난 상태 · None(없는 답).
+
+    처리 중인 AI 작업은 코치 엔진이 멈춘 것이 확인돼야 "중단됨"이 된다(무응답이면 60초에 마감).
+    """
+    conn = db_coach.connect(db_file)
     try:
-        db_coach.attach(conn)
         row = conn.execute("SELECT status FROM chat_messages WHERE id = ? AND role = 'assistant'",
                            (assistant_id,)).fetchone()
         if row is None:
             return None
-        if row[0] in coach_service.PENDING_STATUSES:
+        run = _RUNS.get(assistant_id)
+        active = run is not None and not run.done
+        if active:
+            run.cancel.set()
+        job = qs.job_for_message(conn, assistant_id)
+        state = qs.request_cancel(conn, job["id"]) if job and job["state"] not in qs.TERMINAL else None
+        if active:
+            run.emit("stage", dict(STOPPING))
+            return "stopping" if state == "running" else "cancelled"
+        if row[0] not in coach_service.PENDING_STATUSES:
+            return row[0]
+        if state != "running":
             conn.execute("UPDATE chat_messages SET status = 'cancelled' WHERE id = ?", (assistant_id,))
-            conn.commit()
             return "cancelled"
-        return row[0]
     finally:
         conn.close()
+    from src.services import coach_resume
+    coach_resume.ensure_running(db_file, config, assistant_id)   # 멈춘 것을 확인해 답을 마감할 실행
+    return "stopping"
 
 
 def sse(event_id: int, name: str, data) -> str:
     return f"id: {event_id}\nevent: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-def stream(db_file: str | Path, assistant_id: int, last_event_id: int = 0, ping_seconds: float = PING_SECONDS):
-    """SSE 문자열 제너레이터. 로그가 있으면 실시간으로, 없으면 DB 행에서 복원해 보낸다."""
+BYE = "event: bye\ndata: {}\n\n"   # id 를 싣지 않는다 — Last-Event-ID 는 그대로
+
+
+def stream(db_file: str | Path, assistant_id: int, last_event_id: int = 0, ping_seconds: float = PING_SECONDS,
+           config: dict | None = None, max_seconds: float = STREAM_MAX_SEC):
+    """SSE 문자열 제너레이터. 실행 중이면 실시간으로, 끝났으면 DB 행에서 복원해 보낸다.
+
+    진행 중인데 실행이 없으면(앱이 다시 뜸) 저장된 AI 작업에 다시 붙는다.
+    """
     run = _RUNS.get(assistant_id)
+    if run is None:
+        from src.services import coach_resume
+        coach_resume.ensure_running(db_file, config, assistant_id)
+        run = _RUNS.get(assistant_id)
     if run is None:
         yield from _stream_stored(db_file, assistant_id, last_event_id)
         return
-    idx = 0
+    idx, opened = 0, time.monotonic()
     while True:
         with run.cond:
             while idx >= len(run.events) and not run.done:
@@ -203,17 +234,17 @@ def stream(db_file: str | Path, assistant_id: int, last_event_id: int = 0, ping_
                     break
             batch = run.events[idx:]
             finished = run.done and idx + len(batch) >= len(run.events)
-        if not batch:
-            if finished:
-                return
-            yield ": ping\n\n"
-            continue
         idx += len(batch)
         for eid, name, data in batch:
             if eid > last_event_id:
                 yield sse(eid, name, data)
         if finished:
             return
+        if time.monotonic() - opened >= max_seconds:
+            yield BYE
+            return
+        if not batch:
+            yield ": ping\n\n"
 
 
 def _stream_stored(db_file: str | Path, assistant_id: int, last_event_id: int):
@@ -222,14 +253,16 @@ def _stream_stored(db_file: str | Path, assistant_id: int, last_event_id: int):
         view = coach_service.get_message(conn, assistant_id)
         if view is None:
             return
-        if view["status"] in coach_service.PENDING_STATUSES:
-            conn.execute("UPDATE chat_messages SET status = 'error' WHERE id = ?", (assistant_id,))
-            conn.commit()
-            events = [("error", {"status": "error", "reason": "interrupted", "attempts": []})]
-        else:
-            events = replay_events(conn, assistant_id)
+        pending = view["status"] in coach_service.PENDING_STATUSES
+        events = [] if pending else replay_events(conn, assistant_id)
     finally:
         conn.close()
+    if pending:   # 막 만들어져 아직 실행이 없다 — 잠시 뒤 다시 잇는다
+        yield BYE
+        return
+    if events and last_event_id >= len(events):   # 앞 실행의 id 를 들고 온 화면에도 끝은 알린다
+        yield sse(last_event_id + 1, *events[-1])
+        return
     for i, (name, data) in enumerate(events, start=1):
         if i > last_event_id:
             yield sse(i, name, data)

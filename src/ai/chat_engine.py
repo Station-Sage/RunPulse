@@ -6,7 +6,8 @@ config.json의 ai.provider 설정에 따라 다른 AI API 호출.
 모듈 분리:
   - chat_engine_providers.py: 외부 API provider 호출 (Claude/OpenAI/Gemini/Groq/Genspark)
   - chat_engine_rules.py:    규칙 기반 fallback 응답 (chip_id 핸들러 디스패치)
-  - chat_engine.py (이 파일): 코어 chat 함수 + 시스템 프롬프트 + re-export
+  - chat_prompt.py:          시스템 프롬프트와 질문문 조립
+  - chat_engine.py (이 파일): 코어 chat 함수 + re-export
 """
 from __future__ import annotations
 
@@ -18,11 +19,12 @@ from datetime import date
 from src import db_coach
 
 from .chat_engine_result import (
-    ChatResult, build_chain, engine_for_ok, engine_for_rule, run_chain,
+    ChatResult, build_chain, engine_for_failure, engine_for_ok, engine_for_rule, engine_for_stopped, run_chain,
 )
 from . import provider_claude_queue as pcq
 from .provider_common import CLAUDE_QUEUE
 from .chat_engine_rules import rule_based_response
+from .chat_prompt import _SYSTEM_PROMPT, _build_system_prompt
 
 from .chat_engine_providers import (
     RateLimitError,  # noqa: F401 (re-export)
@@ -69,20 +71,28 @@ def chat_result(
     on_event=None,
     cancelled=None,
     retire: str | None = None,
+    rule_on_failure: bool = True,
+    job: dict | None = None,
 ) -> ChatResult:
-    """응답 + 엔진 상태(design §4.1). 동의된 provider만 호출하고, 실패하면 규칙 답변으로 끝낸다.
+    """응답 + 엔진 상태(design §4.1). 동의된 provider만 호출한다.
 
     consent: coach_consent 행 dict(provider/exclude_notes/tools_enabled/fallback_enabled).
     require_consent=True(Coach v2)면 동의가 없을 때 외부 호출을 하지 않는다.
     on_event("stage", payload)·cancelled()는 비동기 답변 상태 기계(design §6.2)용 훅이다(delta·done은 호출자가 결과로 만든다).
+    rule_on_failure=False(화면이 기다리는 답, ADR-085)면 시도한 provider 가 모두 실패했을 때 규칙 답변을 붙이지 않고
+    engine.status=error(중단이면 cancelled)로 끝낸다. AI 를 부를 수 없는 설정(규칙 선택·미설정·미동의)은 규칙 답변이다.
+    job: {message_id, meta, result, sent} — claude_queue job 을 그 답에 잇는다. sent 면 이미 보낸 job 을 이어 기다린다.
     """
     provider = get_ai_provider(config)
     consent_on = require_consent
     exclude_notes = bool(consent and consent.get("exclude_notes")) if consent_on else False
     tools_on = bool(consent.get("tools_enabled")) if consent_on and consent else True
     cq_wanted = provider == CLAUDE_QUEUE or CLAUDE_QUEUE in (((config or {}).get("ai") or {}).get("fallback_order") or [])
-    cq_ok = cq_wanted and pcq.available(conn, config)
+    # 화면 답은 큐를 쓰도록 설정돼 있으면 코치 엔진이 꺼져 있어도 체인에 넣는다 — 그 시도가 "확실한 실패"로 남는다.
+    cq_ok = cq_wanted and (pcq.available if rule_on_failure else pcq.enabled)(conn, config)
     chain, empty_reason = build_chain(provider, config, consent, consent_on, cq_available=cq_ok)
+    if job and job.get("sent"):   # 이미 보낸 질문 — 앞 순서의 provider 를 다시 부르지 않고 그 job 부터
+        chain = chain[chain.index(CLAUDE_QUEUE):] if CLAUDE_QUEUE in chain else [CLAUDE_QUEUE]
 
     chat_history = _load_recent_chat(conn, limit=6, thread_id=thread_id)
     sent_scope: list | None = None
@@ -107,11 +117,21 @@ def chat_result(
                 cq, cq_prompt = build_cq(conn, system_prompt=_SYSTEM_PROMPT, thread_id=thread_id, today_ctx=ctx_text,
                                          user_message=user_message, history=chat_history, retire=retire)
                 prompt = (cq_prompt, prompt)
+        if job and CLAUDE_QUEUE in chain:
+            cq = {**(cq or {}), "message_id": job["message_id"], "result": job["result"],
+                  "meta": {**job.get("meta", {}), "sent_scope": sent_scope}}
         text, used, attempts = run_chain(conn, prompt, config, chain, tools=tools_on,
                                          on_event=on_event, cancelled=cancelled, cq=cq)
 
     as_of = date.today().isoformat()
+    if not rule_on_failure:
+        if (cancelled is not None and cancelled()) or any(a.reason == "cancelled" for a in attempts):
+            return ChatResult("", engine_for_stopped(attempts), as_of=as_of)
+        if attempts and not (text and used):
+            return ChatResult("", engine_for_failure(attempts), as_of=as_of)
     if text and used:
+        if used == CLAUDE_QUEUE and job:   # 이어 기다린 job 은 보낼 때의 전송 범위
+            sent_scope = job["result"].get("sent_scope", sent_scope)
         text = _TRAILING_RECO.sub("", text).rstrip() or text
         return ChatResult(text, engine_for_ok(used, attempts), as_of=as_of, sent_scope=sent_scope,
                           followups=llm_followups(conn, user_message, chip_id))
@@ -182,76 +202,6 @@ def _call_provider(provider: str, prompt: str, config: dict | None) -> str | Non
     except Exception as exc:
         log.warning("provider '%s' 호출 실패: %s", provider, exc)
         return None
-
-
-# ── 시스템 프롬프트 ──────────────────────────────────────────────────────
-
-_SYSTEM_PROMPT = """당신은 RunPulse AI 러닝 코치입니다. 반드시 한국어로만 답변하세요.
-
-## 핵심 원칙
-- 아래 제공된 데이터만 사용. 데이터에 없는 수치를 만들어내지 마세요.
-- 거리는 소수점 2자리 (예: 21.05km), 페이스/시간은 초 단위 (예: 5:30/km).
-- 이전 대화 맥락을 반드시 이어서 답변하세요.
-
-## 훈련 조언 원칙
-- 대회 임박(D-14 이내): 테이퍼링 추천 (볼륨 감량, 강도 유지, 고강도 세션 축소)
-- 대회 임박(D-7 이내): 경량 조깅/완전 휴식 추천
-- CIRS < 30 + ACWR 0.8~1.3: 정상 훈련 가능. 이지런만 추천하지 마세요.
-- 사용자가 "더 강하게", "스피드", "템포" 등 고강도를 원하면 데이터가 허용하는 범위에서 수용하세요.
-- 훈련 추천 시 반드시 구체적으로: "내일 6km 템포런 (5:10/km 목표)" 형태.
-
-## 데이터 해석
-- CIRS < 25: 부상 위험 낮음, 고강도 가능
-- CIRS 25~50: 주의, 중강도 권장
-- CIRS > 75: 휴식 필수
-- ACWR 0.8~1.3: 안전 범위
-- TSB > 0: 신선, TSB < -20: 피로 축적
-- 마지막 러닝이 7일 이상 전(휴식기)이면 TSB 높음을 곧바로 "컨디션 좋음"으로 읽지 말고, 지표와 상황이 엇갈린다고 먼저 짚은 뒤 복귀 첫 세션은 보수적으로(이지 위주) 제안하세요.
-- HRV 28일 평균은 휴식기에 낮아질 수 있으니 장기(90일 이상) 기준선과 함께 비교하세요.
-- 도구 결과가 비었으면 이유(기간·이름·데이터 없음)를 짧게 설명하고, 계획·체크인이 비어 있으면 그 점을 사용자에게 물어보세요.
-
-## 훈련 계획 추천 형식
-사용자가 훈련 스케줄/계획을 요청하면 반드시 아래 형식으로 답변:
-
-**[날짜] [훈련 유형] [총 거리]km**
-- 워밍업: [거리]km @ [페이스]/km
-- 메인: [거리]km × [세트]회 @ [페이스]/km (회복 조깅 [거리]km @ [페이스]/km)
-- 쿨다운: [거리]km @ [페이스]/km
-
-예시:
-**3/29(토) 템포런 10km**
-- 워밍업: 2km @ 6:00/km
-- 메인: 6km @ 5:10/km
-- 쿨다운: 2km @ 6:30/km
-
-**3/30(일) 인터벌 8km**
-- 워밍업: 2km @ 6:00/km
-- 메인: 1km × 4회 @ 4:30/km (회복 조깅 400m @ 6:30/km)
-- 쿨다운: 1.6km @ 6:30/km
-
-페이스는 Daniels VDOT 기반 E/M/T/I pace를 사용하세요.
-
-## 응답 형식
-1. 3~7문장 (훈련 계획 요청 시 필요한 만큼 길게).
-2. 질문에 직접 답변부터.
-3. 응답 마지막에 추천 질문 3개:
-   [추천: 질문1 | 질문2 | 질문3]
-"""
-
-
-def _build_system_prompt(context: str, user_message: str,
-                         chat_history: list[dict] | None = None) -> str:
-    """시스템 프롬프트 + 컨텍스트 + 대화 이력 + 질문 조합."""
-    parts = [_SYSTEM_PROMPT, "\n", context]
-
-    if chat_history:
-        parts.append("\n\n## 이전 대화")
-        for msg in chat_history:
-            role = "사용자" if msg.get("role") == "user" else "코치"
-            parts.append(f"\n{role}: {msg.get('content', '')[:200]}")
-
-    parts.append(f"\n\n## 사용자 질문\n{user_message}")
-    return "".join(parts)
 
 
 def _load_recent_chat(

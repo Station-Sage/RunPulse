@@ -150,6 +150,13 @@ def create_app() -> Flask:
     except Exception as _e:
         log.warning("[auto_sync] 시작 실패: %s", _e)
 
+    # 진행 중이던 코치 답 잇기 — 저장된 AI 작업에 다시 붙는다(마이그레이션 뒤에, ADR-085)
+    try:
+        from src.services import coach_resume
+        coach_resume.resume_all()
+    except Exception as _re:
+        log.warning("코치 답 잇기 실패: %s", _re)
+
     from src.utils.user_context import InvalidUserId, NoUserContext
 
     @app.errorhandler(InvalidUserId)

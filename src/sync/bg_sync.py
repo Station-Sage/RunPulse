@@ -243,13 +243,14 @@ class BgSyncThread(threading.Thread):
         # 동기화 완료 후 메트릭 자동 재계산 + 재동기화 플래그 해제
         try:
             import sqlite3 as _sqlite3
-            from src.metrics import engine as metrics_engine
+            from src.metrics import engine as metrics_engine, recompute_flag
             from datetime import date as _date
             with _sqlite3.connect(str(get_db_path(self.user_id)), timeout=30) as conn:
                 conn.execute("PRAGMA journal_mode=WAL")
                 # 오늘 날짜를 항상 포함하여 메트릭 계산
                 end = max(job.to_date, _date.today().isoformat())
-                metrics_engine.run_for_date_range(conn, job.from_date, end)
+                with recompute_flag.running(self.user_id):   # 이 사이의 코치 답은 "재계산 중에 만든 답"
+                    metrics_engine.run_for_date_range(conn, job.from_date, end)
                 # 오늘 예측 스냅샷(전향 평가용, P7-PRED-63) — 실패해도 동기화는 계속
                 try:
                     from src.services.prediction_snapshot_service import record_snapshots

@@ -131,6 +131,6 @@ def test_consent_accepts_claude_queue_and_engine_is_llm(db_conn, monkeypatch):
     coach_consent.save_consent(db_conn, "claude_queue")
     assert coach_consent.get_consent(db_conn)["provider"] == "claude_queue"
     from src.ai import provider_claude_queue as pcq
-    monkeypatch.setattr(pcq, "available", lambda conn, config: True)
+    monkeypatch.setattr(pcq, "enabled", lambda conn, config: True)
     eng = h.get_engine(db_conn, {"ai": {"provider": "claude_queue"}})
     assert eng["mode"] == "llm"

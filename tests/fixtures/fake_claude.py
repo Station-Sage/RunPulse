@@ -29,8 +29,9 @@ for line in sys.stdin:
     if m.get("type") == "control_request":
         continue
     text = m["message"]["content"]
+    ask = text.split("## 사용자 질문")[-1]   # 흉내 낼 동작은 이번 질문에서만 고른다(앞에 이전 대화가 붙는다)
     turn += 1
-    if "SLOW" in text:
+    if "SLOW" in ask:
         t0 = time.time()
         while time.time() - t0 < 30:
             if select.select([sys.stdin], [], [], 0.05)[0]:
@@ -38,23 +39,23 @@ for line in sys.stdin:
                     out({"type": "result", "subtype": "success", "session_id": sid, "result": None, "usage": {}})
                     break
         continue
-    if "DEAF" in text:   # interrupt 를 무시하고 답도 늦게 낸다
+    if "DEAF" in ask:   # interrupt 를 무시하고 답도 늦게 낸다
         time.sleep(30)
-    for _ in range(8 if "STREAM" in text else 0):
+    for _ in range(8 if "STREAM" in ask else 0):
         out({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "s"}}})
         time.sleep(0.25)
-    for _ in range(3 if "TOOLS" in text else 0):
+    for _ in range(3 if "TOOLS" in ask else 0):
         out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "x"}]}})
     out({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "a"}}})
     done = {"type": "result", "subtype": "success", "session_id": sid, "result": f"turn{turn}:{text[:20]}",
             "usage": {"input_tokens": 10, "output_tokens": 5}}
-    if "GLUE" in text:   # 결과와 같은 덩어리로 뒤따르는 줄 (한도 알림, 남는 결과)
+    if "GLUE" in ask:   # 결과와 같은 덩어리로 뒤따르는 줄 (한도 알림, 남는 결과)
         after = [{"type": "rate_limit_event", "rate_limit_info": {"status": "rejected"}},
                  {"type": "result", "subtype": "success", "session_id": sid, "result": "leftover", "usage": {}}]
         sys.stdout.write("".join(json.dumps(o) + "\n" for o in [done, *after]))
         sys.stdout.flush()
         continue
     out(done)
-    if "TAIL" in text:   # 턴이 끝난 뒤 남는 출력
+    if "TAIL" in ask:   # 턴이 끝난 뒤 남는 출력
         time.sleep(0.3)
         out({"type": "result", "subtype": "success", "session_id": sid, "result": "leftover", "usage": {}})

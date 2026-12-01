@@ -43,8 +43,10 @@ class Reporter:
             return False
 
     def progress(self, res) -> None:
+        """조회한 도구·하는 일·받은 이벤트 수를 남긴다 — 이벤트가 오면 "소식"(progress_at)이 새로워진다."""
         try:
-            qs.update_progress(self.conn, self.job_id, json.dumps({"tools": res.tool_names}), res.partial_text)
+            state = {"tools": res.tool_names, "phase": res.last_activity, "events": res.events}
+            qs.update_progress(self.conn, self.job_id, json.dumps(state), res.partial_text)
         except sqlite3.Error:
             pass
 

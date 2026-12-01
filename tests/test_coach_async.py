@@ -16,7 +16,7 @@ def _fake_ai(monkeypatch):
     from src.ai.chat_engine_result import ChatResult, EngineInfo
 
     def _fake(conn, user_message, config=None, chip_id=None, thread_id=None, consent=None,
-              require_consent=False, on_event=None, cancelled=None):
+              require_consent=False, on_event=None, cancelled=None, **_kw):
         if on_event:
             on_event("stage", {"key": "model", "label": "답변 작성 중"})
         return ChatResult("가" * 90, EngineInfo("ok", "fake", "fake-model"), as_of="2026-09-30")
@@ -136,7 +136,12 @@ def test_cancel_orphan_pending_marks_row(db_file):
 
 
 def test_orphan_pending_stream_becomes_error(db_file):
+    """앱이 다시 뜨기 전에 만들어졌고 AI 작업이 없는 답 — "중간에 끊김" 실패."""
     mid = _sent(db_file)["assistant_message"]["id"]
+    conn = open_attached(db_file)
+    conn.execute("UPDATE chat_messages SET created_at='2026-01-01 00:00:00' WHERE id=?", (mid,))
+    conn.commit()
+    conn.close()
     events = _parse(coach_async.stream(db_file, mid))
     assert events == [(1, "error", {"status": "error", "reason": "interrupted", "attempts": []})]
     conn = open_attached(db_file)

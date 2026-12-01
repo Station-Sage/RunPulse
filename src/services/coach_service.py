@@ -4,84 +4,22 @@
 읽기 전용이 아니다 — Coach는 대화를 저장해야 하므로 D5의 다른 서비스와 달리 쓰기를
 포함한다(07-migration-roadmap.md가 명시한 예외, save_checkin과 동일 취급).
 
-AI 응답은 src/ai/chat_engine.chat_result()(엔진 상태 포함)로 생성한다 — v1 /ai-coach와 같은 provider
-체인(선택 provider → gemini → groq → rule)이되, coach_consent 동의가 없으면 외부 호출 0회.
-여기서 추가한 건 스레드 개념(chat_threads + chat_messages.thread_id, D3)과 엔진 상태 저장뿐이다.
-
-스레드 목록·제목(규칙 기반)은 coach_threads 모듈(재수출).
+답 생성·저장은 coach_reply, 메시지 → API 모양은 coach_view, 스레드 목록·제목(규칙 기반)은 coach_threads(재수출).
+AI 는 coach_consent 동의가 없으면 부르지 않는다. 표는 coach.db(ADR-085).
 
 설계 문서: v0.3/data/phase-7-ui-renewal/06-data-layer-extensions.md (D5), 03e-coach.md
 """
 from __future__ import annotations
 
-import json
-import logging
 import sqlite3
-from datetime import date
 
 from src import db_coach
+from src.services.coach_reply import generate_reply  # noqa: F401 (재수출)
 from src.services.coach_threads import derive_title, list_threads, list_threads_page  # noqa: F401
-
-log = logging.getLogger(__name__)
-
-PENDING_STATUSES = ("pending", "working")
+from src.services.coach_view import _MESSAGE_COLUMNS, PENDING_STATUSES, asked_chips, message_view, row_view  # noqa: F401
 
 # 목록·제목은 coach_threads 로 분리(C-05·C-11·C-16) — 기존 호출부 호환을 위해 재수출
 _derive_title = derive_title
-
-
-def _asked_chips(conn: sqlite3.Connection, thread_id: int) -> set[str]:
-    return {r[0] for r in conn.execute(
-        "SELECT chip_id FROM chat_messages WHERE thread_id = ? AND role = 'user' AND chip_id IS NOT NULL",
-        (thread_id,))}
-
-
-def _followup_views(raw_engine: str | None, asked: set[str], followups_json: str | None = None) -> list[dict]:
-    """서버가 제공한 후속 칩(chip_id) 중 이미 물어본 것을 뺀 최대 3개 — 프런트는 이 목록만 그린다.
-
-    followups_json(v24 컬럼)이 우선이고, 없으면 옛 방식대로 engine_json["followups"]를 쓴다.
-    """
-    from src.ai.coach_rule_types import chip_view
-    from src.services.coach_engine_health import parse_engine
-    try:
-        ids = json.loads(followups_json) if followups_json else None
-    except Exception:
-        ids = None
-    if ids is None:
-        ids = (parse_engine(raw_engine) or {}).get("followups") or []
-    return [chip_view(c) for c in ids if c not in asked][:3]
-
-
-def _message_view(conn: sqlite3.Connection, row: sqlite3.Row, asked: set[str] | None = None) -> dict:
-    """chat_messages 행 → API 메시지 dict(evidence·engine·sent_scope·followups 파싱)."""
-    from src.services.coach_engine_health import message_engine_view
-    from src.services.coach_evidence import view_evidence
-    msg = dict(row)
-    raw = msg.pop("evidence_json", None)
-    try:
-        msg["evidence"] = json.loads(raw) if raw else []
-    except Exception:
-        msg["evidence"] = []
-    engine_json = msg.pop("engine_json", None)
-    followups_json = msg.pop("followups_json", None)
-    msg["followups"] = (_followup_views(engine_json, asked if asked is not None else _asked_chips(
-        conn, msg["thread_id"]), followups_json) if msg["role"] == "assistant" else [])
-    scope_raw = msg.pop("sent_scope_json", None)
-    try:
-        msg["sent_scope"] = json.loads(scope_raw) if scope_raw else None
-    except Exception:
-        msg["sent_scope"] = None
-    if msg["role"] == "assistant":
-        msg["engine"] = message_engine_view(engine_json, msg.get("ai_model"), msg.get("status"))
-        view_evidence(conn, msg)
-        if msg.get("status") in PENDING_STATUSES:
-            msg["stream_url"] = f"/api/v1/coach/messages/{msg['id']}/stream"
-    return msg
-
-
-_MESSAGE_COLUMNS = ("id, role, content, ai_model, evidence_json, created_at, status,"
-                    " engine_json, as_of, sent_scope_json, thread_id, chip_id,"
-                    " client_msg_id, parent_message_id, followups_json")
 
 
 def get_thread(conn: sqlite3.Connection, thread_id: int) -> dict | None:
@@ -103,44 +41,8 @@ def get_thread(conn: sqlite3.Connection, thread_id: int) -> dict | None:
         " AND c.role = 'assistant' AND c.status NOT IN ('error', 'cancelled'))) ORDER BY id",
         (thread_id,),
     ).fetchall()
-    asked = _asked_chips(conn, thread_id)
-    return {"thread": view, "messages": [_message_view(conn, m, asked) for m in messages]}
-
-
-def _generate(conn: sqlite3.Connection, thread_id: int, user_text: str, config: dict | None,
-              chip_id: str | None = None, on_event=None, cancelled=None, retire: str | None = None):
-    """동의 저장소의 설정으로 엔진을 호출한다 — 동의가 없으면 외부 호출 0회(design §4.3)."""
-    from src.ai import chat_engine
-    from src.services.coach_consent import get_consent
-    return chat_engine.chat_result(conn, user_text, config=config, chip_id=chip_id, thread_id=thread_id,
-                                   consent=get_consent(conn), require_consent=True,
-                                   on_event=on_event, cancelled=cancelled, **({"retire": retire} if retire else {}))
-
-
-def _row_view(conn: sqlite3.Connection, message_id: int) -> dict:
-    conn.row_factory = sqlite3.Row
-    row = conn.execute(f"SELECT {_MESSAGE_COLUMNS} FROM chat_messages WHERE id = ?", (message_id,)).fetchone()
-    return _message_view(conn, row)
-
-
-def _store_reply(conn: sqlite3.Connection, thread_id: int, result, message_id: int,
-                 status: str = "done") -> dict:
-    """pending assistant 행(message_id)을 완성 답변으로 채우고 API 뷰를 반환한다."""
-    from src.services.coach_evidence import build_answer_evidence
-    evidence = result.evidence or build_answer_evidence(
-        conn, result.text, llm=result.engine.status == "ok", as_of=result.as_of or date.today().isoformat())
-    engine = {**result.engine_dict(), "followups": list(result.followups)}
-    conn.execute(
-        "UPDATE chat_messages SET content=?, ai_model=?, evidence_json=?, status=?, engine_json=?,"
-        " as_of=?, sent_scope_json=?, followups_json=?, created_at=datetime('now') WHERE id = ?",
-        (result.text, result.engine.provider, json.dumps(evidence, ensure_ascii=False) if evidence else None,
-         status, json.dumps(engine, ensure_ascii=False), result.as_of,
-         json.dumps(result.sent_scope, ensure_ascii=False) if result.sent_scope is not None else None,
-         json.dumps(list(result.followups)), message_id),
-    )
-    conn.execute("UPDATE chat_threads SET updated_at = datetime('now') WHERE id = ?", (thread_id,))
-    conn.commit()
-    return _row_view(conn, message_id)
+    asked = asked_chips(conn, thread_id)
+    return {"thread": view, "messages": [message_view(conn, m, asked) for m in messages]}
 
 
 def _resolve_text(message: str | None, chip_id: str | None) -> str:
@@ -177,8 +79,8 @@ def _existing_send(conn: sqlite3.Connection, thread_id: int, client_msg_id: str 
         return None
     reply = conn.execute("SELECT id FROM chat_messages WHERE thread_id = ? AND role = 'assistant'"
                          " AND parent_message_id = ? ORDER BY id LIMIT 1", (thread_id, row[0])).fetchone()
-    return {"user_message": _row_view(conn, row[0]),
-            "assistant_message": _row_view(conn, reply[0]) if reply else None, "created": False}
+    return {"user_message": row_view(conn, row[0]),
+            "assistant_message": row_view(conn, reply[0]) if reply else None, "created": False}
 
 
 def _send(conn: sqlite3.Connection, thread_id: int, text: str, chip_id: str | None,
@@ -187,7 +89,7 @@ def _send(conn: sqlite3.Connection, thread_id: int, text: str, chip_id: str | No
     aid = _insert_pending(conn, thread_id, uid)
     conn.execute("UPDATE chat_threads SET updated_at = datetime('now') WHERE id = ?", (thread_id,))
     conn.commit()
-    return {"user_message": _row_view(conn, uid), "assistant_message": _row_view(conn, aid), "created": True}
+    return {"user_message": row_view(conn, uid), "assistant_message": row_view(conn, aid), "created": True}
 
 
 def create_thread(conn: sqlite3.Connection, initial_message: str | None, config: dict | None = None,
@@ -233,36 +135,12 @@ def add_message(
     return _send(conn, thread_id, _resolve_text(content, chip_id), chip_id, client_msg_id)
 
 
-def generate_reply(conn: sqlite3.Connection, thread_id: int, assistant_id: int, user_text: str,
-                   config: dict | None = None, chip_id: str | None = None, on_event=None,
-                   cancelled=None) -> dict:
-    """pending assistant 행의 답변을 동기적으로 생성·저장한다. status: done | fallback | cancelled | error."""
-    db_coach.attach(conn)
-    conn.execute("UPDATE chat_messages SET status = 'working' WHERE id = ? AND status = 'pending'", (assistant_id,))
-    conn.commit()
-    parent = conn.execute("SELECT p.role FROM chat_messages m JOIN chat_messages p ON p.id = m.parent_message_id"
-                          " WHERE m.id = ?", (assistant_id,)).fetchone()
-    try:
-        result = _generate(conn, thread_id, user_text, config, chip_id, on_event, cancelled,
-                           retire="regenerate" if parent and parent[0] == "assistant" else None)
-    except Exception as exc:
-        log.warning("coach 답변 생성 실패 thread=%s: %s", thread_id, exc, exc_info=True)
-        conn.execute("UPDATE chat_messages SET status = 'error', content = '' WHERE id = ?", (assistant_id,))
-        conn.commit()
-        return _row_view(conn, assistant_id)
-    if cancelled and cancelled():
-        status = "cancelled"
-    else:
-        status = "fallback" if result.engine.status == "fallback" else "done"
-    return _store_reply(conn, thread_id, result, assistant_id, status)
-
-
 def get_message(conn: sqlite3.Connection, message_id: int) -> dict | None:
     """메시지 한 건의 API 뷰(폴링·스트림 복원용). 없으면 None."""
     db_coach.attach(conn)
     if conn.execute("SELECT 1 FROM chat_messages WHERE id = ?", (message_id,)).fetchone() is None:
         return None
-    return _row_view(conn, message_id)
+    return row_view(conn, message_id)
 
 
 def regenerate(conn: sqlite3.Connection, thread_id: int, message_id: int,
@@ -285,4 +163,4 @@ def regenerate(conn: sqlite3.Connection, thread_id: int, message_id: int,
     ).fetchone()
     if not prev:
         return None
-    return _row_view(conn, _insert_pending(conn, thread_id, message_id))
+    return row_view(conn, _insert_pending(conn, thread_id, message_id))

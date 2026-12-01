@@ -11,7 +11,8 @@ from flask import Response, request, stream_with_context
 from src import db_coach
 from src.ai.coach_rule_types import CHIP_TEXT
 from src.services import input_limits
-from src.services import coach_async, coach_consent, coach_engine_health, coach_service, coach_threads
+from src.services import (coach_async, coach_consent, coach_engine_health, coach_resume, coach_service,
+                          coach_threads)
 from src.utils.config import load_config
 from src.utils.user_context import db_path, get_current_user_id
 
@@ -186,6 +187,7 @@ def get_coach_message(message_id: int):
     if not dpath.exists():
         return api_error("NOT_FOUND", "running.db 없음", 503)
 
+    coach_resume.ensure_running(dpath, load_config(user_id=get_current_user_id()), message_id)
     conn = sqlite3.connect(str(dpath))
     try:
         message = coach_service.get_message(conn, message_id)
@@ -205,7 +207,8 @@ def get_coach_message_stream(message_id: int):
 
     raw = request.headers.get("Last-Event-ID") or request.args.get("last_event_id") or "0"
     last_id = int(raw) if raw.isdigit() else 0
-    return Response(stream_with_context(coach_async.stream(dpath, message_id, last_id)),
+    config = load_config(user_id=get_current_user_id())
+    return Response(stream_with_context(coach_async.stream(dpath, message_id, last_id, config=config)),
                     mimetype="text/event-stream",
                     headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
@@ -216,7 +219,7 @@ def post_coach_cancel(message_id: int):
     if not dpath.exists():
         return api_error("NOT_FOUND", "running.db 없음", 503)
 
-    status = coach_async.cancel(dpath, message_id)
+    status = coach_async.cancel(dpath, message_id, load_config(user_id=get_current_user_id()))
     if status is None:
         return api_error("NOT_FOUND", f"메시지를 찾을 수 없습니다: {message_id}", 404)
     return api_ok({"status": status})
@@ -240,7 +243,7 @@ def post_coach_regenerate(message_id: int):
     conn = sqlite3.connect(str(dpath))
     try:
         db_coach.attach(conn)
-        row = conn.execute("SELECT thread_id FROM chat_messages WHERE id = ? AND role = 'assistant'",
+        row = conn.execute("SELECT thread_id, status FROM chat_messages WHERE id = ? AND role = 'assistant'",
                            (message_id,)).fetchone()
         message = coach_service.regenerate(conn, row[0], message_id, config=config) if row else None
     finally:
@@ -248,7 +251,8 @@ def post_coach_regenerate(message_id: int):
 
     if message is None:
         return api_error("NOT_FOUND", "다시 생성할 메시지를 찾을 수 없습니다.", 404)
-    coach_async.start(dpath, config, message["id"], mode=mode)
+    coach_resume.start_regenerated(dpath, config, message_id, message, mode,
+                                   old_pending=row[1] in coach_service.PENDING_STATUSES)
     return api_ok({"message": message})
 
 

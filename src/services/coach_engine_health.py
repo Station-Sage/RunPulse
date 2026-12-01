@@ -94,7 +94,8 @@ def message_engine_view(engine_json: str | None, ai_model: str | None, row_statu
     if row_status in ("error", "cancelled"):
         reason = (data or {}).get("fallback_reason")
         return {"status": row_status, "provider": (data or {}).get("provider"), "model": (data or {}).get("model"),
-                "reason": reason, "label": engine_label(row_status, None, None, 0, reason)}
+                "reason": reason, "label": engine_label(row_status, None, None, 0, reason),
+                "resets_at": (data or {}).get("resets_at"), "attempts": attempt_views(data)}
     if data is None:
         if ai_model and ai_model != "rule":
             return {"status": "ok", "label": model_label(ai_model, None), "provider": ai_model,
@@ -112,7 +113,7 @@ def message_engine_view(engine_json: str | None, ai_model: str | None, row_statu
 
 
 def health_summary(conn: sqlite3.Connection) -> dict:
-    """최근 20개 assistant 메시지 집계 — 연속 fallback ≥3이면 degraded(H0 배너), 성공 1회로 해제."""
+    """최근 20개 assistant 메시지 집계 — 연속 AI 실패(error, 옛 fallback) ≥3이면 degraded(H0 배너), 성공 1회로 해제."""
     db_coach.attach(conn)
     rows = conn.execute(
         "SELECT engine_json, created_at FROM chat_messages"
@@ -125,7 +126,7 @@ def health_summary(conn: sqlite3.Connection) -> dict:
         status = eng.get("status")
         if status == "ok" and last_ok_at is None:
             last_ok_at = created_at
-        if status == "fallback":
+        if status == "fallback" or (status == "error" and eng.get("attempts")):
             if last_error is None:
                 first = (eng.get("attempts") or [{}])[0]
                 last_error = {"provider": first.get("provider"), "model": first.get("model"),
@@ -135,7 +136,7 @@ def health_summary(conn: sqlite3.Connection) -> dict:
                 consecutive += 1
         elif status == "ok" or status is None:
             counting = False
-        # rule_only / rule_by_choice는 연속 실패를 끊지도 늘리지도 않는다
+        # rule_only / rule_by_choice / cancelled / 시도 없는 error(내부 오류)는 연속 실패를 끊지도 늘리지도 않는다
     return {"consecutive_failures": consecutive, "last_ok_at": last_ok_at, "last_error": last_error,
             "degraded": consecutive >= DEGRADED_AFTER}
 
@@ -148,7 +149,7 @@ def get_engine(conn: sqlite3.Connection, config: dict | None) -> dict:
     order = ((config or {}).get("ai") or {}).get("fallback_order") or []
     if selected == CLAUDE_QUEUE or CLAUDE_QUEUE in order:
         from src.ai import provider_claude_queue as pcq
-        cq_ok = pcq.available(conn, config)
+        cq_ok = pcq.enabled(conn, config)   # 코치 엔진이 꺼져 있어도 답은 Claude 로 보낸다(실패면 이유를 보인다)
     if selected == CLAUDE_QUEUE:
         mode = "llm" if cq_ok or any(api_key_for(p, config) for p in LLM_PROVIDERS) else "rule_only"
     elif selected not in LLM_PROVIDERS:

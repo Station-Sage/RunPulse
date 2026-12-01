@@ -96,38 +96,50 @@ def _progress(key: str):
 
 
 def generate(conn: sqlite3.Connection, config: dict | None, activity_id: int, run_key: str | None = None,
-             cancelled=None, on_progress=None) -> dict:
+             cancelled=None, on_progress=None, message_id: int | None = None, on_state=None) -> dict:
     """캐시(입력 해시 일치) → 큐 호출(opus, 도구 사용) → 검증 → 저장. 반환 {state: ready|failed, ...}.
 
     cancelled()/on_progress(progress_json, partial) 는 코치 스레드 실행기(deep_thread)가 넘기며, 없으면 run_key 의 메모리 상태를 쓴다.
+    message_id(화면이 기다리는 답)가 있으면 실패 사유는 화면 코드이고, 상한은 보낸 때부터 10분(대기 포함),
+    이미 보낸 job 이 있으면 다시 보내지 않고 이어 받는다(ADR-085).
     """
-    from src.ai import claude_queue, provider_claude_queue as pcq
+    from src.ai import claude_queue, provider_claude_queue as pcq, queue_state
+    from src.ai.provider_common import CQ_COACH_DEADLINE
+    from src.ai_worker import queue_store as qs
     from src.mcp_remote.policy import LOCAL_ONLY_TOOLS, REMOTE_TOOLS
     prompt = build_prompt(conn, activity_id)
     h = src_hash(prompt)
     db_coach.attach(conn)
-    row = conn.execute("SELECT src_hash FROM ai_outputs WHERE kind=? AND scope_key=?",
-                       (KIND, scope_key(activity_id))).fetchone()
-    if row and row[0] == h:
-        return {"state": "ready", **get_cached(conn, activity_id)}
-    if not pcq.available(conn, config):
-        return {"state": "failed", "reason": "AI 큐를 사용할 수 없음"}
+    sent = message_id is not None and qs.job_for_message(conn, message_id) is not None
+    if not sent:
+        row = conn.execute("SELECT src_hash FROM ai_outputs WHERE kind=? AND scope_key=?",
+                           (KIND, scope_key(activity_id))).fetchone()
+        if row and row[0] == h:
+            return {"state": "ready", **get_cached(conn, activity_id)}
+        if not pcq.available(conn, config):
+            reason = pcq.unavailable_reason(conn, config) if message_id is not None else "AI 큐를 사용할 수 없음"
+            return {"state": "failed", "reason": reason}
     if cancelled is None:
         cancelled = lambda: bool(run_key and _runs.get(run_key, {}).get("cancel"))  # noqa: E731
     if on_progress is None and run_key:
         on_progress = _progress(run_key)
+    limit = CQ_COACH_DEADLINE if message_id is not None else pcq.DEADLINE_FOR_KIND["deep_analysis"]
     res = claude_queue.run_job(pcq.db_path_of(conn), kind="deep_analysis", model=pcq.MODEL_FOR_KIND["deep_analysis"],
-                               prompt=prompt, deadline_sec=pcq.DEADLINE_FOR_KIND["deep_analysis"], tools="read",
+                               prompt=prompt, deadline_sec=limit, tools="read",
                                allowed_tools=sorted(REMOTE_TOOLS | LOCAL_ONLY_TOOLS), queue_wait=30,
-                               on_progress=on_progress, should_cancel=cancelled)
+                               on_progress=on_progress, should_cancel=cancelled, message_id=message_id,
+                               meta={"src_hash": h}, on_state=on_state)
     if res["reason"] == "cancelled":
         return {"state": "cancelled", "reason": "취소됨"}
     if not res["ok"]:
-        return {"state": "failed", "reason": f"AI 호출 실패({res['reason']})"}
+        reason = (queue_state.failure_reason(res["reason"]) if message_id is not None
+                  else f"AI 호출 실패({res['reason']})")
+        return {"state": "failed", "reason": reason}
     body = split_output(res["text"])
     if body is None:
-        return {"state": "failed", "reason": "응답 형식이 맞지 않아 폐기했어요"}
-    _put(conn, activity_id, h, body)
+        return {"state": "failed",
+                "reason": "bad_output" if message_id is not None else "응답 형식이 맞지 않아 폐기했어요"}
+    _put(conn, activity_id, res.get("meta", {}).get("src_hash") or h, body)
     return {"state": "ready", **get_cached(conn, activity_id)}
 
 

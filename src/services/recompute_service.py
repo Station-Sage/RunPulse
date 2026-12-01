@@ -75,6 +75,7 @@ def before_after(before: dict, after: dict) -> list[dict]:
 
 
 def _run(job_id: str, user_id: str, days: int | None) -> None:
+    from src.metrics import recompute_flag
     from src.metrics.engine import recompute_all
     from src.utils.user_context import set_current_user
 
@@ -88,8 +89,9 @@ def _run(job_id: str, user_id: str, days: int | None) -> None:
             def progress(_d, done, total):
                 sync_jobs.update_job(job_id, completed_days=done, total_days=max(total, 1))
 
-            recompute_all(conn, days=days, on_progress=progress)
-            conn.commit()
+            with recompute_flag.running(user_id):   # 이 사이의 코치 답은 "재계산 중에 만든 답"
+                recompute_all(conn, days=days, on_progress=progress)
+                conn.commit()
             after = snapshot(conn)
         finally:
             conn.close()

@@ -1,5 +1,7 @@
 """ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner)."""
 import json
+import threading
+import time
 
 import pytest
 
@@ -185,3 +187,84 @@ def test_preflight_does_not_need_write_access_to_running_db(env):
         assert _worker(db, tmp, _ok, claude_bin=_fake_cli(tmp)).preflight() is None
     finally:
         db.chmod(0o644)
+
+
+class _Pool:
+    """집기만 확인하는 풀 — 실행하지 않아 job 이 처리 중으로 남는다."""
+
+    def __init__(self):
+        self.jobs = []
+
+    def submit(self, fn, job):
+        self.jobs.append(job)
+
+
+def test_one_slot_is_kept_for_coach_questions(env):
+    db, conn, tmp = env
+    for _ in range(3):
+        _job(conn, kind="narrative")
+    w = _worker(db, tmp, _ok, concurrency=2)
+    pool = _Pool()
+    assert w.tick(conn, pool) == 1 and [j["kind"] for j in pool.jobs] == ["narrative"]
+    _job(conn, kind="coach")
+    assert w.tick(conn, pool) == 1 and pool.jobs[-1]["kind"] == "coach"
+    assert w.tick(conn, pool) == 0
+
+
+def test_two_coach_questions_may_use_both_slots(env):
+    db, conn, tmp = env
+    _job(conn, kind="coach")
+    _job(conn, kind="coach")
+    w = _worker(db, tmp, _ok, concurrency=2)
+    pool = _Pool()
+    assert w.tick(conn, pool) == 2
+
+
+def test_tick_without_claim_only_beats(env):
+    db, conn, tmp = env
+    jid = _job(conn)
+    w = _worker(db, tmp, _ok)
+    assert w.tick(conn, claim=False) == 0 and _row(conn, jid)["state"] == "queued" and qs.worker_available(conn)
+
+
+def test_deadline_is_capped_by_expiry():
+    now = qs.now_iso()
+    assert wm.deadline_of({"kind": "coach", "expires_at": qs.shift(now, 600)}) > 590
+    assert 25 < wm.deadline_of({"kind": "coach", "expires_at": qs.shift(now, 30)}) <= 30
+    assert wm.deadline_of({"kind": "deep_analysis", "expires_at": qs.shift(now, 600)}) == 240
+    assert wm.deadline_of({"kind": "coach", "expires_at": qs.shift(now, -5)}) == 1.0
+
+
+def test_heartbeat_continues_while_finishing_after_stop_signal(env, monkeypatch):
+    db, conn, tmp = env
+    release = threading.Event()
+
+    def slow(argv, **k):
+        release.wait(20)
+        return _ok(argv)
+
+    jid = _job(conn)
+    monkeypatch.setattr(wm, "POLL_SEC", 0.05)
+    monkeypatch.setattr(wm, "HEARTBEAT_SEC", 0.1)
+    w = _worker(db, tmp, slow, claude_bin=_fake_cli(tmp))
+    t = threading.Thread(target=w.serve)
+    t.start()
+    try:
+        _until(lambda: _row(conn, jid)["state"] == "running")
+        w.stop.set()
+        first = _row(conn, jid)["heartbeat_at"]
+        _until(lambda: _row(conn, jid)["heartbeat_at"] > first)
+        late = _job(conn)
+        time.sleep(0.3)
+        assert t.is_alive() and _row(conn, late)["state"] == "queued"   # 새 작업은 집지 않는다
+    finally:
+        release.set()
+        t.join(10)
+    assert not t.is_alive() and _row(conn, jid)["state"] == "done"
+
+
+def _until(condition, seconds=10.0):
+    end = time.monotonic() + seconds
+    while not condition():
+        assert time.monotonic() < end, "시간 안에 조건이 맞지 않음"
+        time.sleep(0.05)

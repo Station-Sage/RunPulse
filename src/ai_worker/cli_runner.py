@@ -93,6 +93,7 @@ class RunResult:
     tool_calls: int = 0
     tool_names: list = field(default_factory=list)
     partial_text: str = ""
+    last_activity: str = ""   # 마지막으로 하던 일 "tool"(조회) | "text"(답 쓰기)
     got_result: bool = False
     session_missing: bool = False  # --resume 한 세션을 CLI 가 찾지 못함
     events: int = 0
@@ -132,11 +133,13 @@ def feed(res: RunResult, ev: dict) -> None:
         d = e.get("delta") or {}
         if e.get("type") == "content_block_delta" and d.get("type") == "text_delta":
             res.partial_text += d.get("text", "")
+            res.last_activity = "text"
     elif t == "assistant":
         for b in (ev.get("message") or {}).get("content") or []:
             if isinstance(b, dict) and b.get("type") == "tool_use":
                 res.tool_calls += 1
                 res.tool_names.append(str(b.get("name", "")).removeprefix("mcp__runpulse__"))
+                res.last_activity = "tool"
     elif t == "rate_limit_event":
         info = ev.get("rate_limit_info") or {}
         if info.get("status") not in (None, "allowed", "allowed_warning"):

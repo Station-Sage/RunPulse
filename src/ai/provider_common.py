@@ -21,7 +21,7 @@ ENDPOINTS = {
 KEY_FIELDS = {p: f"{p}_api_key" for p in DEFAULT_MODELS}
 LLM_PROVIDERS = tuple(DEFAULT_MODELS)
 CLAUDE_QUEUE = "claude_queue"   # 키 없는 특수 provider — LLM_PROVIDERS 에 넣지 않는다
-CQ_COACH_DEADLINE = 120.0
+CQ_COACH_DEADLINE = 600.0   # 질문을 보낸 때부터의 상한(대기 포함, ADR-085)
 
 CONNECT_TIMEOUT = 10.0
 READ_TIMEOUT = 30.0
@@ -35,6 +35,10 @@ REASON_LABELS = {
     "unexpected": "예기치 못한 오류",
     "cq_timeout": "Claude 큐 대기 초과", "quota_sub": "Claude 구독 한도",
     "quota_user": "오늘 AI 사용 한도", "quota_global": "AI 사용량 일시 제한", "busy": "AI 요청 혼잡",
+    # 코치 답의 실패 사유(ADR-085)
+    "engine_off": "코치 엔진 꺼짐", "engine_stopped": "코치 엔진 멈춤", "engine_paused": "코치 엔진 일시 정지",
+    "engine_error": "코치 엔진 오류", "deadline": "10분 안에 답이 오지 않음", "interrupted": "중간에 끊김",
+    "cancelled": "중단", "bad_output": "답 형식이 맞지 않음", "internal": "처리 오류",
 }
 
 

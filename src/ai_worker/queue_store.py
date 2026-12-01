@@ -10,6 +10,9 @@ HEARTBEAT_FRESH_SEC = 20
 DEFAULT_TTL_SEC = 600
 BODY_RETENTION_DAYS = 7
 TERMINAL = ("done", "failed", "cancelled", "expired")
+# 처리 순서: 코치 질문 → 사용자가 누른 작업 → 배경 작업(작은 값이 먼저, ADR-085)
+PRIORITY = {"coach": 1, "ping": 2, "deep_analysis": 3, "plan_draft": 3}
+BACKGROUND_PRIORITY = 5
 
 
 def now_iso(now: datetime | None = None) -> str:
@@ -28,29 +31,36 @@ def connect(db_path, timeout: float = 5.0) -> sqlite3.Connection:
     return conn
 
 
-def enqueue(conn: sqlite3.Connection, *, kind: str, model: str, input_json: str, priority: int = 5,
+def enqueue(conn: sqlite3.Connection, *, kind: str, model: str, input_json: str, priority: int | None = None,
             thread_key: str | None = None, system_ctx: str | None = None, ctx_hash: str | None = None,
             tools: str = "none", output_schema: str = "text", ttl_sec: int = DEFAULT_TTL_SEC,
-            now: str | None = None) -> int:
+            now: str | None = None, message_id: int | None = None) -> int:
+    """대기 job 추가. priority 를 안 주면 kind 로 정한다. message_id 는 이 답을 기다리는 대화 메시지."""
     ts = now or now_iso()
     cur = conn.execute(
         "INSERT INTO ai_jobs(kind, thread_key, priority, model, system_ctx, ctx_hash, input_json, tools,"
-        " output_schema, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-        (kind, thread_key, priority, model, system_ctx, ctx_hash, input_json, tools, output_schema,
-         ts, shift(ts, ttl_sec)),
+        " output_schema, created_at, expires_at, message_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        (kind, thread_key, PRIORITY.get(kind, BACKGROUND_PRIORITY) if priority is None else priority, model,
+         system_ctx, ctx_hash, input_json, tools, output_schema, ts, shift(ts, ttl_sec), message_id),
     )
     return int(cur.lastrowid)
 
 
-def claim(conn: sqlite3.Connection, worker_id: str, now: str | None = None) -> dict | None:
-    """대기 job 1건을 원자적으로 집는다(단일 UPDATE…RETURNING). 없으면 None."""
+def claim(conn: sqlite3.Connection, worker_id: str, now: str | None = None,
+          *, coach_only: bool = False) -> dict | None:
+    """대기 job 1건을 원자적으로 집는다(단일 UPDATE…RETURNING). 없으면 None.
+
+    같은 대화(thread_key)의 job 이 처리 중이면 그 대화의 다음 질문은 집지 않는다. coach_only 면 코치 질문만.
+    """
     ts = now or now_iso()
     row = conn.execute(
-        "UPDATE ai_jobs SET state='running', worker_id=?, claimed_at=?, heartbeat_at=?,"
+        "UPDATE ai_jobs SET state='running', worker_id=?, claimed_at=?, heartbeat_at=?, progress_at=?,"
         " attempts=attempts+1, queue_ms=CAST((julianday(?)-julianday(created_at))*86400000 AS INTEGER)"
-        " WHERE id=(SELECT id FROM ai_jobs WHERE state='queued' AND cancel_requested=0 AND expires_at>?"
-        " ORDER BY priority, id LIMIT 1) AND state='queued' RETURNING *",
-        (worker_id, ts, ts, ts, ts),
+        " WHERE id=(SELECT q.id FROM ai_jobs q WHERE q.state='queued' AND q.cancel_requested=0 AND q.expires_at>?"
+        " AND (? = 0 OR q.kind='coach')"
+        " AND NOT EXISTS (SELECT 1 FROM ai_jobs r WHERE r.state='running' AND r.thread_key = q.thread_key)"
+        " ORDER BY q.priority, q.id LIMIT 1) AND state='queued' RETURNING *",
+        (worker_id, ts, ts, ts, ts, ts, 1 if coach_only else 0),
     ).fetchone()
     return dict(row) if row else None
 
@@ -63,10 +73,50 @@ def heartbeat(conn: sqlite3.Connection, job_ids: list[int], now: str | None = No
 
 
 def update_progress(conn: sqlite3.Connection, job_id: int, progress_json: str | None = None,
-                    partial_text: str | None = None) -> None:
+                    partial_text: str | None = None, now: str | None = None) -> None:
+    """진행이 달라졌을 때만 저장하고 progress_at(마지막 소식)을 새로 쓴다."""
     conn.execute(
-        "UPDATE ai_jobs SET progress_json=COALESCE(?, progress_json), partial_text=COALESCE(?, partial_text)"
-        " WHERE id=? AND state='running'", (progress_json, partial_text, job_id))
+        "UPDATE ai_jobs SET progress_json=COALESCE(?1, progress_json), partial_text=COALESCE(?2, partial_text),"
+        " progress_at=?3 WHERE id=?4 AND state='running' AND (COALESCE(?1, progress_json) IS NOT progress_json"
+        " OR COALESCE(?2, partial_text) IS NOT partial_text)",
+        (progress_json, partial_text, now or now_iso(), job_id))
+
+
+def job_for_message(conn: sqlite3.Connection, message_id: int) -> dict | None:
+    """대화 메시지의 답을 만드는 job(가장 새것). 없으면 None."""
+    row = conn.execute("SELECT * FROM ai_jobs WHERE message_id=? ORDER BY id DESC LIMIT 1", (message_id,)).fetchone()
+    return _as_dict(conn, row)
+
+
+def get_job(conn: sqlite3.Connection, job_id: int) -> dict | None:
+    return _as_dict(conn, conn.execute("SELECT * FROM ai_jobs WHERE id=?", (job_id,)).fetchone())
+
+
+def _as_dict(conn: sqlite3.Connection, row) -> dict | None:
+    """연결의 row_factory 와 무관하게 job 행을 dict 로."""
+    if row is None:
+        return None
+    if isinstance(row, sqlite3.Row):
+        return dict(row)
+    names = [r[1] for r in conn.execute("PRAGMA table_info(ai_jobs)").fetchall()]
+    return dict(zip(names, row))
+
+
+def request_cancel(conn: sqlite3.Connection, job_id: int, now: str | None = None) -> str | None:
+    """취소를 요청한다. 대기 중이면 바로 cancelled. 반환은 요청 뒤의 상태(없는 job 이면 None)."""
+    conn.execute("UPDATE ai_jobs SET cancel_requested=1 WHERE id=? AND state IN ('queued','running')", (job_id,))
+    conn.execute("UPDATE ai_jobs SET state='cancelled', error_reason='cancelled', finished_at=?"
+                 " WHERE id=? AND state='queued'", (now or now_iso(), job_id))
+    row = conn.execute("SELECT state FROM ai_jobs WHERE id=?", (job_id,)).fetchone()
+    return row[0] if row else None
+
+
+def close_job(conn: sqlite3.Connection, job_id: int, from_state: str, state: str, reason: str,
+              now: str | None = None) -> bool:
+    """앱이 상한·무응답을 확인했을 때 job 을 끝낸다 — from_state 일 때만(엔진이 먼저 끝냈으면 두지 않는다)."""
+    cur = conn.execute("UPDATE ai_jobs SET state=?, error_reason=?, cancel_requested=1, finished_at=?"
+                       " WHERE id=? AND state=?", (state, reason, now or now_iso(), job_id, from_state))
+    return cur.rowcount == 1
 
 
 def cancel_requested(conn: sqlite3.Connection, job_id: int) -> bool:
@@ -114,8 +164,8 @@ def recover_stale(conn: sqlite3.Connection, worker_id: str | None = None, now: s
 def expire_queued(conn: sqlite3.Connection, now: str | None = None) -> int:
     """만료된 queued → expired, 취소 요청된 queued → cancelled."""
     ts = now or now_iso()
-    n = conn.execute("UPDATE ai_jobs SET state='expired', finished_at=? WHERE state='queued' AND expires_at<=?",
-                     (ts, ts)).rowcount
+    n = conn.execute("UPDATE ai_jobs SET state='expired', error_reason='deadline', finished_at=?"
+                     " WHERE state='queued' AND expires_at<=?", (ts, ts)).rowcount
     n += conn.execute("UPDATE ai_jobs SET state='cancelled', finished_at=? WHERE state='queued'"
                       " AND cancel_requested=1", (ts,)).rowcount
     return n
