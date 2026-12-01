@@ -16,6 +16,7 @@
 - 폴더가 앱 컨테이너(`runpulse-runpulse-1`)에 그대로 연결돼 있다. `src/` 는 저장하면, `frontend/` 는 `npm run build` 하면 바로 운영(`/v2/`)에 반영된다.
 - `.env`, `config.json`, `.mcp.json`, `data/` 의 `enc:` 자격증명은 컨테이너 안에서만 복호화된다.
 - 재시작 `docker restart runpulse-runpulse-1`, 로그 `docker logs --since 5m runpulse-runpulse-1`
+- AI 코치 엔진(`runpulse-ai-engine-1`)은 저장해도 다시 읽지 않는다. `src/ai_worker/`·`src/ai/`·`src/mcp_remote/` 를 바꿨으면 `docker restart runpulse-ai-engine-1`, 로그 `docker logs --since 5m runpulse-ai-engine-1`. 구성·설치·되돌리기는 `deploy/ai-worker/README.md`.
 
 ## 테스트 실행 위치
 - `~/.venvs/runpulse/bin/python -m pytest tests/<대상>` (시스템 python3 에는 flask 가 없다)

@@ -1,0 +1,49 @@
+# AI 코치 엔진 컨테이너(compose `ai-engine`)와 대화용 MCP 컨테이너의 접근 규칙 — ADR-083
+# 설치(관리자 권한):
+#   sudo install -m 644 deploy/ai-worker/runpulse-ai-engine.apparmor /etc/apparmor.d/runpulse-ai-engine
+#   sudo apparmor_parser -r /etc/apparmor.d/runpulse-ai-engine
+# 설치본은 root 소유라 앱 코드가 바꿀 수 없다. 이 파일을 고치면 다시 설치해야 반영된다.
+#
+# 핵심(허용 목록): 앱 폴더(/app)에서는 코드(src)와 사용자 폴더의 running.db(-wal·-shm·-journal)만 연다.
+# 같은 폴더의 설정·토큰·백업과 나중에 생기는 파일은 이름이 보여도 읽기·쓰기·만들기가 모두 거부된다.
+# 어느 사용자 폴더가 보이는지는 compose 의 마운트가 정한다.
+#include <tunables/global>
+
+profile runpulse-ai-engine flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  network,
+  unix,
+
+  signal (receive) peer=unconfined,
+  signal (receive) peer=runc,
+  signal (send,receive) peer=runpulse-ai-engine,
+  ptrace (trace,read,tracedby,readby) peer=runpulse-ai-engine,
+
+  # 컨테이너 자체의 파일. 루트 파일시스템은 Docker 가 읽기 전용으로 연다.
+  / r,
+  /{bin,sbin,lib,lib64,usr,etc,opt,var,run,srv,mnt,media,root,boot}/{,**} rmix,
+  /dev/{,**} rw,
+  /sys/{,**} r,
+  /tmp/{,**} rwlkmix,
+  /home/ r,
+  /home/engine/{,**} rwlkmix,
+
+  # 앱 — 여기에 없는 /app 아래 경로는 전부 거부된다.
+  /app/ r,
+  /app/src/{,**} r,
+  /app/data/ r,
+  /app/data/users/ r,
+  /app/data/users/*/ r,
+  /app/data/users/*/running.db rwk,
+  /app/data/users/*/running.db-{wal,shm,journal} rwk,
+
+  # /proc — Docker 기본 규칙과 같은 쓰기 제한.
+  @{PROC}/{,**} rw,
+  deny @{PROC}/* w,
+  deny @{PROC}/{[^1-9],[^1-9][^0-9],[^1-9s][^0-9y][^0-9s],[^1-9][^0-9][^0-9][^0-9/]*}/** w,
+  deny @{PROC}/sys/** w,
+  deny @{PROC}/sysrq-trigger rwklx,
+  deny @{PROC}/kcore rwklx,
+  deny mount,
+}

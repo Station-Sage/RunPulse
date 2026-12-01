@@ -1,7 +1,7 @@
 services:
   runpulse:
     build: .
-    # AI 워커(호스트 ubuntu)와 같은 uid 로 DB/WAL 소유권 일치 (V2-AI-CLAUDE-QUEUE E1)
+    # AI 코치 엔진(ai-engine)과 같은 uid 로 DB/WAL 소유권 일치 (V2-AI-CLAUDE-QUEUE E1)
     user: "1001:1001"
     ports:
       - "80:18080"
@@ -15,4 +15,98 @@ services:
     environment:
     - PYTHONUNBUFFERED=1
     - TZ=Asia/Seoul
+    # gunicorn 관리 소켓(gunicornc)을 쓰지 않는다 — uid 1001 은 HOME 이 / 라 소켓 폴더를 만들 수 없어 기동마다 오류가 난다.
+    - GUNICORN_CMD_ARGS=--no-control-socket
     restart: unless-stopped
+
+  # AI 코치 엔진(ADR-083) — ai_jobs 큐를 처리하는 `src.ai_worker`. 앱과는 DB 파일로만 통신한다.
+  # 보이는 것: src/(읽기), 대상 사용자 폴더 1개, 토큰 파일, 자기 세션 볼륨. 나가는 길은 ai-proxy 하나.
+  # 대상 사용자(CQ_UIDS 와 그 폴더 마운트)는 git 밖 docker-compose.override.yml 에 둔다(deploy/ai-worker/README.md).
+  ai-engine:
+    build:
+      context: ./deploy/ai-worker
+      target: engine
+    image: runpulse-ai-engine
+    user: "1001:1001"
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      - apparmor=runpulse-ai-engine   # 앱 폴더에서 running.db 와 src 만 — 규칙을 먼저 설치해야 시작한다
+    mem_limit: 2g
+    pids_limit: 256
+    stop_grace_period: 90s            # 진행 중인 답변을 마칠 시간
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    environment:
+      TZ: Asia/Seoul
+      RUNPULSE_ROOT: /app
+      CQ_CONCURRENCY: "2"
+      CQ_TOKEN_FILE: /run/secrets/claude-token
+      HTTPS_PROXY: http://10.231.78.2:3128
+      HTTP_PROXY: http://10.231.78.2:3128
+      NO_PROXY: localhost,127.0.0.1
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+      DISABLE_AUTOUPDATER: "1"
+    volumes:
+      - ./src:/app/src:ro
+      - ai_engine_home:/home/engine
+      - type: bind
+        source: ${HOME}/.config/runpulse-ai/claude-token
+        target: /run/secrets/claude-token
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      ai_internal:
+        ipv4_address: 10.231.78.10
+    depends_on: [ai-proxy]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  # 코치 엔진의 문지기 — api.anthropic.com:443 만 통과시킨다.
+  ai-proxy:
+    build:
+      context: ./deploy/ai-worker
+      target: proxy
+    image: runpulse-ai-proxy
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+    environment:
+      PROXY_LISTEN: 10.231.78.2:3128
+    networks:
+      ai_internal:
+        ipv4_address: 10.231.78.2
+      ai_egress: {}
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+networks:
+  # 코치 엔진 전용망 — 바깥 경로가 없고, isolated 라서 서버에도 이 망의 주소가 없다.
+  ai_internal:
+    driver: bridge
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config:
+        - subnet: 10.231.78.0/24
+  ai_egress:
+    driver: bridge
+
+volumes:
+  ai_engine_home:

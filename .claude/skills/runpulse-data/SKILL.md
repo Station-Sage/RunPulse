@@ -68,15 +68,10 @@ user-invocable: false
 
 ## 연결 (로컬 stdio, 읽기 전용)
 
-프로젝트 `.mcp.json`(gitignore 대상)에 추가:
+MCP 서버는 망이 없는 일회용 컨테이너에서 실행한다(ADR-083, 호스트에서 `python3 -m src.mcp_server` 를 띄우지 않는다).
+등록 명령은 `deploy/ai-worker/README.md` 의 "대화 세션의 MCP". 설정은 홈의 local 범위에 두고 저장소의 `.mcp.json` 은 쓰지 않는다.
 
-    "runpulse": {
-      "command": "python3", "args": ["-m", "src.mcp_server"],
-      "cwd": "/home/ubuntu/projects/RunPulse",
-      "env": {"RUNPULSE_USER_ID": "pansongit@gmail.com"}
-    }
-
-`RUNPULSE_USER_ID`가 없으면 서버는 시작하지 않는다. 
+`RUNPULSE_USER_ID`가 없으면 서버는 시작하지 않는다.
 
 ### 원격 연결 (Streamable HTTP)
 서버가 `mcp_remote.enabled=true`이고 CF Access `/mcp` 정책이 적용된 뒤에만 동작한다(ADR-034). 토큰은 설정 > "외부 AI 연결" 카드 또는 `docker compose exec runpulse python scripts/mcp_token.py issue --user <id> --label <이름>`으로 발급(원문은 1회만 표시).

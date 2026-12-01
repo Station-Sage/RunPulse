@@ -622,3 +622,18 @@
   - conftest 가 수집 전에 데이터·설정 루트를 세션 임시 폴더로 바꾸고, 저장소의 `data/`·`config.json`·`.env`·`.mcp.json` 접근은 실패시킨다(`tests/data_guard.py`).
   - 실데이터를 읽던 테스트(`test_integration_realdb.py`, `test_phase1_schema.py` 의 실 DB 클래스)와 실 DB 픽스처는 지운다.
 - 한계: 가드는 pytest 프로세스 안만 본다(하위 프로세스는 막지 않는다). 실데이터의 값 범위와 이행 뒤 데이터 보존은 더는 테스트가 확인하지 않는다.
+
+## ADR-083: AI 코치 엔진과 MCP 서버는 컨테이너에서 실행한다 (2026-12-01, SEPARATION-R5)
+
+- 배경: 코치 엔진(`src.ai_worker`)은 호스트 서비스였고 MCP 서버를 호스트에서 띄웠다. docker 그룹이라 앱 코드가 서버 전체에 닿을 수 있었고, 인증 없는 콘솔 API 도 부를 수 있었다. 앱 코드 자동 배포를 켜기 전에 옮겨야 한다.
+- 결정(사용자):
+  - compose 서비스 `ai-engine`·`ai-proxy` 를 `docker-compose.yml` 에 두어 앱과 함께 띄운다. 구성·설치는 `deploy/ai-worker/README.md`.
+  - 외부 접속은 전용 내부망(isolated)과 전용 프록시로 `api.anthropic.com:443` 만. 프록시는 콘솔 실행기의 것을 복사해 따로 관리한다.
+  - Claude 토큰은 앱 전용으로 발급해 파일로 읽기 연결하고, CLI 환경에만 넣는다(`CQ_TOKEN_FILE`).
+  - 연결하는 데이터는 대상 사용자 폴더 하나다. AppArmor 허용 목록(`runpulse-ai-engine`)이 앱 폴더에서 `src` 와 `running.db`(-wal·-shm·-journal)만 열게 한다. 덮기(마스크)는 새로 생기는 파일을 못 가려 쓰지 않는다.
+  - 대화형 세션의 MCP 도 같은 이미지·규칙의 망 없는 일회용 컨테이너로 실행하고, 설정은 저장소 밖(홈의 local 범위)에 둔다. `.mcp.json` 의 자동 승인은 없앤다.
+  - gunicorn 관리 소켓은 끈다(`--no-control-socket`).
+- 함께 고친 것: `--resume` 한 세션을 CLI 가 찾지 못하면 새 세션으로 이어 간다. 전에는 `error_during_execution` 결과를 폴백으로 보지 않아, 세션 파일이 정리·이전된 코치 스레드가 계속 실패했다.
+- 한계: 앱(웹) 컨테이너는 인터넷이 열려 있고 같은 데이터를 가진다. 앱 컨테이너가 앱 폴더(compose 파일 등)를 쓸 수 있는 범위의 제한은 후속 작업이다. 코치 엔진의 코드는 토큰과 대상 사용자의 `running.db` 에 접근한다.
+- V2-AI-CLAUDE-QUEUE 의 "호스트 systemd 워커" 구성은 이 결정으로 바뀐다. `deploy/runpulse-ai-worker.service` 는 되돌리기용으로 남긴다.
+

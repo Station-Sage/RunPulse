@@ -2215,13 +2215,17 @@
 
 - functions: S, test_standalone_triggers, test_and_needs_two_members, test_missing_signal_ignored, test_intensity, test_primary_order, test_classify_roles
 
-### `test_ai_cli_runner.py` (104줄) — ai_worker.cli_runner — argv·stream-json 파싱·쿼터 감지·서브프로세스 마감/취소.
+### `test_ai_cli_runner.py` (137줄) — ai_worker.cli_runner — argv·stream-json 파싱·쿼터 감지·서브프로세스 마감/취소.
 
-- functions: test_feed_success, test_feed_quota_via_rate_limit_event, test_feed_quota_via_error_result, test_feed_non_quota_error, test_parse_line_ignores_noise, test_build_argv_isolation_and_sessions, test_build_mcp_config_pins_uid, test_run_collects_result, test_run_deadline_kills, test_run_cancel, test_run_no_result
+- functions: test_feed_success, test_feed_quota_via_rate_limit_event, test_feed_quota_via_error_result, test_feed_non_quota_error, test_parse_line_ignores_noise, test_build_argv_isolation_and_sessions, test_build_mcp_config_pins_uid, test_run_collects_result, test_run_deadline_kills, test_run_cancel, test_run_no_result, test_build_mcp_config_uses_running_interpreter, test_feed_marks_missing_session, test_cli_env_passes_only_listed_names, test_cli_env_reads_token_file
 
 ### `test_ai_context.py` (149줄) — tests/test_ai_context.py — Phase 5-D AI 컨텍스트 빌더 테스트.
 
 - functions: conn, test_build_context_today_activity, test_build_context_no_activity, test_build_context_fitness, test_build_context_no_data_graceful, test_format_context_text_is_string, test_format_context_text_no_data_graceful, test_format_activity_context_is_string, test_format_activity_context_missing_activity, test_rule_based_response_does_not_raise, test_rule_based_response_no_data_graceful, test_legacy_reexport_paths_identical
+
+### `test_ai_engine_proxy.py` (175줄) — deploy/ai-worker/proxy.py — 코치 엔진 프록시의 목적지·SNI·주소 제한과 터널 동작(네트워크·Docker 없이).
+
+- functions: real_hello, vec, hello, sni, record, feed, test_sni_from_real_client_hello, test_hello_split_across_records_is_reassembled, test_bad_client_hello_is_denied, test_bad_tls_records_are_denied, test_connect_line_must_match_exactly, test_only_public_addresses, test_resolve_rejects_private_result, run_tunnel, test_tunnel_forwards_matching_sni, test_tunnel_drops_other_sni_before_upstream, test_other_target_gets_403
 
 ### `test_ai_queue_api.py` (87줄) — claude_queue 클라이언트·상태/핑 API.
 
@@ -2231,9 +2235,9 @@
 
 - functions: db, test_v48_idempotent_and_checks, test_claim_order_priority_then_id, test_claim_sets_running_and_attempts, test_claim_race_no_double_claim, test_claim_skips_expired_and_cancelled, test_finish_only_from_running, test_recover_stale_requeue_then_fail, test_recover_on_startup_by_worker_id, test_heartbeat_keeps_alive, test_progress_and_cancel_flag, test_pause_and_worker_available, test_purge_bodies
 
-### `test_ai_session_pool.py` (118줄) — session_pool — 상주 세션 다중 턴·재개·퇴역·취소·툴 상한 (가짜 CLI).
+### `test_ai_session_pool.py` (141줄) — session_pool — 상주 세션 다중 턴·재개·퇴역·취소·툴 상한 (가짜 CLI).
 
-- functions: argv_for, mk, turn, row, test_multi_turn_same_process, test_retire_reasons, test_seed_prompt_limits, test_retire_starts_new_session, test_resume_failure_marks_broken_and_reseeds, test_tool_cap_interrupts, test_cancel_interrupts_and_keeps_process, test_deadline_kills_process, test_pool_lru_and_idle_reap
+- functions: argv_for, mk, turn, row, test_multi_turn_same_process, test_retire_reasons, test_seed_prompt_limits, test_retire_starts_new_session, test_resume_failure_marks_broken_and_reseeds, test_tool_cap_interrupts, test_cancel_interrupts_and_keeps_process, test_deadline_kills_process, test_pool_lru_and_idle_reap, test_missing_session_starts_new_one, test_other_execution_error_keeps_the_session
 
 ### `test_ai_settings.py` (116줄) — ai_settings_service + /data/settings/ai 라우트 — 키 값 비노출, PATCH 검증, 사용량, 연결 테스트.
 
@@ -2286,17 +2290,17 @@
 
 - functions: conn, test_present_or_warm_schedules_once_and_not_on_hit, test_present_or_warm_memory_db_never_schedules, test_today_adjust_rule_then_ai, test_today_reason_ai_cached_and_stale_on_fact_change, test_today_hold_reason_item, test_today_health_reason_redacted_for_ai, test_today_no_reason_no_wording, test_impact_lines_parity_with_old_frontend, test_impact_attach_rule_ai_and_hash, test_impact_attach_none, test_story_rule_then_ai_then_stale, test_story_no_records_and_future_have_no_item, test_story_current_periods, test_collectors_run_on_db, test_warm_after_sync_runs_all_surfaces, test_story_warm_end_to_end_and_invalid_falls_back
 
-### `test_ai_worker_coach_session.py` (79줄) — ai_worker 코치 스레드 — 상주 세션 풀 연동, ai_sessions 갱신, 퇴역·복구 (가짜 CLI).
+### `test_ai_worker_coach_session.py` (93줄) — ai_worker 코치 스레드 — 상주 세션 풀 연동, ai_sessions 갱신, 퇴역·복구 (가짜 CLI).
 
-- functions: env, test_multi_turn_updates_session, test_forced_retire_new_session, test_restart_resumes_active_session
+- functions: env, test_multi_turn_updates_session, test_forced_retire_new_session, test_restart_resumes_active_session, test_lost_transcript_replaces_the_session_row
 
 ### `test_ai_worker_housekeeping.py` (24줄) — 워커 jsonl 정리.
 
 - functions: test_purge_transcripts_removes_only_old_jsonl, test_purge_transcripts_missing_dir
 
-### `test_ai_worker_main.py` (139줄) — ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner).
+### `test_ai_worker_main.py` (153줄) — ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner).
 
-- functions: env, test_tick_runs_job_done, test_concurrency_limit, test_quota_pauses_and_fails_job, test_self_pause_after_consecutive_errors, test_cancel_marks_cancelled, test_bad_input_fails_without_retry, test_read_job_builds_mcp_config_with_uid, test_preflight_cli_missing, test_preflight_work_dir_must_be_empty, test_preflight_version_unsupported
+- functions: env, test_tick_runs_job_done, test_concurrency_limit, test_quota_pauses_and_fails_job, test_self_pause_after_consecutive_errors, test_cancel_marks_cancelled, test_bad_input_fails_without_retry, test_read_job_builds_mcp_config_with_uid, test_preflight_cli_missing, test_preflight_work_dir_must_be_empty, test_preflight_version_unsupported, test_preflight_token_file
 
 ### `test_algo_changelog.py` (45줄) — algo_changelog 계약 테스트 — Calculator 버전과 변경 이력의 일치를 강제.
 
@@ -2335,7 +2339,7 @@
 
 - functions: ctx, test_list_open, test_invalid_state, test_seen_then_dismiss, test_checkin_hook_creates_pain_event
 
-### `test_api_library.py` (448줄) — tests/test_api_library.py — GET /api/v1/library/activities(+:id, +:id/streams, /metrics/:slug) 테스트.
+### `test_api_library.py` (451줄) — tests/test_api_library.py — GET /api/v1/library/activities(+:id, +:id/streams, /metrics/:slug) 테스트.
 
 - functions: mini_app, test_list_activities_default, test_list_activities_sport_filter, test_list_activities_search_filter, test_list_activities_dist_min_filter, test_list_activities_dist_min_invalid, test_get_activity_detail, test_get_activity_detail_not_found, test_get_activity_streams, test_get_activity_streams_unknown_id_404, test_non_integer_activity_id_json_400, test_unknown_activity_subpath_json_404_and_static_routes_intact, test_get_activity_streams_returns_meta, test_get_activity_detail_etag_304_on_revalidate, test_get_activity_streams_etag_304_on_revalidate, metric_app, test_get_metric_breakdown_200, test_get_metric_breakdown_404, test_get_metric_breakdown_missing_scope_id, test_get_metric_breakdown_default_scope_type, test_get_activity_providers_200, test_get_activity_providers_404, test_get_metrics_browser_200, test_get_metrics_browser_no_date, test_get_metric_trend_200, test_get_metric_trend_404, test_get_wellness_200, test_get_wellness_no_date, test_get_wellness_bad_date_400, test_get_wellness_future_date_clamped_to_today, test_get_wellness_trend_bad_end_400, test_get_wellness_trend_200, test_get_wellness_trend_invalid_days, test_get_providers_matrix_200, test_get_providers_matrix_invalid_days, test_get_providers_pairs_route, test_get_providers_coverage_200, test_get_activity_detail_streams_opt_in
 
@@ -4274,7 +4278,7 @@
 - functions: run
 
 ---
-총 942개 파일
+총 943개 파일
 
 ## docstring 누락
 

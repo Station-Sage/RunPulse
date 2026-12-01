@@ -1,3 +1,4 @@
+# 옛 방식(호스트 실행) — ADR-083 부터 코치 엔진은 컨테이너에서 실행한다(deploy/ai-worker/). 되돌릴 때만 쓴다.
 # 설치: cp deploy/runpulse-ai-worker.service ~/.config/systemd/user/ && loginctl enable-linger ubuntu
 #       mkdir -p ~/.local/state/runpulse-ai/work   # WorkingDirectory 는 ExecStartPre 전에 필요
 #       systemctl --user daemon-reload && systemctl --user enable --now runpulse-ai-worker
