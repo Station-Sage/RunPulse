@@ -219,3 +219,13 @@ def test_message_job_cancel_and_close(db):
     assert not q.close_job(c, running, "queued", "failed", "x")
     assert q.close_job(c, running, "running", "failed", "stale") and q.request_cancel(c, 999) is None
     assert not q.finish(c, running, "done", result_text="late")   # 앱이 마감한 job 은 덮지 않는다
+
+
+def test_stale_job_a_screen_waits_for_is_not_sent_again(db):
+    _, c = db
+    i = _job(c, kind="deep_analysis", message_id=7)
+    t0 = q.now_iso()
+    q.claim(c, "w", now=t0)
+    assert q.recover_stale(c, now=q.shift(t0, 90)) == {"requeued": 0, "failed": 1}
+    assert tuple(c.execute("SELECT state,error_reason,attempts FROM ai_jobs WHERE id=?", (i,)).fetchone()) == (
+        "failed", "stale", 1)

@@ -1,5 +1,6 @@
 """ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner)."""
 import json
+import sys
 import threading
 import time
 
@@ -268,3 +269,12 @@ def _until(condition, seconds=10.0):
     while not condition():
         assert time.monotonic() < end, "시간 안에 조건이 맞지 않음"
         time.sleep(0.05)
+
+
+def test_one_shot_run_reports_progress_even_if_output_stops(tmp_path):
+    tool = {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "mcp__runpulse__get_wellness"}]}}
+    script = f"import sys, time; print({json.dumps(json.dumps(tool))}, flush=True); time.sleep(2.5)"
+    seen = []
+    cr.run([sys.executable, "-c", script], prompt="", cwd=str(tmp_path), env=None, deadline_sec=20,
+           on_progress=lambda res: seen.append((time.monotonic(), list(res.tool_names))))
+    assert seen and seen[0][1] == ["get_wellness"] and time.monotonic() - seen[0][0] > 0.8   # 끝나기 전에

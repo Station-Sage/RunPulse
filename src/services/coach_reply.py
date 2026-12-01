@@ -85,7 +85,7 @@ def generate_reply(conn: sqlite3.Connection, thread_id: int, assistant_id: int, 
         return row_view(conn, assistant_id)
     if (cancelled and cancelled()) or result.engine.status == "cancelled":
         status = "cancelled"
-        result = ChatResult("", engine_for_stopped(result.engine.attempts), as_of=result.as_of)
+        result = ChatResult("", engine_for_stopped(result.engine.attempts))
     elif result.engine.status == "error":
         status = "error"
     else:

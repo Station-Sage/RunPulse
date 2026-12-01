@@ -39,6 +39,9 @@ for line in sys.stdin:
                     out({"type": "result", "subtype": "success", "session_id": sid, "result": None, "usage": {}})
                     break
         continue
+    if "HOLDTOOL" in ask:   # 조회를 알린 뒤 한동안 아무것도 내지 않는다
+        out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "mcp__runpulse__get_wellness"}]}})
+        time.sleep(4)
     if "DEAF" in ask:   # interrupt 를 무시하고 답도 늦게 낸다
         time.sleep(30)
     for _ in range(8 if "STREAM" in ask else 0):

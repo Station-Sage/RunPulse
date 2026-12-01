@@ -246,6 +246,7 @@ class SessionPool:
         sel = selectors.DefaultSelector()
         sel.register(r.proc.stdout, selectors.EVENT_READ)
         start = last = time.monotonic()
+        told = 0   # 마지막으로 알린 때의 이벤트 수
         stop_reason, stop_at = None, 0.0
         try:
             while not res.got_result:
@@ -275,11 +276,12 @@ class SessionPool:
                         r.buf = rest
                         if ev:
                             cr.feed(res, ev)
-                    if on_progress and now - last >= 1.0:
-                        last = now
-                        on_progress(res)
                 elif not r.alive():
                     break
+                # 새 출력이 있으면 1초 간격으로 알린다 — 뒤에 아무것도 안 와도(긴 조회) 마지막 상태가 남는다
+                if on_progress and res.events != told and time.monotonic() - last >= 1.0:
+                    last, told = time.monotonic(), res.events
+                    on_progress(res)
         finally:
             sel.close()
         if stop_reason:

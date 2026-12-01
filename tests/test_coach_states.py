@@ -170,6 +170,14 @@ def test_answer_goes_through_the_engine(db, engines):
     assert {s.get("phase") for s in _stages(mid)} & {"queued", "working"}
 
 
+def test_a_long_data_lookup_is_shown_as_such(db, engines):
+    """조회를 알린 뒤 조용해도 "데이터 확인 중" 이 저장된다."""
+    engines().start()
+    _, mid = _send(db, "HOLDTOOL 회복 상태")
+    assert _wait(lambda: _progress(db, mid).get("label") == "데이터 확인 중: get_wellness", 3.5)
+    assert _finished(db, mid) and _view(db, mid)["status"] == "done"
+
+
 def test_engine_off_fails_with_reason_and_no_rule_answer(db):
     _, mid = _send(db, "안녕")
     assert _finished(db, mid)
@@ -177,6 +185,7 @@ def test_engine_off_fails_with_reason_and_no_rule_answer(db):
     assert view["status"] == "error" and view["content"] == ""
     assert view["engine"]["reason"] == "engine_off"
     assert view["engine"]["label"] == "답변을 만들지 못했어요 (코치 엔진 꺼짐)"
+    assert view["as_of"] is None
     assert _jobs(db, mid) == []
 
 

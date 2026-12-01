@@ -176,6 +176,7 @@ def run(argv: list[str], *, prompt: str, cwd: str, env: dict | None, deadline_se
     except OSError:
         pass
     start = last = time.monotonic()
+    told = 0   # 마지막으로 알린 때의 이벤트 수
     import selectors
     sel = selectors.DefaultSelector()
     sel.register(proc.stdout, selectors.EVENT_READ)
@@ -198,11 +199,12 @@ def run(argv: list[str], *, prompt: str, cwd: str, env: dict | None, deadline_se
                 ev = parse_line(line)
                 if ev:
                     feed(res, ev)
-                    if on_progress and now - last >= progress_every_sec:
-                        last = now
-                        on_progress(res)
             elif proc.poll() is not None:
                 break
+            # 새 출력이 있으면 간격을 두고 알린다 — 뒤에 아무것도 안 와도 마지막 상태가 남는다
+            if on_progress and res.events != told and time.monotonic() - last >= progress_every_sec:
+                last, told = time.monotonic(), res.events
+                on_progress(res)
         finished = True
     finally:
         sel.close()

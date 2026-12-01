@@ -126,9 +126,9 @@ def chat_result(
     as_of = date.today().isoformat()
     if not rule_on_failure:
         if (cancelled is not None and cancelled()) or any(a.reason == "cancelled" for a in attempts):
-            return ChatResult("", engine_for_stopped(attempts), as_of=as_of)
+            return ChatResult("", engine_for_stopped(attempts))
         if attempts and not (text and used):
-            return ChatResult("", engine_for_failure(attempts), as_of=as_of)
+            return ChatResult("", engine_for_failure(attempts))   # 답이 없으니 기준 시각도 없다
     if text and used:
         if used == CLAUDE_QUEUE and job:   # 이어 기다린 job 은 보낼 때의 전송 범위
             sent_scope = job["result"].get("sent_scope", sent_scope)

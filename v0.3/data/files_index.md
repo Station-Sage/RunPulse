@@ -2267,9 +2267,9 @@
 
 - functions: dbp, test_enabled_for, test_status_worker_down, test_run_job_timeout_when_nobody_claims, test_run_job_done, test_ping_api_disabled_and_origin, test_status_api_reports_worker_and_jobs
 
-### `test_ai_queue_store.py` (221줄) — ai_worker.queue_store + coach.db 의 AI 작업 표 — claim 경합·정체 회수·만료·일시정지·CHECK 제약.
+### `test_ai_queue_store.py` (231줄) — ai_worker.queue_store + coach.db 의 AI 작업 표 — claim 경합·정체 회수·만료·일시정지·CHECK 제약.
 
-- functions: db, test_schema_idempotent_and_checks, test_claim_order_priority_then_id, test_claim_sets_running_and_attempts, test_claim_race_no_double_claim, test_claim_skips_expired_and_cancelled, test_finish_only_from_running, test_recover_stale_requeue_then_fail, test_stale_coach_job_is_not_sent_again, test_recover_on_startup_by_worker_id, test_heartbeat_keeps_alive, test_progress_and_cancel_flag, test_pause_and_worker_available, test_purge_bodies, test_priority_by_kind_coach_first, test_claim_waits_for_the_previous_question_of_the_same_thread, test_claim_coach_only_skips_background, test_progress_news_changes_only_when_progress_changes, test_message_job_cancel_and_close
+- functions: db, test_schema_idempotent_and_checks, test_claim_order_priority_then_id, test_claim_sets_running_and_attempts, test_claim_race_no_double_claim, test_claim_skips_expired_and_cancelled, test_finish_only_from_running, test_recover_stale_requeue_then_fail, test_stale_coach_job_is_not_sent_again, test_recover_on_startup_by_worker_id, test_heartbeat_keeps_alive, test_progress_and_cancel_flag, test_pause_and_worker_available, test_purge_bodies, test_priority_by_kind_coach_first, test_claim_waits_for_the_previous_question_of_the_same_thread, test_claim_coach_only_skips_background, test_progress_news_changes_only_when_progress_changes, test_message_job_cancel_and_close, test_stale_job_a_screen_waits_for_is_not_sent_again
 
 ### `test_ai_session_pool.py` (195줄) — session_pool — 상주 세션 다중 턴·재개·퇴역·취소·툴 상한 (가짜 CLI).
 
@@ -2334,10 +2334,10 @@
 
 - functions: test_purge_transcripts_removes_only_old_jsonl, test_purge_transcripts_missing_dir
 
-### `test_ai_worker_main.py` (270줄) — ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner).
+### `test_ai_worker_main.py` (280줄) — ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner).
 
 - class **_Pool**: submit
-- functions: env, test_tick_runs_job_done, test_concurrency_limit, test_quota_pauses_and_fails_job, test_self_pause_after_consecutive_errors, test_cancel_marks_cancelled, test_bad_input_fails_without_retry, test_read_job_builds_mcp_config_with_uid, test_preflight_cli_missing, test_preflight_work_dir_must_be_empty, test_preflight_version_unsupported, test_preflight_token_file, test_preflight_refuses_without_live_coach_db_and_does_not_create_it, test_preflight_requires_readable_running_db, test_preflight_failure_is_recorded_when_coach_db_is_ready, test_preflight_does_not_need_write_access_to_running_db, test_one_slot_is_kept_for_coach_questions, test_two_coach_questions_may_use_both_slots, test_tick_without_claim_only_beats, test_deadline_is_capped_by_expiry, test_heartbeat_continues_while_finishing_after_stop_signal
+- functions: env, test_tick_runs_job_done, test_concurrency_limit, test_quota_pauses_and_fails_job, test_self_pause_after_consecutive_errors, test_cancel_marks_cancelled, test_bad_input_fails_without_retry, test_read_job_builds_mcp_config_with_uid, test_preflight_cli_missing, test_preflight_work_dir_must_be_empty, test_preflight_version_unsupported, test_preflight_token_file, test_preflight_refuses_without_live_coach_db_and_does_not_create_it, test_preflight_requires_readable_running_db, test_preflight_failure_is_recorded_when_coach_db_is_ready, test_preflight_does_not_need_write_access_to_running_db, test_one_slot_is_kept_for_coach_questions, test_two_coach_questions_may_use_both_slots, test_tick_without_claim_only_beats, test_deadline_is_capped_by_expiry, test_heartbeat_continues_while_finishing_after_stop_signal, test_one_shot_run_reports_progress_even_if_output_stops
 
 ### `test_algo_changelog.py` (45줄) — algo_changelog 계약 테스트 — Calculator 버전과 변경 이력의 일치를 강제.
 
@@ -2644,10 +2644,10 @@
 - class **TestChipAndFollowups**: seen, test_chip_only_thread_uses_chip_text, test_followups_exclude_asked_chips, test_regenerate_keeps_chip_id, test_user_messages_have_no_followups
 - functions: create_thread, add_message
 
-### `test_coach_states.py` (376줄) — 코치 답의 화면 상태 = 서버 상태 (ADR-085) — 앱 실행기 + 코치 엔진(가짜 CLI)을 함께 돌려 확인한다.
+### `test_coach_states.py` (385줄) — 코치 답의 화면 상태 = 서버 상태 (ADR-085) — 앱 실행기 + 코치 엔진(가짜 CLI)을 함께 돌려 확인한다.
 
 - class **Engine**: start, beat, close
-- functions: db, engines, test_answer_goes_through_the_engine, test_engine_off_fails_with_reason_and_no_rule_answer, test_usage_limit_pause_is_a_definite_failure, test_definite_failure_switches_to_consented_provider, test_waiting_does_not_switch_and_shows_why, test_stop_waits_until_engine_has_stopped, test_stop_while_queued_is_immediate, test_queued_question_survives_a_silent_engine, test_running_job_with_silent_engine_fails, test_stop_with_dead_engine_ends_as_cancelled, test_time_limit_counts_from_the_question, test_restart_attaches_to_the_sent_job_without_sending_again, test_restart_stores_an_answer_that_already_finished_even_if_engine_is_off, test_rule_answer_comes_after_the_ai_job_stopped, test_same_thread_next_question_waits_for_the_previous_one, test_answer_made_during_recompute_is_marked, test_long_stream_says_bye_so_the_screen_reconnects
+- functions: db, engines, test_answer_goes_through_the_engine, test_a_long_data_lookup_is_shown_as_such, test_engine_off_fails_with_reason_and_no_rule_answer, test_usage_limit_pause_is_a_definite_failure, test_definite_failure_switches_to_consented_provider, test_waiting_does_not_switch_and_shows_why, test_stop_waits_until_engine_has_stopped, test_stop_while_queued_is_immediate, test_queued_question_survives_a_silent_engine, test_running_job_with_silent_engine_fails, test_stop_with_dead_engine_ends_as_cancelled, test_time_limit_counts_from_the_question, test_restart_attaches_to_the_sent_job_without_sending_again, test_restart_stores_an_answer_that_already_finished_even_if_engine_is_off, test_rule_answer_comes_after_the_ai_job_stopped, test_same_thread_next_question_waits_for_the_previous_one, test_answer_made_during_recompute_is_marked, test_long_stream_says_bye_so_the_screen_reconnects
 
 ### `test_config_sync_sources.py` (28줄) — 레거시 `<소스>_disabled` 키 마이그레이션과 is_source_enabled.
 
