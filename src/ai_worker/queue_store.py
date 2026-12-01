@@ -96,6 +96,7 @@ def recover_stale(conn: sqlite3.Connection, worker_id: str | None = None, now: s
                   stale_sec: int = STALE_SEC) -> dict[str, int]:
     """heartbeat 가 멈춘 running job 회수. attempts<MAX 면 queued, 아니면 failed(stale).
 
+    코치 질문은 Claude 에 한 번만 보낸다 — 다시 넣지 않고 바로 failed(stale) (ADR-084).
     worker_id 를 주면 기동 직후처럼 그 워커의 running 행을 heartbeat 와 무관하게 전부 회수한다.
     """
     ts = now or now_iso()
@@ -103,7 +104,7 @@ def recover_stale(conn: sqlite3.Connection, worker_id: str | None = None, now: s
     arg = worker_id if worker_id else _shift(ts, -stale_sec)
     requeued = conn.execute(
         f"UPDATE ai_jobs SET state='queued', worker_id=NULL, claimed_at=NULL, heartbeat_at=NULL"
-        f" WHERE state='running' AND attempts<? AND {cond}", (MAX_ATTEMPTS, arg)).rowcount
+        f" WHERE state='running' AND kind!='coach' AND attempts<? AND {cond}", (MAX_ATTEMPTS, arg)).rowcount
     failed = conn.execute(
         f"UPDATE ai_jobs SET state='failed', error_reason='stale', finished_at=?"
         f" WHERE state='running' AND {cond}", (ts, arg)).rowcount

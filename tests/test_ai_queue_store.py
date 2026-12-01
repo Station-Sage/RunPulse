@@ -107,6 +107,16 @@ def test_recover_stale_requeue_then_fail(db):
     assert tuple(r) == ("failed", "stale")
 
 
+def test_stale_coach_job_is_not_sent_again(db):
+    _, c = db
+    i = _job(c, kind="coach")
+    t0 = q.now_iso()
+    q.claim(c, "w", now=t0)
+    assert q.recover_stale(c, now=q._shift(t0, 90)) == {"requeued": 0, "failed": 1}
+    assert tuple(c.execute("SELECT state,error_reason,attempts FROM ai_jobs WHERE id=?", (i,)).fetchone()) == (
+        "failed", "stale", 1)
+
+
 def test_recover_on_startup_by_worker_id(db):
     _, c = db
     _job(c)

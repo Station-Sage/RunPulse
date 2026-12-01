@@ -163,7 +163,7 @@ def run(argv: list[str], *, prompt: str, cwd: str, env: dict | None, deadline_se
         should_cancel: Callable[[], bool] | None = None,
         on_progress: Callable[[RunResult], None] | None = None,
         progress_every_sec: float = 1.0) -> RunResult:
-    """CLI 를 실행해 stream-json 을 소비한다. 마감·취소 시 프로세스를 종료한다."""
+    """CLI 를 실행해 stream-json 을 소비한다. 마감·취소·예외 시 프로세스를 종료한다."""
     res = RunResult()
     proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             cwd=cwd, env=env, text=True, bufsize=1)
@@ -177,28 +177,35 @@ def run(argv: list[str], *, prompt: str, cwd: str, env: dict | None, deadline_se
     sel = selectors.DefaultSelector()
     sel.register(proc.stdout, selectors.EVENT_READ)
     reason = None
-    while True:
-        now = time.monotonic()
-        if now - start > deadline_sec:
-            reason = "deadline"
-        elif should_cancel and should_cancel():
-            reason = "cancelled"
-        if reason:
-            proc.kill()
-            break
-        if sel.select(timeout=0.5):
-            line = proc.stdout.readline()
-            if not line:
+    finished = False
+    try:
+        while True:
+            now = time.monotonic()
+            if now - start > deadline_sec:
+                reason = "deadline"
+            elif should_cancel and should_cancel():
+                reason = "cancelled"
+            if reason:
+                proc.kill()
                 break
-            ev = parse_line(line)
-            if ev:
-                feed(res, ev)
-                if on_progress and now - last >= progress_every_sec:
-                    last = now
-                    on_progress(res)
-        elif proc.poll() is not None:
-            break
-    sel.close()
+            if sel.select(timeout=0.5):
+                line = proc.stdout.readline()
+                if not line:
+                    break
+                ev = parse_line(line)
+                if ev:
+                    feed(res, ev)
+                    if on_progress and now - last >= progress_every_sec:
+                        last = now
+                        on_progress(res)
+            elif proc.poll() is not None:
+                break
+        finished = True
+    finally:
+        sel.close()
+        if not finished:   # 콜백 예외로 빠져나가면 CLI 를 남기지 않는다
+            proc.kill()
+            proc.wait()
     try:
         proc.wait(timeout=5)
     except subprocess.TimeoutExpired:

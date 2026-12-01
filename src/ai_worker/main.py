@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from src.ai_worker import cli_runner as cr
+from src.ai_worker import job_io as jio
 from src.ai_worker import queue_store as qs
 from src.ai_worker.housekeeping import purge_transcripts
 from src.ai_worker.session_pool import SessionPool
@@ -38,6 +39,7 @@ class Worker:
         self.cli_version = ""
         self.active: set[int] = set()
         self.consec_errors = 0
+        self.db_timeout = 5.0
         self.stop = threading.Event()
         self.started_at = qs.now_iso()
         self._lock = threading.Lock()
@@ -97,71 +99,87 @@ class Worker:
         return argv, str(inp.get("prompt", ""))
 
     def run_job(self, job: dict) -> None:
-        conn = qs.connect(self.db_path)
+        conn = qs.connect(self.db_path, timeout=self.db_timeout)
         jid = job["id"]
+        rep = None
         try:
+            rep = jio.Reporter(self.db_path, jid)
             try:
                 argv, prompt = self._prepare(job)
             except Exception as e:  # 잘못된 입력은 재시도 없이 실패
-                qs.finish(conn, jid, "failed", error_reason=f"bad_job:{type(e).__name__}")
+                self._finish(conn, jid, "failed", error_reason=f"bad_job:{type(e).__name__}")
                 return
             env = self._env()
             if job["kind"] == "coach" and job.get("thread_key"):
-                self._run_coach(conn, job)
+                self._run_coach(conn, job, rep)
                 return
             res = self.runner(
                 argv, prompt=prompt, cwd=str(self.work_dir), env=env,
                 deadline_sec=DEADLINE_SEC.get(job["kind"], 90),
-                should_cancel=lambda: qs.cancel_requested(conn, jid),
-                on_progress=lambda r: qs.update_progress(conn, jid, json.dumps({"tools": r.tool_names}), r.partial_text))
+                should_cancel=rep.cancelled, on_progress=rep.progress)
             self._settle(conn, job, res)
         except Exception as e:
-            qs.finish(conn, jid, "failed", error_reason=f"worker_exc:{type(e).__name__}")
+            self._finish(conn, jid, "failed", error_reason=f"worker_exc:{type(e).__name__}")
             self._count_error()
         finally:
+            # 결과를 저장할 때까지 active 에 남겨 heartbeat 를 이어 간다.
             with self._lock:
                 self.active.discard(jid)
+            if rep:
+                rep.close()
             conn.close()
 
-    def _run_coach(self, conn, job: dict) -> None:
+    def _run_coach(self, conn, job: dict, rep: jio.Reporter) -> None:
         """코치 스레드 한 턴 — 상주 세션 풀로 실행하고 ai_sessions 를 갱신한다."""
-        jid, key = job["id"], job["thread_key"]
+        key = job["thread_key"]
         inp = json.loads(job["input_json"] or "{}")
         row = qs.get_session(conn, key)
-        res, meta = self.sessions.run_turn(
-            key, argv_for=lambda sid, resume: self._prepare(job, (sid, resume))[0],
-            model=job["model"], ctx_hash=job.get("ctx_hash") or "", prompt=str(inp.get("prompt", "")),
-            session_row=row, deadline_sec=DEADLINE_SEC["coach"], history=inp.get("history") or [],
-            forced_retire=inp.get("retire"), should_cancel=lambda: qs.cancel_requested(conn, jid),
-            on_progress=lambda r: qs.update_progress(conn, jid, json.dumps({"tools": r.tool_names}), r.partial_text))
+
+        def broken(reason):
+            jio.retry_locked(lambda: qs.mark_session(conn, key, "broken", reason))
+
+        try:
+            res, meta = self.sessions.run_turn(
+                key, argv_for=lambda sid, resume: self._prepare(job, (sid, resume))[0],
+                model=job["model"], ctx_hash=job.get("ctx_hash") or "", prompt=str(inp.get("prompt", "")),
+                session_row=row, deadline_sec=DEADLINE_SEC["coach"], history=inp.get("history") or [],
+                forced_retire=inp.get("retire"), should_cancel=rep.cancelled, on_progress=rep.progress)
+        except Exception:
+            if row:
+                broken("turn_aborted")
+            raise
         sid = meta.get("session_id")
         if sid and not res.is_error:
             fresh = meta["event"] in ("new", "broken") or row is None or row["session_id"] != sid
             turns = 1 if fresh else (row["turns"] or 0) + 1
-            qs.save_session(conn, key, session_id=sid, model=job["model"], ctx_hash=job.get("ctx_hash"),
-                            turns=turns, ctx_tokens=res.tokens_in + res.cache_read + res.tokens_out,
-                            new_session=fresh)
-        elif row and (res.error_reason in ("no_result", "stdin_closed") or meta["event"] == "broken"):
-            qs.mark_session(conn, key, "broken", meta.get("retired_reason") or res.error_reason)
+            jio.retry_locked(lambda: qs.save_session(
+                conn, key, session_id=sid, model=job["model"], ctx_hash=job.get("ctx_hash"), turns=turns,
+                ctx_tokens=res.tokens_in + res.cache_read + res.tokens_out, new_session=fresh))
+        elif row and meta["event"] != "pool_busy" and (not res.got_result or meta["event"] == "broken"):
+            # 결과를 못 받은 세션은 어디까지 기록됐는지 알 수 없다 — 다음 질문은 새 세션
+            broken(meta.get("retired_reason") or res.error_reason)
         res.session_id = sid or res.session_id
         self._settle(conn, job, res)
+
+    def _finish(self, conn, jid: int, state: str, **kw) -> None:
+        jio.retry_locked(lambda: qs.finish(conn, jid, state, **kw))
 
     def _settle(self, conn, job: dict, res: cr.RunResult) -> None:
         jid = job["id"]
         common = dict(session_id=res.session_id, tokens_in=res.tokens_in, tokens_out=res.tokens_out,
                       cache_read=res.cache_read, tool_calls=res.tool_calls)
         if res.error_reason == "cancelled":
-            qs.finish(conn, jid, "cancelled", error_reason="cancelled", **common)
+            self._finish(conn, jid, "cancelled", error_reason="cancelled", **common)
         elif res.quota:
             until = res.quota_reset_at or cr.fallback_pause_until()
-            qs.set_paused(conn, self.worker_id, until, "quota")
-            qs.finish(conn, jid, "failed", error_reason="quota_sub", **common)
+            jio.retry_locked(lambda: qs.set_paused(conn, self.worker_id, until, "quota"))
+            self._finish(conn, jid, "failed", error_reason="quota_sub", **common)
         elif res.is_error:
-            qs.finish(conn, jid, "failed", error_reason=res.error_reason or "cli_error", **common)
+            self._finish(conn, jid, "failed", error_reason=res.error_reason or "cli_error", **common)
             self._count_error()
         else:
             self.consec_errors = 0
-            qs.finish(conn, jid, "done", result_text=res.text, **common)
+            self._finish(conn, jid, "done", result_text=res.text, **common)
 
     def _count_error(self) -> None:
         self.consec_errors += 1
@@ -169,7 +187,7 @@ class Worker:
             conn = qs.connect(self.db_path)
             try:
                 until = qs._shift(qs.now_iso(), SELF_PAUSE_SEC)
-                qs.set_paused(conn, self.worker_id, until, "consecutive_errors")
+                jio.retry_locked(lambda: qs.set_paused(conn, self.worker_id, until, "consecutive_errors"))
             finally:
                 conn.close()
             self.consec_errors = 0

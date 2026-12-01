@@ -1,4 +1,7 @@
-"""코치 대화용 상주 CLI 세션 풀 — 스레드당 `claude -p` 프로세스 1개를 stream-json 다중 턴으로 유지한다."""
+"""코치 대화용 상주 CLI 세션 풀 — 스레드당 `claude -p` 프로세스 1개를 stream-json 다중 턴으로 유지한다.
+
+답을 끝까지 받지 못한 프로세스(오류·중단·마감)와 앞 턴의 출력이 남은 프로세스는 다시 쓰지 않는다(ADR-084).
+"""
 from __future__ import annotations
 
 import json
@@ -19,6 +22,8 @@ CTX_CHANGE_IDLE_SEC = 6 * 3600
 TOOL_CAP = 6
 INTERRUPT_GRACE_SEC = 10
 RESUME_FAIL_SEC = 20
+ABORT_REASONS = ("deadline", "cancelled", "tool_cap")   # 턴을 중간에 끊은 사유
+TURN_OUTPUT = ("assistant", "result", "stream_event", "user")   # 한 턴에 속하는 출력
 
 ArgvBuilder = Callable[[str, bool], list[str]]
 
@@ -73,6 +78,7 @@ class SessionPool:
     def __init__(self, *, size: int = 2, idle_sec: float = 600, cwd: str, env: dict | None = None):
         self.size, self.idle_sec, self.cwd, self.env = size, idle_sec, cwd, env
         self.res: dict[str, Resident] = {}
+        self._lost: set[str] = set()   # 마지막 턴의 결과를 못 받은 스레드 — 그 세션은 재개하지 않는다
         self._glock = threading.Lock()
         self._tlocks: dict[str, threading.Lock] = {}
 
@@ -85,16 +91,37 @@ class SessionPool:
             return self._tlocks.setdefault(key, threading.Lock())
 
     # --- 프로세스 관리 ------------------------------------------------------
-    def _kill(self, key: str) -> None:
+    def _kill(self, key: str, *, hard: bool = False) -> None:
+        """프로세스를 끝낸다. hard 면 입력을 닫고 기다리지 않는다(만들던 답을 더 쓰지 않게)."""
         with self._glock:
             r = self.res.pop(key, None)
         if r and r.alive():
             try:
-                r.proc.stdin.close()
+                if hard:
+                    r.proc.kill()
+                else:
+                    r.proc.stdin.close()
                 r.proc.wait(timeout=3)
             except (OSError, subprocess.TimeoutExpired):
                 r.proc.kill()
                 r.proc.wait()
+
+    def _has_stale_output(self, r: Resident) -> bool:
+        """앞 턴에서 읽지 않은 출력이 남았는가 — 남은 채로 질문을 보내면 답이 한 칸 밀린다."""
+        sel = selectors.DefaultSelector()
+        sel.register(r.proc.stdout, selectors.EVENT_READ)
+        try:
+            while sel.select(timeout=0):
+                chunk = os.read(r.proc.stdout.fileno(), 65536)
+                if not chunk:
+                    break
+                r.buf += chunk
+        finally:
+            sel.close()
+        *lines, r.buf = r.buf.split(b"\n")
+        if r.buf.strip():
+            return True
+        return any((cr.parse_line(x.decode("utf-8", "replace")) or {}).get("type") in TURN_OUTPUT for x in lines)
 
     def reap_idle(self) -> list[str]:
         """유휴 초과·죽은 프로세스를 정리하고 정리한 thread_key 를 반환한다."""
@@ -147,46 +174,65 @@ class SessionPool:
             if r and not r.alive():
                 self._kill(key)
                 r = None
+            drop = None   # 세션을 어디까지 처리했는지 알 수 없는 사유 — 새 세션으로 잇는다
+            if r is not None and self._has_stale_output(r):
+                self._kill(key, hard=True)
+                r, drop = None, "stale_output"
+            elif r is None and key in self._lost:   # 같은 스레드의 뒤 질문은 옛 행을 들고 올 수 있다
+                drop = "aborted"
             fresh_prompt = prompt
             if r is None:
-                active = session_row is not None and session_row["state"] == "active" and not retire
+                active = session_row is not None and session_row["state"] == "active" and not retire and not drop
                 if active and session_row["turns"] > 0:
                     sid, resume = session_row["session_id"], True
                     meta["event"] = "resume"
                 else:
                     sid, resume = str(uuid.uuid4()), False
                     meta["event"] = "new"
+                    if drop:
+                        meta.update(event="broken", retired_reason=drop)
                     fresh_prompt = seed_prompt(history or [], prompt)
                 r = self._spawn(key, argv_for(sid, resume), sid, model, ctx_hash)
-                res = self._turn(r, fresh_prompt, deadline_sec, should_cancel, on_progress)
+                res = self._turn(key, r, fresh_prompt, deadline_sec, should_cancel, on_progress)
                 if resume and resume_failed(res):
                     self._kill(key)
                     sid = str(uuid.uuid4())
                     meta.update(event="broken", retired_reason="resume_failed")
                     r = self._spawn(key, argv_for(sid, False), sid, model, ctx_hash)
-                    res = self._turn(r, seed_prompt(history or [], prompt), deadline_sec, should_cancel, on_progress)
+                    res = self._turn(key, r, seed_prompt(history or [], prompt), deadline_sec, should_cancel,
+                                     on_progress)
             else:
-                res = self._turn(r, prompt, deadline_sec, should_cancel, on_progress)
+                res = self._turn(key, r, prompt, deadline_sec, should_cancel, on_progress)
             meta["session_id"] = r.session_id
-            if res.is_error and res.error_reason in ("deadline", "no_result", "tool_cap") or not r.alive():
+            if not r.alive():
                 self._kill(key)
             return res, meta
 
-    def _turn(self, r: Resident, prompt: str, deadline_sec: float, should_cancel, on_progress) -> cr.RunResult:
+    def _turn(self, key: str, r: Resident, prompt: str, deadline_sec: float, should_cancel,
+              on_progress) -> cr.RunResult:
         res = cr.RunResult()
+        complete = False
         r.busy = True
         try:
             line = json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}, ensure_ascii=False)
             try:
                 r.proc.stdin.write((line + "\n").encode())
                 r.proc.stdin.flush()
-            except OSError:
+            except (OSError, ValueError):   # ValueError: 유휴 정리가 방금 닫은 입력
                 res.is_error, res.error_reason = True, "stdin_closed"
                 return res
-            return self._read_until_result(r, res, deadline_sec, should_cancel, on_progress)
+            self._read_until_result(r, res, deadline_sec, should_cancel, on_progress)
+            complete = res.got_result and res.error_reason not in ABORT_REASONS
+            return res
         finally:
             r.busy = False
             r.last_used = time.monotonic()
+            if not complete:   # 예외가 올라가는 경우를 포함해, 끝까지 받지 못한 프로세스는 끝낸다
+                self._kill(key, hard=True)
+            if res.got_result:
+                self._lost.discard(key)
+            else:
+                self._lost.add(key)
 
     def _interrupt(self, r: Resident) -> None:
         msg = {"type": "control_request", "request_id": f"i{uuid.uuid4().hex[:8]}", "request": {"subtype": "interrupt"}}
@@ -221,7 +267,7 @@ class SessionPool:
                     if not chunk:
                         break
                     r.buf += chunk
-                    while b"\n" in r.buf:
+                    while b"\n" in r.buf and not res.got_result:   # 결과 뒤의 줄은 남겨 다음 턴에서 확인한다
                         raw, r.buf = r.buf.split(b"\n", 1)
                         ev = cr.parse_line(raw.decode("utf-8", "replace"))
                         if ev:
@@ -235,8 +281,6 @@ class SessionPool:
             sel.close()
         if stop_reason:
             res.is_error, res.error_reason = True, stop_reason
-            if not res.got_result:
-                res.error_reason = stop_reason if stop_reason != "deadline" else "deadline"
         elif not res.got_result:
             res.is_error, res.error_reason = True, "no_result"
         return res

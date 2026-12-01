@@ -4,6 +4,8 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
+
 from src.ai_worker import session_pool as sp
 
 FAKE = str(Path(__file__).parent / "fixtures" / "fake_claude.py")
@@ -87,18 +89,60 @@ def test_tool_cap_interrupts(tmp_path, monkeypatch):
     pool.close_all()
 
 
-def test_cancel_interrupts_and_keeps_process(tmp_path):
+def test_cancel_interrupts_and_discards_process(tmp_path):
     pool = mk(tmp_path)
     turn(pool, "coach:4", "warm")
-    pid = pool.res["coach:4"].proc.pid
+    proc = pool.res["coach:4"].proc
     flag = {"c": False}
     threading.Timer(0.5, lambda: flag.update(c=True)).start()
     t0 = time.monotonic()
     r, _ = turn(pool, "coach:4", "SLOW", row(), should_cancel=lambda: flag["c"], deadline_sec=20)
     assert r.error_reason == "cancelled" and time.monotonic() - t0 < 5
-    assert pool.res["coach:4"].alive() and pool.res["coach:4"].proc.pid == pid
-    r2, _ = turn(pool, "coach:4", "after", row())
-    assert not r2.is_error
+    assert "coach:4" not in pool.res and proc.poll() is not None
+    r2, m2 = turn(pool, "coach:4", "after", row())
+    assert r2.text == "turn1:after" and m2["event"] == "resume"   # 중단 결과를 받은 세션은 이어 간다
+    pool.close_all()
+
+
+def test_cancel_without_result_starts_new_session(tmp_path, monkeypatch):
+    """중단 뒤 유예 시간 안에 결과가 없으면 프로세스를 끝내고 그 세션을 재개하지 않는다."""
+    monkeypatch.setattr(sp, "INTERRUPT_GRACE_SEC", 0.5)
+    pool = mk(tmp_path)
+    turn(pool, "coach:8", "warm")
+    proc = pool.res["coach:8"].proc
+    r, _ = turn(pool, "coach:8", "DEAF", row(), should_cancel=lambda: True, deadline_sec=20)
+    assert r.error_reason == "cancelled" and not r.got_result and proc.poll() is not None
+    r2, m2 = turn(pool, "coach:8", "after", row(), history=[{"role": "user", "content": "old"}])
+    assert m2["event"] == "broken" and m2["retired_reason"] == "aborted" and m2["session_id"] != "s"
+    assert r2.text.startswith("turn1:이전 대화")
+    pool.close_all()
+
+
+def test_callback_error_discards_process_and_next_answer_is_its_own(tmp_path):
+    """답 도중 예외(예: 진행 기록 실패)가 올라와도 남은 출력이 다음 답이 되지 않는다."""
+    pool = mk(tmp_path)
+    turn(pool, "coach:9", "warm")
+    proc = pool.res["coach:9"].proc
+
+    def boom(_res):
+        raise RuntimeError("database is locked")
+    with pytest.raises(RuntimeError):
+        turn(pool, "coach:9", "STREAM one", row(), on_progress=boom)
+    assert "coach:9" not in pool.res and proc.poll() is not None
+    r2, m2 = turn(pool, "coach:9", "two", row())
+    assert r2.text == "turn1:two" and m2["event"] == "broken"
+    pool.close_all()
+
+
+def test_leftover_output_replaces_process(tmp_path):
+    pool = mk(tmp_path)
+    r1, m1 = turn(pool, "coach:10", "TAIL")
+    assert r1.text == "turn1:TAIL"
+    proc = pool.res["coach:10"].proc
+    time.sleep(0.8)
+    r2, m2 = turn(pool, "coach:10", "next", row(session_id=m1["session_id"]))
+    assert r2.text.endswith("next") and "leftover" not in r2.text and proc.poll() is not None
+    assert m2["event"] == "broken" and m2["retired_reason"] == "stale_output"
     pool.close_all()
 
 

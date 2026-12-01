@@ -38,8 +38,16 @@ for line in sys.stdin:
                     out({"type": "result", "subtype": "success", "session_id": sid, "result": None, "usage": {}})
                     break
         continue
+    if "DEAF" in text:   # interrupt 를 무시하고 답도 늦게 낸다
+        time.sleep(30)
+    for _ in range(8 if "STREAM" in text else 0):
+        out({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "s"}}})
+        time.sleep(0.25)
     for _ in range(3 if "TOOLS" in text else 0):
         out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "x"}]}})
     out({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "a"}}})
     out({"type": "result", "subtype": "success", "session_id": sid, "result": f"turn{turn}:{text[:20]}",
          "usage": {"input_tokens": 10, "output_tokens": 5}})
+    if "TAIL" in text:   # 턴이 끝난 뒤 남는 출력
+        time.sleep(0.3)
+        out({"type": "result", "subtype": "success", "session_id": sid, "result": "leftover", "usage": {}})
