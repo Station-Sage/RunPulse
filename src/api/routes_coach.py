@@ -8,6 +8,7 @@ import sqlite3
 
 from flask import Response, request, stream_with_context
 
+from src import db_coach
 from src.ai.coach_rule_types import CHIP_TEXT
 from src.services import input_limits
 from src.services import coach_async, coach_consent, coach_engine_health, coach_service, coach_threads
@@ -238,6 +239,7 @@ def post_coach_regenerate(message_id: int):
     config = load_config(user_id=get_current_user_id())
     conn = sqlite3.connect(str(dpath))
     try:
+        db_coach.attach(conn)
         row = conn.execute("SELECT thread_id FROM chat_messages WHERE id = ? AND role = 'assistant'",
                            (message_id,)).fetchone()
         message = coach_service.regenerate(conn, row[0], message_id, config=config) if row else None

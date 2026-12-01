@@ -4,17 +4,18 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import signal
-import subprocess
+import sqlite3
 import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from src import db_coach
 from src.ai_worker import cli_runner as cr
 from src.ai_worker import job_io as jio
+from src.ai_worker import preflight as pf
 from src.ai_worker import queue_store as qs
 from src.ai_worker.housekeeping import purge_transcripts
 from src.ai_worker.session_pool import SessionPool
@@ -25,8 +26,6 @@ HEARTBEAT_SEC = 5
 POLL_SEC = 1.0
 SELF_PAUSE_AFTER = 5
 SELF_PAUSE_SEC = 600
-ALLOWED_CLI_MAJORS = {2}
-_VER = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
 
 class Worker:
@@ -51,25 +50,13 @@ class Worker:
     # --- preflight -------------------------------------------------------
     def preflight(self) -> str | None:
         """문제가 있으면 사유 문자열, 없으면 None."""
-        try:
-            out = subprocess.run([self.claude_bin, "--version"], capture_output=True, text=True, timeout=20).stdout
-        except (OSError, subprocess.TimeoutExpired) as e:
-            return f"cli_missing:{e}"
-        m = _VER.search(out)
-        if not m or int(m.group(1)) not in ALLOWED_CLI_MAJORS:
-            return f"cli_version_unsupported:{out.strip()}"
-        self.cli_version = m.group(0)
-        token_file = os.environ.get(cr.TOKEN_FILE_ENV)
-        if token_file and not cr.read_token(token_file):
-            return f"token_unavailable:{token_file}"
-        for suffix in ("", "-wal", "-shm"):
-            p = self.db_path + suffix
-            if os.path.exists(p) and not os.access(p, os.W_OK):
-                return f"db_not_writable:{p}"
-        self.work_dir.mkdir(parents=True, exist_ok=True)
-        if any(self.work_dir.iterdir()):
-            return f"work_dir_not_empty:{self.work_dir}"
-        return None
+        bad, version = pf.check(self.claude_bin, self.db_path, self.work_dir)
+        self.cli_version = version or self.cli_version
+        return bad
+
+    def _connect(self, timeout: float = 5.0) -> sqlite3.Connection:
+        """작업 큐(coach.db) 연결. db_path(running.db)는 MCP 서버가 읽기만 한다."""
+        return db_coach.connect(self.db_path, timeout=timeout)
 
     # --- job 실행 --------------------------------------------------------
     def _prepare(self, job: dict, session: tuple[str, bool] | None = None) -> tuple[list[str], str]:
@@ -99,7 +86,7 @@ class Worker:
         return argv, str(inp.get("prompt", ""))
 
     def run_job(self, job: dict) -> None:
-        conn = qs.connect(self.db_path, timeout=self.db_timeout)
+        conn = self._connect(self.db_timeout)
         jid = job["id"]
         rep = None
         try:
@@ -184,9 +171,9 @@ class Worker:
     def _count_error(self) -> None:
         self.consec_errors += 1
         if self.consec_errors >= SELF_PAUSE_AFTER:
-            conn = qs.connect(self.db_path)
+            conn = self._connect()
             try:
-                until = qs._shift(qs.now_iso(), SELF_PAUSE_SEC)
+                until = qs.shift(qs.now_iso(), SELF_PAUSE_SEC)
                 jio.retry_locked(lambda: qs.set_paused(conn, self.worker_id, until, "consecutive_errors"))
             finally:
                 conn.close()
@@ -223,11 +210,15 @@ class Worker:
     def serve(self) -> int:
         bad = self.preflight()
         self.started_at = qs.now_iso()
-        conn = qs.connect(self.db_path)
+        try:
+            conn = self._connect()
+        except sqlite3.Error as e:   # coach.db 가 없거나 이전 전 — 만들지 않고 끝낸다
+            print(f"preflight failed: {bad or e}", file=sys.stderr)
+            return 2
         if bad:
             qs.upsert_worker_state(conn, self.worker_id, pid=os.getpid(), cli_version=self.cli_version,
                                    active_jobs=0, started_at=self.started_at)
-            qs.set_paused(conn, self.worker_id, qs._shift(qs.now_iso(), 3600), f"preflight:{bad}")
+            qs.set_paused(conn, self.worker_id, qs.shift(qs.now_iso(), 3600), f"preflight:{bad}")
             print(f"preflight failed: {bad}", file=sys.stderr)
             return 2
         qs.recover_stale(conn, self.worker_id)

@@ -34,7 +34,7 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-      - apparmor=runpulse-ai-engine   # 앱 폴더에서 running.db 와 src 만 — 규칙을 먼저 설치해야 시작한다
+      - apparmor=runpulse-ai-engine   # src·running.db(읽기)·coach.db 만 — 규칙을 먼저 설치해야 시작한다
     mem_limit: 2g
     pids_limit: 256
     stop_grace_period: 90s            # 진행 중인 답변을 마칠 시간

@@ -8,6 +8,7 @@ import pytest
 
 from src.db_setup import create_tables, migrate_db
 from src.services import coach_async, coach_service
+from tests.coach_db_helpers import open_attached
 
 
 @pytest.fixture(autouse=True)
@@ -36,7 +37,7 @@ def db_file(tmp_path):
 
 
 def _sent(db_file, text="질문"):
-    conn = sqlite3.connect(str(db_file))
+    conn = open_attached(db_file)
     try:
         return coach_service.create_thread(conn, text)
     finally:
@@ -129,7 +130,7 @@ def test_cancel_running_sets_flag(db_file):
 def test_cancel_orphan_pending_marks_row(db_file):
     mid = _sent(db_file)["assistant_message"]["id"]
     assert coach_async.cancel(db_file, mid) == "cancelled"
-    conn = sqlite3.connect(str(db_file))
+    conn = open_attached(db_file)
     assert conn.execute("SELECT status FROM chat_messages WHERE id=?", (mid,)).fetchone()[0] == "cancelled"
     assert coach_async.cancel(db_file, 9999) is None
 
@@ -138,13 +139,13 @@ def test_orphan_pending_stream_becomes_error(db_file):
     mid = _sent(db_file)["assistant_message"]["id"]
     events = _parse(coach_async.stream(db_file, mid))
     assert events == [(1, "error", {"status": "error", "reason": "interrupted", "attempts": []})]
-    conn = sqlite3.connect(str(db_file))
+    conn = open_attached(db_file)
     assert conn.execute("SELECT status FROM chat_messages WHERE id=?", (mid,)).fetchone()[0] == "error"
 
 
 def test_source_text_follows_regenerate_chain(db_file):
     sent = _sent(db_file, "원래 질문")
-    conn = sqlite3.connect(str(db_file))
+    conn = open_attached(db_file)
     mid = sent["assistant_message"]["id"]
     thread_id = sent["thread"]["id"]
     coach_service.generate_reply(conn, thread_id, mid, "원래 질문")

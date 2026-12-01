@@ -107,14 +107,13 @@ class TestPhase1Schema:
         assert "daily_fitness" not in tables, "daily_fitness가 삭제되지 않음 (ADR-005)"
 
     def test_app_tables_exist(self):
-        """조건 3: 8개 앱 테이블 (D3: chat_threads/user_inputs/ai_feedback 추가)"""
+        """조건 3: 앱 테이블 (D3: user_inputs/ai_feedback). 대화 표는 coach.db(ADR-085)."""
         tables = {r[0] for r in self.conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table'"
         ).fetchall()}
-        app = {"chat_messages", "goals", "planned_workouts",
-               "user_training_prefs", "session_outcomes",
-               "chat_threads", "user_inputs", "ai_feedback"}
+        app = {"goals", "planned_workouts", "user_training_prefs", "session_outcomes", "user_inputs", "ai_feedback"}
         assert app.issubset(tables), f"누락: {app - tables}"
+        assert not tables & {"chat_messages", "chat_threads", "coach_consent", "ai_jobs"}, "코치 표가 running.db 에 있음"
 
     def test_canonical_view_exists(self):
         """조건 3: v_canonical_activities 뷰"""

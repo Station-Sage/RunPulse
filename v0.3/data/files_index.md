@@ -96,7 +96,7 @@
 
 - functions: get_adaptation_status
 
-### `adherence_review.py` (154줄) — 지난주 훈련 이행 리뷰 (V2-AI-CLAUDE-QUEUE E3, adherence_v1) — 규칙 수치를 근거로 LLM 이 해설한다.
+### `adherence_review.py` (158줄) — 지난주 훈련 이행 리뷰 (V2-AI-CLAUDE-QUEUE E3, adherence_v1) — 규칙 수치를 근거로 LLM 이 해설한다.
 
 - functions: last_week_start, scope_key, build_input, evidence_keys, src_hash, validate, get_cached, generate, review_for_view, generate_in_background
 
@@ -128,11 +128,11 @@
 
 - functions: kind_of, triggered, intensity, primary, classify
 
-### `ai_settings_service.py` (182줄) — AI 설정 페이지 서비스 — provider·키 상태·전송 범위·7일 사용량·연결 테스트 (F-DATA-12, ADR-030).
+### `ai_settings_service.py` (184줄) — AI 설정 페이지 서비스 — provider·키 상태·전송 범위·7일 사용량·연결 테스트 (F-DATA-12, ADR-030).
 
 - functions: mask_key, key_state, usage_7d, build_view, key_format_error, validate_patch, apply_patch, test_connection
 
-### `ai_wording.py` (292줄) — 규칙 문구 AI 다듬기 공통 계층 (ADR-059) — 표면(surface)을 선언하면 캐시 조회·백그라운드 생성·검증·건강 익명화를 공통으로 쓴다.
+### `ai_wording.py` (296줄) — 규칙 문구 AI 다듬기 공통 계층 (ADR-059) — 표면(surface)을 선언하면 캐시 조회·백그라운드 생성·검증·건강 익명화를 공통으로 쓴다.
 
 - class **Surface**: kind
 - class **Item**: 없음
@@ -162,16 +162,16 @@
 
 - functions: suggested_questions, get_activity_context, activity_prompt_summary
 
-### `coach_async.py` (231줄) — Coach 비동기 답변 실행기 — 워커 스레드·메시지별 이벤트 로그·취소 플래그·SSE 직렬화 (design §6.2, §7.1).
+### `coach_async.py` (235줄) — Coach 비동기 답변 실행기 — 워커 스레드·메시지별 이벤트 로그·취소 플래그·SSE 직렬화 (design §6.2, §7.1).
 
 - class **_Run**: emit, finish
 - functions: source_text, replay_events, start, cancel, sse, stream
 
-### `coach_consent.py` (48줄) — Coach LLM 전송 동의 저장소 — coach_consent 단일 행(30-coach-chat design §4.3).
+### `coach_consent.py` (51줄) — Coach LLM 전송 동의 저장소 — coach_consent 단일 행(30-coach-chat design §4.3).
 
 - functions: get_consent, save_consent
 
-### `coach_engine_health.py` (171줄) — Coach 엔진 상태 — 메시지별 엔진 라벨, 최근 20개 집계(H0 배너), GET /coach/engine 페이로드.
+### `coach_engine_health.py` (173줄) — Coach 엔진 상태 — 메시지별 엔진 라벨, 최근 20개 집계(H0 배너), GET /coach/engine 페이로드.
 
 - functions: model_label, reason_label, failure_history, engine_label, parse_engine, attempt_views, message_engine_view, health_summary, get_engine
 
@@ -179,11 +179,11 @@
 
 - functions: is_drifted, with_current, build_answer_evidence, view_evidence
 
-### `coach_service.py` (281줄) — Phase 7 서비스 레이어 - Coach 스레드 CRUD + AI 호출 래핑.
+### `coach_service.py` (288줄) — Phase 7 서비스 레이어 - Coach 스레드 CRUD + AI 호출 래핑.
 
 - functions: get_thread, create_thread, add_message, generate_reply, get_message, regenerate
 
-### `coach_threads.py` (68줄) — Coach 스레드 목록·제목 — coach_service 에서 분리(C-05 페이지 단위·C-11 제목 정리·C-16 정렬 보조 키).
+### `coach_threads.py` (71줄) — Coach 스레드 목록·제목 — coach_service 에서 분리(C-05 페이지 단위·C-11 제목 정리·C-16 정렬 보조 키).
 
 - functions: plain_title_text, derive_title, list_threads, list_threads_page
 
@@ -191,7 +191,7 @@
 
 - functions: detect_travel, detect_altitude, rhr_hrv_question, run
 
-### `context_episode_delete.py` (115줄) — 컨텍스트 에피소드 삭제 연쇄 (NEW-18·28) — 한 트랜잭션, commit 은 호출자.
+### `context_episode_delete.py` (142줄) — 컨텍스트 에피소드 삭제 연쇄 (NEW-18·28) — running.db 는 한 트랜잭션, commit 은 호출자.
 
 - functions: delete_episode
 
@@ -223,11 +223,11 @@
 
 - functions: set_source_enabled, auto_settings, validate_auto_patch, patch_auto
 
-### `deep_analysis.py` (165줄) — 사용자 요청 심화 분석 (V2-AI-CLAUDE-QUEUE E5-d, deep_v1) — 오늘(또는 지정) 훈련을 opus 가 도구로 조회하며 해설한다.
+### `deep_analysis.py` (170줄) — 사용자 요청 심화 분석 (V2-AI-CLAUDE-QUEUE E5-d, deep_v1) — 오늘(또는 지정) 훈련을 opus 가 도구로 조회하며 해설한다.
 
 - functions: scope_key, pick_activity_id, build_prompt, src_hash, split_output, get_cached, generate, start_background, cancel, run_state
 
-### `deep_thread.py` (95줄) — 심화 분석 → 코치 스레드 — 'AI 분석'을 코치 대화의 첫 답변으로 만든다 (opus 분석 결과 + 후속 칩).
+### `deep_thread.py` (98줄) — 심화 분석 → 코치 스레드 — 'AI 분석'을 코치 대화의 첫 답변으로 만든다 (opus 분석 결과 + 후속 칩).
 
 - functions: start
 
@@ -236,7 +236,7 @@
 - class **ExportError**: 없음
 - functions: check_free_space, build_archive
 
-### `export_groups.py` (101줄) — 내보내기 그룹 정의 — 허용 목록(allow-list). 목록에 없는 테이블은 절대 내보내지 않는다(data-export §2.1).
+### `export_groups.py` (108줄) — 내보내기 그룹 정의 — 허용 목록(allow-list). 목록에 없는 테이블은 절대 내보내지 않는다(data-export §2.1).
 
 - class **TableDef**: 없음
 - class **GroupDef**: 없음
@@ -246,7 +246,7 @@
 
 - functions: purge_all, start
 
-### `export_service.py` (267줄) — 데이터 내보내기 — 빠른 CSV 3종(활동·웰니스·부하)과 전체 아카이브 zip 작업. 작업 원장은 sync_jobs(service='export').
+### `export_service.py` (272줄) — 데이터 내보내기 — 빠른 CSV 3종(활동·웰니스·부하)과 전체 아카이브 zip 작업. 작업 원장은 sync_jobs(service='export').
 
 - functions: hms, pace_str, parse_params, activities_csv, wellness_csv, load_csv, csv_text, quick_filename, quick_export, exports_dir, start_archive, record_download, purge_expired, job_view, history
 
@@ -309,7 +309,7 @@
 
 - functions: refresh, list_events, mark_seen, dismiss
 
-### `method_recommend.py` (240줄) — 훈련 방식 AI 추천 (PLAN-METHODS 3단계, ADR-060) — 장기 데이터를 AI 가 판단하고 규칙은 후보 가드·검증·폴백만 맡는다.
+### `method_recommend.py` (244줄) — 훈련 방식 AI 추천 (PLAN-METHODS 3단계, ADR-060) — 장기 데이터를 AI 가 판단하고 규칙은 후보 가드·검증·폴백만 맡는다.
 
 - functions: build_input, fallback, src_hash, validate, get_cached, get_cached_scope, generate, generate_for, view, warm_in_background
 
@@ -450,7 +450,7 @@
 
 - functions: plan_baseline
 
-### `plan_draft.py` (230줄) — AI 플랜 초안 (V2-AI-CLAUDE-QUEUE E5-c, plan_draft_v1) — 규칙 계획을 baseline 으로 opus 가 이지/롱런 거리·설명을 다듬는다.
+### `plan_draft.py` (234줄) — AI 플랜 초안 (V2-AI-CLAUDE-QUEUE E5-c, plan_draft_v1) — 규칙 계획을 baseline 으로 opus 가 이지/롱런 거리·설명을 다듬는다.
 
 - functions: method_info, build_input, src_hash, validate, latest, generate, start_background, is_running, apply_draft
 
@@ -1284,7 +1284,7 @@
 
 - functions: seconds_to_pace
 
-### `chat_engine.py` (276줄) — AI 채팅 엔진 — 교체 가능 구조.
+### `chat_engine.py` (280줄) — AI 채팅 엔진 — 교체 가능 구조.
 
 - functions: get_ai_provider, chat_result, llm_followups, chat
 
@@ -1307,7 +1307,7 @@
 
 - functions: attach_readiness, decision_lines, plan_line
 
-### `claude_queue.py` (78줄) — claude_queue 앱 측 클라이언트 — 큐에 job 을 넣고 결과를 폴링한다 (flask 의존 없음).
+### `claude_queue.py` (79줄) — claude_queue 앱 측 클라이언트 — 큐에 job 을 넣고 결과를 폴링한다 (flask 의존 없음).
 
 - functions: enabled_for, status, run_job
 
@@ -1933,7 +1933,7 @@
 > 
 > 설계 문서: v0.3/data/phase-7-ui-renewal/05-tech-architecture.md §3
 
-### `routes_ai_queue.py` (69줄) — `/api/v1/ai/queue*` — Claude 큐 상태 조회·핑 (V2-AI-CLAUDE-QUEUE E1). 핑은 쓰기라 Origin 관문 대상.
+### `routes_ai_queue.py` (67줄) — `/api/v1/ai/queue*` — Claude 큐 상태 조회·핑 (V2-AI-CLAUDE-QUEUE E1). 핑은 쓰기라 Origin 관문 대상.
 
 - functions: get_ai_queue, get_ai_queue_status, ping_ai_queue
 
@@ -1945,7 +1945,7 @@
 
 - functions: client_family, calendar_feed
 
-### `routes_coach.py` (293줄) — /api/v1/coach — threads(+:id, +:id/messages) · messages(:id, /stream, /cancel, /regenerate) · suggestions · activity-context · engine · consent.
+### `routes_coach.py` (295줄) — /api/v1/coach — threads(+:id, +:id/messages) · messages(:id, /stream, /cancel, /regenerate) · suggestions · activity-context · engine · consent.
 
 - functions: get_coach_suggestions, get_coach_activity_context, get_coach_threads, post_coach_threads, get_coach_thread_detail, post_coach_thread_messages, get_coach_message, get_coach_message_stream, post_coach_cancel, post_coach_regenerate, get_coach_engine, put_coach_consent
 
@@ -2081,6 +2081,14 @@
 
 ## `tests/`
 
+### `coach_db_helpers.py` (30줄) — coach.db 를 쓰는 테스트의 공통 준비.
+
+- functions: attach_empty_memory, open_attached, new_running_db
+
+### `coach_legacy_db.py` (100줄) — 판 52(대화 표가 running.db 에 있던 때)의 DB 를 만든다 — coach.db 이전·되돌리기 테스트용. 옛 표 정의의 사본.
+
+- functions: new_legacy_db, snapshot, legacy_columns
+
 ### `conftest.py` (140줄) — pytest 공통 fixture — v0.3 스키마.
 
 - functions: isolated_users_root, pytest_sessionfinish, pytest_terminal_summary, db_conn, sample_config
@@ -2096,7 +2104,7 @@
 - class **FakeGarmin**: login, resume_login
 - functions: install
 
-### `helpers_pred.py` (36줄) — 예측 v2 테스트 공용 시드 헬퍼(P7-PRED-11).
+### `helpers_pred.py` (38줄) — 예측 v2 테스트 공용 시드 헬퍼(P7-PRED-11).
 
 - functions: mem_conn, with_days, seed_run, seed_laps
 
@@ -2179,7 +2187,7 @@
 
 - functions: test_acwr_zone_boundaries, test_hrv_zone_boundaries, test_get_adaptation_status_all_none, test_get_adaptation_status_acwr_latest_before_date, test_get_adaptation_status_hrv_zone, test_get_adaptation_status_hrv_null_baseline, test_get_adaptation_status_fatigue_avg
 
-### `test_adherence_review.py` (171줄) — 지난주 이행 리뷰 — 검증·캐시·API·도구 (V2-AI-CLAUDE-QUEUE E3).
+### `test_adherence_review.py` (174줄) — 지난주 이행 리뷰 — 검증·캐시·API·도구 (V2-AI-CLAUDE-QUEUE E3).
 
 - functions: conn, test_scope_and_last_week, test_evidence_keys_and_hash, test_validate, test_build_input_none_without_goal, test_generate_caches_and_skips_unavailable, test_generate_rejects_bad_output, test_no_consent_no_call_and_hidden, test_tool_without_goal, test_route_returns_null_then_review, test_all_tools_classified, test_build_input_and_tool_with_real_week, test_prompt_lists_evidence_keys_and_rounding_ok
 
@@ -2227,23 +2235,23 @@
 
 - functions: real_hello, vec, hello, sni, record, feed, test_sni_from_real_client_hello, test_hello_split_across_records_is_reassembled, test_bad_client_hello_is_denied, test_bad_tls_records_are_denied, test_connect_line_must_match_exactly, test_only_public_addresses, test_resolve_rejects_private_result, run_tunnel, test_tunnel_forwards_matching_sni, test_tunnel_drops_other_sni_before_upstream, test_other_target_gets_403
 
-### `test_ai_job_io.py` (58줄) — ai_worker.job_io — 결과 저장 재시도, 진행 기록·취소 확인은 잠금에도 오류를 올리지 않는다.
+### `test_ai_job_io.py` (57줄) — ai_worker.job_io — 결과 저장 재시도, 진행 기록·취소 확인은 잠금에도 오류를 올리지 않는다.
 
 - functions: test_retry_locked_retries_until_unlocked, test_retry_locked_gives_up_at_limit_and_passes_other_errors, test_reporter_does_not_raise_or_wait_while_locked
 
-### `test_ai_queue_api.py` (87줄) — claude_queue 클라이언트·상태/핑 API.
+### `test_ai_queue_api.py` (73줄) — claude_queue 클라이언트·상태/핑 API.
 
 - functions: dbp, test_enabled_for, test_status_worker_down, test_run_job_timeout_when_nobody_claims, test_run_job_done, test_ping_api_disabled_and_origin, test_status_api_reports_worker_and_jobs
 
-### `test_ai_queue_store.py` (171줄) — ai_worker.queue_store + db_schema_v48 — claim 경합·정체 회수·만료·일시정지·CHECK 제약.
+### `test_ai_queue_store.py` (170줄) — ai_worker.queue_store + coach.db 의 AI 작업 표 — claim 경합·정체 회수·만료·일시정지·CHECK 제약.
 
-- functions: db, test_v48_idempotent_and_checks, test_claim_order_priority_then_id, test_claim_sets_running_and_attempts, test_claim_race_no_double_claim, test_claim_skips_expired_and_cancelled, test_finish_only_from_running, test_recover_stale_requeue_then_fail, test_stale_coach_job_is_not_sent_again, test_recover_on_startup_by_worker_id, test_heartbeat_keeps_alive, test_progress_and_cancel_flag, test_pause_and_worker_available, test_purge_bodies
+- functions: db, test_schema_idempotent_and_checks, test_claim_order_priority_then_id, test_claim_sets_running_and_attempts, test_claim_race_no_double_claim, test_claim_skips_expired_and_cancelled, test_finish_only_from_running, test_recover_stale_requeue_then_fail, test_stale_coach_job_is_not_sent_again, test_recover_on_startup_by_worker_id, test_heartbeat_keeps_alive, test_progress_and_cancel_flag, test_pause_and_worker_available, test_purge_bodies
 
 ### `test_ai_session_pool.py` (195줄) — session_pool — 상주 세션 다중 턴·재개·퇴역·취소·툴 상한 (가짜 CLI).
 
 - functions: argv_for, mk, turn, row, test_multi_turn_same_process, test_retire_reasons, test_seed_prompt_limits, test_retire_starts_new_session, test_resume_failure_marks_broken_and_reseeds, test_tool_cap_interrupts, test_cancel_interrupts_and_discards_process, test_cancel_without_result_starts_new_session, test_callback_error_discards_process_and_next_answer_is_its_own, test_leftover_output_replaces_process, test_lines_glued_after_result, test_deadline_kills_process, test_pool_lru_and_idle_reap, test_missing_session_starts_new_one, test_other_execution_error_keeps_the_session
 
-### `test_ai_settings.py` (116줄) — ai_settings_service + /data/settings/ai 라우트 — 키 값 비노출, PATCH 검증, 사용량, 연결 테스트.
+### `test_ai_settings.py` (115줄) — ai_settings_service + /data/settings/ai 라우트 — 키 값 비노출, PATCH 검증, 사용량, 연결 테스트.
 
 - functions: conn, test_mask_and_validate, test_view_never_leaks_key_and_usage, test_apply_patch_updates_config_and_consent, test_connection_test, test_routes, test_claude_queue_choice_and_ping, test_validate_patch_fallback_order
 
@@ -2282,7 +2290,7 @@
 - class **TestCompareWorkoutSets**: test_sessions_sorted_recent_first, test_set_aggregates, test_positive_drift_means_slowdown, test_excludes_non_active_laps, test_name_filter, test_date_range_filter, test_limit, test_auto_lap_run_is_not_a_workout
 - class **TestActivityIdExposed**: test_get_activity_includes_id, test_get_activities_range_includes_id
 
-### `test_ai_wording.py` (143줄) — 규칙 문구 AI 다듬기 공통 계층(ai_wording, ADR-059).
+### `test_ai_wording.py` (144줄) — 규칙 문구 AI 다듬기 공통 계층(ai_wording, ADR-059).
 
 - functions: queue, test_numbers_ok, test_redact_health_text_sentence_level, test_validate, test_present_rule_then_ai_then_stale, test_warm_rejects_invalid_and_unchanged_is_not_ai, test_id_numbers_are_not_evidence, test_health_is_redacted_before_prompt, test_gate_requires_consent, test_gate_static_surface_skips_consent_but_not_budget, test_register_conflict_and_missing_template, test_get_cached_without_table_is_none, test_queue_failure_stores_nothing, test_consent_any_provider
 
@@ -2294,17 +2302,17 @@
 
 - functions: conn, test_present_or_warm_schedules_once_and_not_on_hit, test_present_or_warm_memory_db_never_schedules, test_today_adjust_rule_then_ai, test_today_reason_ai_cached_and_stale_on_fact_change, test_today_hold_reason_item, test_today_health_reason_redacted_for_ai, test_today_no_reason_no_wording, test_impact_lines_parity_with_old_frontend, test_impact_attach_rule_ai_and_hash, test_impact_attach_none, test_story_rule_then_ai_then_stale, test_story_no_records_and_future_have_no_item, test_story_current_periods, test_collectors_run_on_db, test_warm_after_sync_runs_all_surfaces, test_story_warm_end_to_end_and_invalid_falls_back
 
-### `test_ai_worker_coach_session.py` (135줄) — ai_worker 코치 스레드 — 상주 세션 풀 연동, ai_sessions 갱신, 퇴역·복구 (가짜 CLI).
+### `test_ai_worker_coach_session.py` (146줄) — ai_worker 코치 스레드 — 상주 세션 풀 연동, ai_sessions 갱신, 퇴역·복구 (가짜 CLI).
 
-- functions: env, test_multi_turn_updates_session, test_forced_retire_new_session, test_restart_resumes_active_session, test_db_lock_during_turn_keeps_answer_and_order, test_turn_without_result_marks_session_broken, test_lost_transcript_replaces_the_session_row
+- functions: env, test_multi_turn_updates_session, test_forced_retire_new_session, test_restart_resumes_active_session, test_db_lock_during_turn_keeps_answer_and_order, test_running_db_lock_does_not_delay_the_answer, test_turn_without_result_marks_session_broken, test_lost_transcript_replaces_the_session_row
 
 ### `test_ai_worker_housekeeping.py` (24줄) — 워커 jsonl 정리.
 
 - functions: test_purge_transcripts_removes_only_old_jsonl, test_purge_transcripts_missing_dir
 
-### `test_ai_worker_main.py` (153줄) — ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner).
+### `test_ai_worker_main.py` (187줄) — ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner).
 
-- functions: env, test_tick_runs_job_done, test_concurrency_limit, test_quota_pauses_and_fails_job, test_self_pause_after_consecutive_errors, test_cancel_marks_cancelled, test_bad_input_fails_without_retry, test_read_job_builds_mcp_config_with_uid, test_preflight_cli_missing, test_preflight_work_dir_must_be_empty, test_preflight_version_unsupported, test_preflight_token_file
+- functions: env, test_tick_runs_job_done, test_concurrency_limit, test_quota_pauses_and_fails_job, test_self_pause_after_consecutive_errors, test_cancel_marks_cancelled, test_bad_input_fails_without_retry, test_read_job_builds_mcp_config_with_uid, test_preflight_cli_missing, test_preflight_work_dir_must_be_empty, test_preflight_version_unsupported, test_preflight_token_file, test_preflight_refuses_without_live_coach_db_and_does_not_create_it, test_preflight_requires_readable_running_db, test_preflight_failure_is_recorded_when_coach_db_is_ready, test_preflight_does_not_need_write_access_to_running_db
 
 ### `test_algo_changelog.py` (45줄) — algo_changelog 계약 테스트 — Calculator 버전과 변경 이력의 일치를 강제.
 
@@ -2319,7 +2327,7 @@
 
 - functions: client, test_get_empty_null, test_unknown_activity_404, test_put_get_delete, test_put_invalid_400_code
 
-### `test_api_coach.py` (272줄) — tests/test_api_coach.py — /api/v1/coach 테스트(스레드·메시지·SSE·취소·재생성·엔진·동의).
+### `test_api_coach.py` (273줄) — tests/test_api_coach.py — /api/v1/coach 테스트(스레드·메시지·SSE·취소·재생성·엔진·동의).
 
 - functions: mini_app, test_list_threads_empty, test_create_thread, test_create_thread_missing_message, test_get_thread_detail, test_get_thread_detail_not_found, test_add_message, test_add_message_thread_not_found, test_add_message_missing_content, test_engine_rule_by_choice_without_consent, test_consent_roundtrip_builds_chain, test_consent_rejects_bad_provider, test_suggestions_are_handler_backed, test_create_thread_by_chip_id, test_unknown_chip_or_empty_body_rejected, test_stream_returns_sse_events_and_headers, test_stream_resumes_with_last_event_id, test_get_message_poll, test_client_msg_id_makes_resend_idempotent, test_cancel_route, test_regenerate_ai_and_rule_modes, test_activity_context_endpoint, test_create_thread_with_activity_context, test_get_thread_returns_context
 
@@ -2335,7 +2343,7 @@
 
 - functions: client, test_connect_success_no_store_and_no_secrets, test_connect_validation_400, test_connect_auth_failed_401_with_code, test_upstream_429_cooldown_retry_after_and_no_calls, test_local_rate_limit_uid_5_per_15m, test_local_rate_limit_ip_10, test_mfa_flow_and_cross_user, test_mfa_bad_code_400_and_rate_limit, test_mfa_cancel_idempotent, test_mfa_unavailable_503, test_token_paste, test_generic_disconnect_and_test_still_work, test_local_kit_env_blanks_cf_secret, test_local_kit_script
 
-### `test_api_input_contracts.py` (287줄) — tests/test_api_input_contracts.py — SRV 1차 적용 4개 라우트 입력 계약 (T-15·P-04·P-05·C-02, ADR-048).
+### `test_api_input_contracts.py` (288줄) — tests/test_api_input_contracts.py — SRV 1차 적용 4개 라우트 입력 계약 (T-15·P-04·P-05·C-02, ADR-048).
 
 - functions: ctx, test_checkin_rejects_bad_fatigue, test_checkin_rejects_bad_pain_and_long_note, test_checkin_boundaries_accepted, test_checkin_non_json_is_415_and_broken_json_400, test_save_checkin_service_keeps_minimal_invariant, test_templates_rejects, test_templates_rejects_race_date_past_5_years, test_templates_today_race_date_and_optional_fields_ok, test_plan_create_rejects, test_plan_create_missing_required_fields, test_plan_create_non_json_415, test_plan_create_string_numbers_accepted, test_plan_create_weeks_adjusted_returns_meta_warning, test_plan_create_race_date_today_ok, test_plan_service_keeps_minimal_invariant, test_coach_create_thread_rejects_non_string_message, test_coach_rejects_long_message_and_bad_ids, test_coach_message_boundaries_and_whitespace, test_coach_context_and_client_msg_id_pass_through, test_coach_non_json_415, test_unvalidated_route_exception_is_json_500
 
@@ -2399,7 +2407,7 @@
 
 - functions: test_display_meta_formats_m10_m21, test_josa_m31, test_merge_reasons_groups_same_input_m31, test_explain_avg7d_uses_seven_days_m11, test_compare_basis_partial_month_m14, test_story_future_month_has_no_next_and_no_compare_m16, test_risk_peak_carries_grade_m15, test_headline_adds_cirs_caveat_m17, test_signed_pct_and_lagging_m19, test_second_batch_descriptions_m07, test_trend_reports_source_m08
 
-### `test_audit_e_plan_coach.py` (175줄) — V2-AUDIT-INDIV 묶음 E — 훈련 계획·코치 서버 쪽(P-10·P-12·P-16, C-05·C-11·C-14·C-16).
+### `test_audit_e_plan_coach.py` (176줄) — V2-AUDIT-INDIV 묶음 E — 훈련 계획·코치 서버 쪽(P-10·P-12·P-16, C-05·C-11·C-14·C-16).
 
 - functions: test_acwr_range_comes_from_metric_definition, test_ctl_scale_uses_one_year_peak, test_finish_goal_templates_skip_achievability, test_finish_goal_summary_mentions_short_period, test_target_pace_error, app, test_templates_and_create_reject_impossible_target, test_save_empty_session_note_deletes, test_derive_title_strips_markdown_and_spaces, test_coach_service_reexports_title, test_list_threads_tie_breaks_by_id, test_list_threads_page_has_more, test_threads_route_paging_and_validation, test_unexpected_exception_is_not_network, test_run_chain_marks_unexpected
 
@@ -2555,7 +2563,7 @@
 - class **TestCIRS**: test_high_acwr_means_high_cirs, test_optimal_acwr_means_low_cirs, test_confidence_present, test_category_is_readiness, test_no_data, test_child_metrics_have_parent_and_correct_names
 - functions: test_acwr_risk_band
 
-### `test_claude_queue_client.py` (60줄) — claude_queue.run_job 스레드·진행·취소 확장 (E4-a).
+### `test_claude_queue_client.py` (57줄) — claude_queue.run_job 스레드·진행·취소 확장 (E4-a).
 
 - functions: test_thread_fields_and_progress, test_should_cancel_queued
 
@@ -2563,13 +2571,21 @@
 
 - functions: test_suggested_questions_by_class, test_activity_context_card, test_activity_context_missing, test_prompt_summary_and_thread_injection, test_prompt_summary_includes_feedback_and_respects_note_consent, test_list_rows_carry_rpe
 
-### `test_coach_async.py` (153줄) — coach_async 테스트 — 워커 실행·이벤트 로그·SSE 복원·취소 (INLINE 모드로 결정적 실행).
+### `test_coach_async.py` (154줄) — coach_async 테스트 — 워커 실행·이벤트 로그·SSE 복원·취소 (INLINE 모드로 결정적 실행).
 
 - functions: db_file, test_start_runs_and_streams_events, test_stream_honors_last_event_id, test_stream_restores_from_db_when_log_is_gone, test_duplicate_start_while_running_is_rejected, test_start_unknown_message_returns_false, test_rule_mode_skips_ai, test_worker_exception_emits_error, test_cancel_running_sets_flag, test_cancel_orphan_pending_marks_row, test_orphan_pending_stream_becomes_error, test_source_text_follows_regenerate_chain
 
 ### `test_coach_cq_context.py` (55줄)
 
 - functions: test_insight_lines_order_and_filter, test_insight_lines_missing_table, test_system_ctx_and_hash_stable, test_turn_prompt_truncates, test_build_cq, test_run_chain_picks_prompt_per_provider
+
+### `test_coach_db_call_sites.py` (212줄) — 코치 표를 쓰는 함수는 coach.db 를 스스로 붙인다(ADR-085) — 갓 연 running.db 연결로 부른다.
+
+- functions: db, fresh, test_every_module_with_coach_sql_attaches, test_conversation_functions, test_cancel_and_stream_use_coach_db, test_consent_and_activity_context, test_queue_status_and_job, test_ai_outputs_functions, test_deep_thread_start, test_episode_delete_removes_chat_in_coach_db_and_old_copy, test_episode_delete_keeps_chat_when_running_db_is_locked, test_export_job_runs_through_the_service, test_export_includes_coach_group, test_chat_works_while_running_db_is_locked
+
+### `test_coach_db_rollback.py` (106줄) — scripts/coach_db_rollback — coach.db 의 내용(이전 뒤의 새 대화 포함)을 running.db 로 되돌리고 다시 올릴 수 있다.
+
+- functions: test_tables_match_the_app, test_roundtrip_keeps_new_conversations, test_dry_run_changes_nothing, test_refuses_without_changing, test_fresh_db_has_nothing_to_roll_back, test_command_line
 
 ### `test_coach_engine_health.py` (136줄) — coach_engine_health / coach_consent — 엔진 라벨, H0 집계, 동의 upsert.
 
@@ -2741,6 +2757,10 @@
 
 - functions: env, test_disable_source_stops_pending, test_enable_source_does_not_stop, test_source_validation, test_auto_patch_saves_and_restarts, test_auto_patch_rejects, test_auto_settings_next_run
 
+### `test_db_coach_migration.py` (239줄) — coach.db 이전(판 53, ADR-085) — 내용 보존, 중간 실패·동시 실행·잠금·옛 백업 복원, 새 DB.
+
+- functions: test_moves_rows_and_keeps_next_id, test_second_run_changes_nothing_and_does_not_need_the_write_lock, test_locked_running_db_fails_cleanly_then_succeeds, test_failure_between_copy_and_rename_copies_again, test_failure_before_live_mark_is_healed_on_attach, test_restored_old_backup_does_not_overwrite_live_coach_db, test_running_engine_blocks_the_move, test_unknown_legacy_column_is_not_dropped_silently, test_concurrent_migrations_move_once, test_very_old_chat_table_without_threads, test_new_folder_gets_live_coach_db, test_missing_coach_db_is_recreated_on_startup_but_never_by_openers, test_other_db_names_never_touch_the_live_coach_db
+
 ### `test_db_helpers.py` (238줄) — db_helpers.py 단위 테스트 — Phase 1 조건 8, 9
 
 - class **TestUpsertActivitySummary**: test_insert_new, test_upsert_updates, test_no_duplicate_rows
@@ -2825,7 +2845,7 @@
 
 - functions: test_additive_and_idempotent, test_fresh_db_has_table
 
-### `test_db_setup.py` (256줄) — db_setup 테스트.
+### `test_db_setup.py` (255줄) — db_setup 테스트.
 
 - class **TestPhase1Schema**: setup_db, test_schema_version_is_20, test_pipeline_tables_count, test_app_tables_exist, test_canonical_view_exists, test_activity_summaries_38_columns
 - functions: test_get_db_path, test_create_tables, test_planned_workouts_new_columns, test_migrate_db_idempotent, test_activities_unique_index, test_activities_insert, test_migrate_v18_adds_evidence_json, test_canonical_view_untouched_when_definition_unchanged, test_canonical_view_recreated_when_definition_differs, test_canonical_view_survives_concurrent_create_tables, test_ensure_schema_current_reads_only_when_current
@@ -2839,7 +2859,7 @@
 
 - functions: db, test_split_output, test_pick_activity_id_prefers_latest_run, test_generate_stores_and_caches, test_generate_failures, test_background_progress_and_cancel, test_api
 
-### `test_deep_thread.py` (78줄) — deep_thread 테스트 — 'AI 분석'이 코치 스레드의 첫 답변이 된다 (INLINE 모드).
+### `test_deep_thread.py` (79줄) — deep_thread 테스트 — 'AI 분석'이 코치 스레드의 첫 답변이 된다 (INLINE 모드).
 
 - functions: db_file, test_start_ready_fills_first_message, test_start_failed_and_cancelled, test_stage_emitter_reports_tools, test_post_route_returns_thread
 
@@ -3077,11 +3097,11 @@
 
 - functions: c, test_active_injury_is_standalone_trigger, test_mild_active_injury_reduces, test_return_window_triggers_reduce_then_ends, test_unconfirmed_or_future_injury_ignored, test_illness_and_pain_unchanged, test_propose_uses_generic_reason, test_injury_always_redacted_for_ai, test_insight_hides_injury_signal, test_delete_injury_withdraws_injury_only_proposal
 
-### `test_insight_evidence.py` (112줄) — 능동 인사이트 다듬기 근거(insight_evidence) + facts 포함 큐 다듬기(ADR-059 2단계).
+### `test_insight_evidence.py` (114줄) — 능동 인사이트 다듬기 근거(insight_evidence) + facts 포함 큐 다듬기(ADR-059 2단계).
 
 - functions: queue, test_evidence_facts_non_health_only, test_polish_key_changes_with_facts, test_queue_polish_with_facts_hit_then_invalidated, test_queue_polish_rejects_numbers_outside_facts_and_health, test_no_consent_never_calls_queue, test_consent_revoked_hides_fact_based_polish, test_key_chain_skipped_for_fact_rows
 
-### `test_insight_polish.py` (88줄) — 능동 인사이트 문장 다듬기·Coach 컨텍스트 블록 (V2-REPAIR D4).
+### `test_insight_polish.py` (89줄) — 능동 인사이트 문장 다듬기·Coach 컨텍스트 블록 (V2-REPAIR D4).
 
 - functions: conn, test_validate, test_polish_stores_and_exposes, test_fallback_on_bad_output, test_fallback_on_exception_and_no_provider, test_stale_polish_invalidated_when_rule_text_changes, test_coach_context_block, test_coach_context_empty_has_no_block, test_no_consent_no_polish_and_rule_text
 
@@ -3166,7 +3186,7 @@
 
 - functions: client, test_issue_shows_plaintext_once_and_list_hides_it, test_label_required_and_bad_days, test_cap_returns_409, test_revoke_is_user_scoped_and_audited
 
-### `test_method_recommend.py` (148줄) — 훈련 방식 AI 추천 — 후보 가드·검증 게이트·폴백·캐시·게이트·요청 스레드 비차단.
+### `test_method_recommend.py` (149줄) — 훈련 방식 AI 추천 — 후보 가드·검증 게이트·폴백·캐시·게이트·요청 스레드 비차단.
 
 - functions: test_validate_ok_completes_ranking, test_validate_rejects, test_fallback_in_candidates, test_hash_stable_and_sensitive, env, test_generate_stores_then_cache_hit, test_input_change_invalidates_cache, test_no_consent_no_call_and_hidden, test_budget_or_queue_off_no_call, test_bad_ai_output_not_stored, test_warm_cooldown, test_build_input_and_view_on_real_db
 
@@ -3190,7 +3210,7 @@
 
 - functions: test_missing_row, test_fresh, test_stale_by_age, test_one_day_old_is_still_fresh, test_partial_low_confidence_and_missing_inputs, test_metric_missing_makes_partial, test_rtti_modifier_never_stale_by_age, test_rtti_empty_wellness_used_is_partial, test_old_version_coverage_unknown, test_crs_fresh, test_crs_gate_unknown_when_signal_null, test_crs_upstream_worse_wins, test_assess_many_fixed_query_count, test_boost_hold_fresh_releases, test_boost_hold_missing_crs, test_boost_hold_stale, test_boost_hold_short_hrv_history, test_boost_hold_old_row_without_key_is_hold, test_boost_hold_text, test_spec_shape, test_hedge_evidence
 
-### `test_metric_interpretation.py` (124줄) — 지표 해석 AI 다듬기 표면(metric_interpretation, ADR-059 2단계) — 규칙 기본값·캐시 적중/미스·해시 변경·익명화·폴백.
+### `test_metric_interpretation.py` (126줄) — 지표 해석 AI 다듬기 표면(metric_interpretation, ADR-059 2단계) — 규칙 기본값·캐시 적중/미스·해시 변경·익명화·폴백.
 
 - functions: upsert_metric, queue, test_facts_connect_trend_other_metrics_race_and_plan, test_rule_text_is_default_without_cache, test_warm_hit_then_hash_change_falls_back, test_warm_rejects_invented_numbers_and_health_terms, test_no_consent_never_calls_queue, test_prompt_redacts_health_and_omits_race_name, test_activity_scope_has_no_interpretation, test_after_sync_hook_swallows_errors
 
@@ -3581,7 +3601,7 @@
 
 - functions: test_next_step_up_hold_down_and_clamp, test_prescription_shapes, test_service_persists_and_migration_idempotent
 
-### `test_provider_claude_queue.py` (131줄) — claude_queue 어댑터·배치 다듬기·내러티브 큐 경로 (V2-AI-CLAUDE-QUEUE E2).
+### `test_provider_claude_queue.py` (132줄) — claude_queue 어댑터·배치 다듬기·내러티브 큐 경로 (V2-AI-CLAUDE-QUEUE E2).
 
 - functions: test_db_path_and_uid, test_available_false_on_error, test_complete_maps_failures, test_complete_ok_and_unavailable, conn, test_parse_batch, test_polish_batch_validates_each, test_polish_batch_falls_back_when_queue_fails, test_polish_skips_queue_when_unavailable, test_polish_in_background, test_validate_narrative, test_narrative_via_queue, test_warm_allows_queue_but_request_path_does_not
 
@@ -3788,13 +3808,13 @@
 
 - functions: test_mode_default_is_legacy, test_legacy_start_uses_single_thread_not_scheduler, test_legacy_patch_auto_restarts, test_multi_patch_auto_pokes_not_restart, test_multi_start_boots_scheduler, test_poke_without_instance_is_false, test_golden_due_matches_legacy, test_golden_trigger_args_match_legacy, test_run_user_ok, test_run_user_disabled_and_no_source, test_run_user_gated_sources_excluded, test_run_user_busy, test_run_user_slot_taken, test_run_user_timeout_releases_tokens, test_run_user_auth, test_default_users_drop_default, test_default_users_registry, test_suspend_source_blocks_gate, test_release_user_clears_thread_local, test_config_interval_and_last_run, test_start_multi_singleton, test_auto_settings_state
 
-### `test_schema_v23.py` (43줄) — 스키마 v23 — chat_messages 엔진 컬럼·coach_consent (30-coach-chat design §4.3·§6.2).
+### `test_schema_v23.py` (51줄) — 스키마 v23 — chat_messages 엔진 컬럼·coach_consent (30-coach-chat design §4.3·§6.2). v53 부터 표는 coach.db.
 
-- functions: test_create_tables_has_v23_columns_and_consent, test_ensure_v23_idempotent, test_migrate_from_22, test_consent_single_row_only
+- functions: test_coach_tables_have_v23_columns_and_consent, test_ensure_v23_adds_columns_to_legacy_table_only, test_migrate_from_22, test_consent_single_row_only
 
-### `test_schema_v24.py` (46줄) — 스키마 v24 — chat_messages.client_msg_id·chat_threads 컬럼 (30-coach-chat design §6.2).
+### `test_schema_v24.py` (53줄) — 스키마 v24 — chat_messages.client_msg_id·chat_threads 컬럼 (30-coach-chat design §6.2). v53 부터 표는 coach.db.
 
-- functions: test_create_tables_has_v24_columns, test_ensure_v24_idempotent, test_migrate_from_23, test_client_msg_id_unique_per_thread
+- functions: test_coach_tables_have_v24_columns, test_ensure_v24_adds_columns_to_legacy_tables, test_migrate_from_23, test_client_msg_id_unique_per_thread
 
 ### `test_screen_samples.py` (35줄) — scripts/synth_smoke/screen_samples — 화면 점검이 여는 주소의 샘플 값. 스키마·화면이 바뀌면 여기서 깨진다.
 
@@ -4221,6 +4241,11 @@
 
 - functions: check, main
 
+### `coach_db_rollback.py` (111줄) — 대화 저장소 분리(ADR-085, 판 53)를 되돌린다 — coach.db 의 내용을 running.db 의 원래 표로 옮긴다.
+
+- class **RollbackError**: 없음
+- functions: rollback, main
+
 ### `consistency_code_checks.py` (165줄) — Extractor·wellness entity_type·Calculator·DataValidator 구조 검사 — check_data_consistency 에서 분리.
 
 - functions: check_extractors, check_wellness_types, check_calculators, check_validator
@@ -4282,7 +4307,7 @@
 - functions: run
 
 ---
-총 944개 파일
+총 950개 파일
 
 ## docstring 누락
 

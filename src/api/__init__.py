@@ -15,6 +15,7 @@ import logging
 from flask import Blueprint, jsonify, request
 from werkzeug.exceptions import HTTPException
 
+from src.db_coach import CoachDbNotReady
 from src.utils.user_context import InvalidUserId, NoUserContext
 
 logger = logging.getLogger(__name__)
@@ -86,6 +87,11 @@ def register_envelope_handlers(bp: Blueprint) -> None:
     @bp.errorhandler(NoUserContext)
     def _no_user(exc: NoUserContext):
         return api_error("AUTH_REQUIRED", "로그인이 필요합니다.", 401)
+
+    @bp.errorhandler(CoachDbNotReady)
+    def _coach_not_ready(exc: CoachDbNotReady):
+        logger.warning("[api] 대화 저장소 준비 전 %s %s: %s", request.method, request.path, exc)
+        return api_error("COACH_NOT_READY", "대화 저장소를 준비하는 중이에요. 잠시 뒤 다시 시도해 주세요.", 503)
 
     @bp.errorhandler(Exception)
     def _unhandled_error(exc: Exception):

@@ -1,21 +1,15 @@
 """claude_queue 클라이언트·상태/핑 API."""
-import sqlite3
-
 import pytest
 
+from src import db_coach
 from src.ai import claude_queue as cq
 from src.ai_worker import queue_store as qs
-from src.db_schema_v48 import ensure_v48
+from tests.coach_db_helpers import new_running_db
 
 
 @pytest.fixture
 def dbp(tmp_path):
-    p = tmp_path / "running.db"
-    c = sqlite3.connect(p)
-    ensure_v48(c)
-    c.commit()
-    c.close()
-    return p
+    return new_running_db(tmp_path)
 
 
 CFG = {"ai": {"claude_queue": {"enabled": True, "uids": ["u1"]}}}
@@ -28,7 +22,7 @@ def test_enabled_for():
 
 
 def test_status_worker_down(dbp):
-    c = qs.connect(dbp)
+    c = db_coach.connect(dbp)
     assert cq.status(c, CFG, "u1") == {"enabled": True, "worker_up": False, "available": False}
 
 
@@ -40,7 +34,7 @@ def test_run_job_timeout_when_nobody_claims(dbp):
 
 def test_run_job_done(dbp):
     def fake_sleep(_):
-        c = qs.connect(dbp)
+        c = db_coach.connect(dbp)
         j = qs.claim(c, "w1")
         if j:
             qs.finish(c, j["id"], "done", result_text="pong")
@@ -53,11 +47,7 @@ def test_ping_api_disabled_and_origin(tmp_path, monkeypatch):
     from src import api as _api  # noqa: F401
     from src.api import routes_ai_queue as m
     from src.web.app import create_app
-    p = tmp_path / "running.db"
-    c = sqlite3.connect(p)
-    ensure_v48(c)
-    c.commit()
-    c.close()
+    p = new_running_db(tmp_path)
     monkeypatch.setattr(m, "db_path", lambda: p)
     monkeypatch.setattr(m, "load_config", lambda user_id=None: {})
     app = create_app()
@@ -71,12 +61,8 @@ def test_status_api_reports_worker_and_jobs(tmp_path, monkeypatch):
     from src import api as _api  # noqa: F401
     from src.api import routes_ai_queue as m
     from src.web.app import create_app
-    p = tmp_path / "running.db"
-    c = sqlite3.connect(p)
-    ensure_v48(c)
-    c.commit()
-    c.close()
-    c = qs.connect(p)
+    p = new_running_db(tmp_path)
+    c = db_coach.connect(p)
     qs.upsert_worker_state(c, "w1", pid=1, cli_version="9.9", active_jobs=0, started_at=qs.now_iso())
     qs.enqueue(c, kind="ping", model="haiku", input_json="{}", system_ctx=None, tools="none", ttl_sec=60)
     c.close()

@@ -8,6 +8,7 @@ from src.ai.provider_common import ProviderError
 from src.db_schema_v47 import ensure_v47
 from src.services import insight_polish as P
 from src.services import narrative_queue as NQ
+from tests.coach_db_helpers import attach_empty_memory
 
 
 def _fake_run(result):
@@ -58,7 +59,7 @@ def test_complete_ok_and_unavailable(monkeypatch):
 
 @pytest.fixture
 def conn():
-    c = sqlite3.connect(":memory:")
+    c = attach_empty_memory(sqlite3.connect(":memory:"))
     ensure_v47(c)
     c.execute("CREATE TABLE coach_consent (id INTEGER PRIMARY KEY, provider TEXT, accepted_at TEXT,"
               " exclude_notes INTEGER, tools_enabled INTEGER, fallback_enabled INTEGER)")

@@ -8,6 +8,7 @@ import json
 import re
 import sqlite3
 
+from src import db_coach
 from src.ai.chat_context_scope import scope_catalog
 from src.ai.chat_engine_result import build_chain, fallback_providers
 from src.ai.provider_common import CLAUDE_QUEUE, LLM_PROVIDERS, REASON_LABELS, api_key_for, model_for
@@ -112,6 +113,7 @@ def message_engine_view(engine_json: str | None, ai_model: str | None, row_statu
 
 def health_summary(conn: sqlite3.Connection) -> dict:
     """최근 20개 assistant 메시지 집계 — 연속 fallback ≥3이면 degraded(H0 배너), 성공 1회로 해제."""
+    db_coach.attach(conn)
     rows = conn.execute(
         "SELECT engine_json, created_at FROM chat_messages"
         " WHERE role = 'assistant' AND engine_json IS NOT NULL ORDER BY id DESC LIMIT ?", (WINDOW,),

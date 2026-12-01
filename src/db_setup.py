@@ -18,6 +18,7 @@
   v12: calories/normalized_power/suffer_score/training_effect_aerobic/
        training_effect_anaerobic/training_load → metric_store 이동.
   v19: chat_messages.evidence_json — Coach 답변 근거 저장.
+  v53: 코치 대화·AI 작업 표는 옆의 coach.db 로(db_coach, ADR-085).
 """
 
 import logging
@@ -29,7 +30,7 @@ log = logging.getLogger(__name__)
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_USER = "default"
-SCHEMA_VERSION = 52  # v52: daily_wellness_source 웰니스 값 출처 (db_schema_v52) — v51: goals·plan_replans.plan_method 훈련 방식 (db_schema_v51) — v50: context_episodes.kind injury (db_schema_v50) — v49: milestones.source_ref 출처 연결 (db_schema_v49) — v48: ai_jobs·ai_sessions·ai_worker_state·ai_outputs Claude 큐 (db_schema_v48) — v47: insight_events 능동 인사이트 (db_schema_v47) — v46: wellness_series 일중 시계열 (db_schema_v46) — v45: activity_laps.lap_kind 강도 분리 (db_schema_v45) — v44: 러닝 다이내믹스 컬럼 (db_schema_v44) — v43: activity_streams.sample_idx (db_schema_v43) — v42: user_shoes·activity_shoe·gear.shoe_id (db_schema_v42) — v41: goals.plan_snapshot_json (db_schema_v41) — v40: planned_workouts.goal_id·adj_accepted + user_training_prefs.workout_weekdays_mask (db_schema_v40) — v39: goals.race_id + race_calendar 백필 (db_schema_v39) — v38: 가산 race_calendar·context_episodes·illness_consent_events (db_schema_v38) — v37: plan_adjustments 재생성 — source 11종·signals_json·자동 묶음 유니크 (db_schema_v37) — v36: 퇴역 테이블 sync_jobs·ui_events 삭제 (db_schema_v36) — v35: plan_replans.rules_version anchor 별 규칙 버전 (db_schema_v35) — v34: CalDAV 전송 기록 caldav_pushes (db_schema_v34) — v33: plan_replans.start_source 확장 (db_schema_v33) — v0.3.21: 안전한 재계획 plan_replans·활성 목표 유니크 (db_schema_v32) — v31: 계획 조정 plan_adjustments (db_schema_v31) — v30: 스트림 시간축 meta (db_schema_v30) — v29: 품질 사다리 plan_progression (db_schema_v29) — v28: goals 사용자 입력 시작 부하 (db_schema_v28) — v27: planned_workouts CHECK 확장 (db_schema_v27) — v26: goals.plan_rules_version (db_schema_v26) — v25: 활동 피드백·user_settings (db_schema_v25) — v24: Coach 비동기 답변 컬럼·client_msg_id (db_schema_v24) — v23: 엔진 투명성·coach_consent, v22: 마일스톤 재계산 종류 분리, v21: 예측 스냅샷, v20: 예측 리뉴얼 컬럼·race_results
+SCHEMA_VERSION = 53  # v53: 코치 대화·AI 작업 표 → coach.db (db_schema_v53, ADR-085) — v52: daily_wellness_source 웰니스 값 출처 (db_schema_v52) — v51: goals·plan_replans.plan_method 훈련 방식 (db_schema_v51) — v50: context_episodes.kind injury (db_schema_v50) — v49: milestones.source_ref 출처 연결 (db_schema_v49) — v48: ai_jobs·ai_sessions·ai_worker_state·ai_outputs Claude 큐 (db_schema_v48) — v47: insight_events 능동 인사이트 (db_schema_v47) — v46: wellness_series 일중 시계열 (db_schema_v46) — v45: activity_laps.lap_kind 강도 분리 (db_schema_v45) — v44: 러닝 다이내믹스 컬럼 (db_schema_v44) — v43: activity_streams.sample_idx (db_schema_v43) — v42: user_shoes·activity_shoe·gear.shoe_id (db_schema_v42) — v41: goals.plan_snapshot_json (db_schema_v41) — v40: planned_workouts.goal_id·adj_accepted + user_training_prefs.workout_weekdays_mask (db_schema_v40) — v39: goals.race_id + race_calendar 백필 (db_schema_v39) — v38: 가산 race_calendar·context_episodes·illness_consent_events (db_schema_v38) — v37: plan_adjustments 재생성 — source 11종·signals_json·자동 묶음 유니크 (db_schema_v37) — v36: 퇴역 테이블 sync_jobs·ui_events 삭제 (db_schema_v36) — v35: plan_replans.rules_version anchor 별 규칙 버전 (db_schema_v35) — v34: CalDAV 전송 기록 caldav_pushes (db_schema_v34) — v33: plan_replans.start_source 확장 (db_schema_v33) — v0.3.21: 안전한 재계획 plan_replans·활성 목표 유니크 (db_schema_v32) — v31: 계획 조정 plan_adjustments (db_schema_v31) — v30: 스트림 시간축 meta (db_schema_v30) — v29: 품질 사다리 plan_progression (db_schema_v29) — v28: goals 사용자 입력 시작 부하 (db_schema_v28) — v27: planned_workouts CHECK 확장 (db_schema_v27) — v26: goals.plan_rules_version (db_schema_v26) — v25: 활동 피드백·user_settings (db_schema_v25) — v24: Coach 비동기 답변 컬럼·client_msg_id (db_schema_v24) — v23: 엔진 투명성·coach_consent, v22: 마일스톤 재계산 종류 분리, v21: 예측 스냅샷, v20: 예측 리뉴얼 컬럼·race_results
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -405,26 +406,8 @@ CREATE TABLE IF NOT EXISTS milestones (
 # ── 앱 기능 테이블 (기존 유지) ──
 
 _DDL_APP_TABLES = """
-CREATE TABLE IF NOT EXISTS chat_messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    role TEXT NOT NULL CHECK(role IN ('user', 'assistant', 'system')),
-    content TEXT NOT NULL,
-    chip_id TEXT,
-    ai_model TEXT,
-    thread_id INTEGER,
-    evidence_json TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE TABLE IF NOT EXISTS chat_threads (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    title       TEXT,
-    created_at  TEXT DEFAULT (datetime('now')),
-    updated_at  TEXT DEFAULT (datetime('now'))
-);
--- idx_chat_thread는 여기 두지 않는다: chat_messages는 기존 테이블이라 thread_id가
--- 아직 없는 상태로 create_tables()만 단독 호출될 수 있음(migrate_db 없이) — 대신
--- _safe_create_indexes()의 컬럼 존재 확인 헬퍼로 안전하게 생성한다.
+-- 코치 대화(chat_*)·전송 동의·AI 작업(ai_*) 표는 여기 두지 않는다 — coach.db(db_coach_schema, ADR-085).
+-- 같은 이름의 표를 running.db 에 만들면 붙인 coach.db 를 가린다.
 
 -- D3 (Phase 7): 사용자 체크인 + AI 피드백. 06-data-layer-extensions.md ADR 기준,
 -- activity_id는 FK 제약 없음(이 스키마 전체 관례 일치 — REFERENCES 쓰는 테이블 없음,
@@ -581,13 +564,11 @@ PIPELINE_TABLES = [
 ]
 
 APP_TABLES = [
-    "chat_messages",
     "insight_events",
     "goals",
     "planned_workouts",
     "user_training_prefs",
     "session_outcomes",
-    "chat_threads",
     "user_inputs",
     "ai_feedback",
     "plan_adjustments",
@@ -595,10 +576,6 @@ APP_TABLES = [
     "caldav_pushes",
     "user_shoes",
     "activity_shoe",
-    "ai_jobs",
-    "ai_sessions",
-    "ai_worker_state",
-    "ai_outputs",
 ]
 
 ALL_TABLES = PIPELINE_TABLES + APP_TABLES
@@ -672,10 +649,6 @@ def _safe_create_indexes(conn: sqlite3.Connection) -> None:
     _idx(conn, "milestones", "date",
          "CREATE INDEX IF NOT EXISTS idx_milestones_date ON milestones(date DESC)")
 
-    # chat_messages.thread_id (D3) — 기존 테이블에 추가되는 컬럼이라 컬럼 존재 확인 필요
-    _idx(conn, "chat_messages", "thread_id",
-         "CREATE INDEX IF NOT EXISTS idx_chat_thread ON chat_messages(thread_id)")
-
 
 def _create_index_if_column_exists(
     conn: sqlite3.Connection, table: str, column: str, ddl: str
@@ -727,10 +700,9 @@ def create_tables(conn: sqlite3.Connection) -> None:
     # v22: 마일스톤 provider·재계산 종류(A/B)
     from src.db_schema_v22 import ensure_v22
     ensure_v22(conn)
-    # v23: chat_messages 엔진 컬럼 + coach_consent
+    # v23·v24: 옛 running.db 에 남은 대화 표의 컬럼 보강 — coach.db 로 옮기기 전(v53)에만 해당한다
     from src.db_schema_v23 import ensure_v23
     ensure_v23(conn)
-    # v24: chat_messages.client_msg_id 등 + chat_threads 컬럼
     from src.db_schema_v24 import ensure_v24
     ensure_v24(conn)
     # v25: activity_feedback + user_settings
@@ -786,8 +758,6 @@ def create_tables(conn: sqlite3.Connection) -> None:
     ensure_v46(conn)
     from src.db_schema_v47 import ensure_v47
     ensure_v47(conn)
-    from src.db_schema_v48 import ensure_v48
-    ensure_v48(conn)
     # v49: milestones.source_ref (출처 연결 — 출처 삭제·취소 시 마일스톤도 삭제, ADR-057)
     from src.db_schema_v49 import ensure_v49
     ensure_v49(conn)
@@ -897,12 +867,15 @@ def migrate_db(conn: sqlite3.Connection) -> bool:
     v28: goals.reported_weekly_km·reported_long_km 추가(ensure_v28 이 멱등 처리).
     v29: plan_progression 테이블(ensure_v29 가 멱등 처리).
     v30: activity_stream_meta 테이블(ensure_v30 이 멱등 처리).
+    v53: 코치 대화·AI 작업 표를 coach.db 로 옮김(db_schema_v53.ensure_v53). 실패하면 버전을 올리지 않는다.
     """
+    from src.db_schema_v53 import ensure_v53
     current = _get_user_version(conn)
 
     if current >= SCHEMA_VERSION:
-        # 이미 최신. 테이블만 보장.
+        # 이미 최신. 테이블만 보장(coach.db 가 없으면 만든다 — 있으면 읽기만).
         create_tables(conn)
+        ensure_v53(conn)
         return False
 
     log.info("스키마 마이그레이션: v%d → v%d", current, SCHEMA_VERSION)
@@ -953,20 +926,21 @@ def migrate_db(conn: sqlite3.Connection) -> bool:
         if "workout_label" not in existing:
             conn.execute("ALTER TABLE activity_summaries ADD COLUMN workout_label TEXT")
 
-    # v16: chat_messages.thread_id 추가 (D3 — Coach 스레드 지원)
+    # v16: chat_messages.thread_id 추가 (D3 — Coach 스레드 지원). 옛 running.db 의 표만 본다.
     if current < 16:
-        existing = {r[1] for r in conn.execute("PRAGMA table_info(chat_messages)").fetchall()}
+        existing = {r[1] for r in conn.execute("PRAGMA main.table_info(chat_messages)").fetchall()}
         if existing and "thread_id" not in existing:
-            conn.execute("ALTER TABLE chat_messages ADD COLUMN thread_id INTEGER")
+            conn.execute("ALTER TABLE main.chat_messages ADD COLUMN thread_id INTEGER")
 
     # v19: chat_messages.evidence_json 추가 (Coach 답변 근거)
     if current < 19:
-        existing = {r[1] for r in conn.execute("PRAGMA table_info(chat_messages)").fetchall()}
+        existing = {r[1] for r in conn.execute("PRAGMA main.table_info(chat_messages)").fetchall()}
         if existing and "evidence_json" not in existing:
-            conn.execute("ALTER TABLE chat_messages ADD COLUMN evidence_json TEXT")
+            conn.execute("ALTER TABLE main.chat_messages ADD COLUMN evidence_json TEXT")
 
     # 새 테이블 생성 (IF NOT EXISTS이므로 기존 테이블 무시) — v20 컬럼은 create_tables 안에서 보장
     create_tables(conn)
+    ensure_v53(conn)
 
     _set_user_version(conn, SCHEMA_VERSION)
     conn.commit()

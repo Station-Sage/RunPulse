@@ -14,6 +14,7 @@ import threading
 import time
 from pathlib import Path
 
+from src import db_coach
 from src.services import coach_service
 
 log = logging.getLogger(__name__)
@@ -62,6 +63,7 @@ def _prune() -> None:
 
 def source_text(conn: sqlite3.Connection, assistant_id: int) -> tuple[int, str, str | None] | None:
     """assistant 행 → (thread_id, 답해야 할 사용자 질문, chip_id). 재생성이면 부모 체인을 따라 올라간다."""
+    db_coach.attach(conn)
     cur = assistant_id
     for _ in range(20):
         row = conn.execute("SELECT thread_id, parent_message_id, role FROM chat_messages WHERE id = ?",
@@ -82,6 +84,7 @@ def source_text(conn: sqlite3.Connection, assistant_id: int) -> tuple[int, str, 
 
 def _attempts(conn: sqlite3.Connection, message_id: int) -> tuple[str | None, list[dict]]:
     from src.services.coach_engine_health import parse_engine
+    db_coach.attach(conn)
     row = conn.execute("SELECT engine_json FROM chat_messages WHERE id = ?", (message_id,)).fetchone()
     eng = parse_engine(row[0] if row else None) or {}
     out = [{"provider": a.get("provider"), "model": a.get("model"),
@@ -168,6 +171,7 @@ def cancel(db_file: str | Path, assistant_id: int) -> str | None:
         return "cancelled"
     conn = sqlite3.connect(str(db_file))
     try:
+        db_coach.attach(conn)
         row = conn.execute("SELECT status FROM chat_messages WHERE id = ? AND role = 'assistant'",
                            (assistant_id,)).fetchone()
         if row is None:

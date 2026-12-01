@@ -6,6 +6,7 @@ from datetime import date
 import pytest
 from flask import Flask
 
+from src import db_coach
 from src.ai import provider_claude_queue as pcq
 from src.ai.tool_exec_adherence import _exec_get_plan_adherence
 from src.db_setup import create_tables, migrate_db
@@ -32,6 +33,7 @@ def conn(tmp_path):
     c = sqlite3.connect(str(tmp_path / "running.db"))
     create_tables(c)
     migrate_db(c)
+    db_coach.attach(c)
     c.execute("INSERT OR REPLACE INTO coach_consent(id, provider, accepted_at, exclude_notes, tools_enabled,"
               " fallback_enabled) VALUES (1, 'claude_queue', 't', 1, 0, 0)")
     return c
@@ -107,6 +109,7 @@ def test_route_returns_null_then_review(tmp_path, monkeypatch):
     c = sqlite3.connect(str(db_file))
     create_tables(c)
     migrate_db(c)
+    db_coach.attach(c)
     c.execute("INSERT OR REPLACE INTO coach_consent(id, provider, accepted_at, exclude_notes, tools_enabled,"
               " fallback_enabled) VALUES (1, 'claude_queue', 't', 1, 0, 0)")
     c.commit()
@@ -122,7 +125,7 @@ def test_route_returns_null_then_review(tmp_path, monkeypatch):
     with app.test_client() as cl:
         assert cl.get("/api/v1/coach/plan/adherence-review").get_json()["data"]["review"] is None
         monkeypatch.setattr(AR, "last_week_start", lambda today=None: WS)
-        c = sqlite3.connect(str(db_file))
+        c = db_coach.attach(sqlite3.connect(str(db_file)))
         c.execute("INSERT INTO ai_outputs(kind,scope_key,src_hash,body_json,created_at) VALUES ('adherence','2026-W46','h',?, 'x')", (GOOD,))
         c.commit()
         c.close()

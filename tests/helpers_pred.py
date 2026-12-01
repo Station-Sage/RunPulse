@@ -1,12 +1,14 @@
 """예측 v2 테스트 공용 시드 헬퍼(P7-PRED-11)."""
 import sqlite3
 
+from src.db_schema_v53 import ensure_v53
 from src.db_setup import create_tables
 
 
 def mem_conn():
     c = sqlite3.connect(":memory:")
     create_tables(c)
+    ensure_v53(c)   # 메모리 coach(대화·AI 작업 표)
     return c
 
 

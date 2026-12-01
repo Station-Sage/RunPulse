@@ -15,6 +15,8 @@ import threading
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from src import db_coach
+
 log = logging.getLogger(__name__)
 
 KIND = "plan_draft"
@@ -138,12 +140,14 @@ def _now() -> str:
 
 
 def _put(conn: sqlite3.Connection, h: str, body: dict) -> None:
+    db_coach.attach(conn)
     conn.execute("INSERT OR REPLACE INTO ai_outputs(kind, scope_key, src_hash, body_json, created_at) VALUES (?,?,?,?,?)",
                  (KIND, "latest", h, json.dumps(body, ensure_ascii=False), _now()))
     conn.commit()
 
 
 def latest(conn: sqlite3.Connection) -> dict | None:
+    db_coach.attach(conn)
     r = conn.execute("SELECT body_json FROM ai_outputs WHERE kind=? AND scope_key='latest'", (KIND,)).fetchone()
     return json.loads(r[0]) if r else None
 

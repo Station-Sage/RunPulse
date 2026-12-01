@@ -15,6 +15,8 @@ import threading
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from src import db_coach
+
 log = logging.getLogger(__name__)
 
 KIND = "adherence"
@@ -103,6 +105,7 @@ def _consent_ok(conn: sqlite3.Connection) -> bool:
 
 
 def get_cached(conn: sqlite3.Connection, week_start: date) -> dict | None:
+    db_coach.attach(conn)
     r = conn.execute("SELECT body_json FROM ai_outputs WHERE kind=? AND scope_key=?",
                      (KIND, scope_key(week_start))).fetchone()
     return json.loads(r[0]) if r else None
@@ -115,6 +118,7 @@ def generate(conn: sqlite3.Connection, config: dict | None, week_start: date) ->
     if inp is None:
         return None
     h, sk = src_hash(inp), scope_key(week_start)
+    db_coach.attach(conn)
     row = conn.execute("SELECT src_hash, body_json FROM ai_outputs WHERE kind=? AND scope_key=?",
                        (KIND, sk)).fetchone()
     if row and row[0] == h:

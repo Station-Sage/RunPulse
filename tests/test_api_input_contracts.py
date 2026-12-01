@@ -11,6 +11,7 @@ import pytest
 from flask import Flask
 
 from src.db_setup import create_tables, migrate_db
+from tests.coach_db_helpers import open_attached
 
 
 @pytest.fixture(autouse=True)
@@ -60,7 +61,7 @@ def _details(res, status=400):
 
 
 def _rows(db_file, sql):
-    conn = sqlite3.connect(str(db_file))
+    conn = open_attached(db_file)
     try:
         return conn.execute(sql).fetchall()
     finally:

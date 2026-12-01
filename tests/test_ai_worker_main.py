@@ -1,23 +1,19 @@
 """ai_worker.main — tick/claim/settle, 쿼터 일시정지, 연속 오류 자가정지, preflight, 취소 (가짜 runner)."""
 import json
-import sqlite3
 
 import pytest
 
+from src import db_coach
 from src.ai_worker import cli_runner as cr
 from src.ai_worker import main as wm
 from src.ai_worker import queue_store as qs
-from src.db_schema_v48 import ensure_v48
+from tests.coach_db_helpers import new_running_db
 
 
 @pytest.fixture
 def env(tmp_path):
-    db = tmp_path / "running.db"
-    c = sqlite3.connect(db)
-    ensure_v48(c)
-    c.commit()
-    c.close()
-    conn = qs.connect(db)
+    db = new_running_db(tmp_path)
+    conn = db_coach.connect(db)
     yield db, conn, tmp_path
     conn.close()
 
@@ -151,3 +147,41 @@ def test_preflight_token_file(env, monkeypatch):
     token.write_text("tok\n")
     assert w.preflight() is None
     assert _worker(db, tmp, _ok)._env()["CLAUDE_CODE_OAUTH_TOKEN"] == "tok"
+
+
+def _fake_cli(tmp):
+    fake = tmp / "claude"
+    fake.write_text("#!/bin/sh\necho '2.1.332 (Claude Code)'\n")
+    fake.chmod(0o755)
+    return str(fake)
+
+
+def test_preflight_refuses_without_live_coach_db_and_does_not_create_it(tmp_path, capsys):
+    running = tmp_path / "running.db"
+    running.write_bytes(b"")
+    w = _worker(running, tmp_path, _ok, claude_bin=_fake_cli(tmp_path))
+    assert w.preflight().startswith("coach_db_not_ready")
+    assert w.serve() == 2 and "preflight failed" in capsys.readouterr().err
+    assert not db_coach.path_for(running).exists()
+
+
+def test_preflight_requires_readable_running_db(tmp_path):
+    w = _worker(tmp_path / "running.db", tmp_path, _ok, claude_bin=_fake_cli(tmp_path))
+    assert w.preflight().startswith("db_not_readable")
+
+
+def test_preflight_failure_is_recorded_when_coach_db_is_ready(env, tmp_path):
+    db, conn, tmp = env
+    w = _worker(db, tmp, _ok, claude_bin="/nonexistent/claude")
+    assert w.serve() == 2
+    row = conn.execute("SELECT last_error FROM ai_worker_state WHERE worker_id=?", (w.worker_id,)).fetchone()
+    assert row["last_error"].startswith("preflight:cli_missing")
+
+
+def test_preflight_does_not_need_write_access_to_running_db(env):
+    db, conn, tmp = env
+    db.chmod(0o444)
+    try:
+        assert _worker(db, tmp, _ok, claude_bin=_fake_cli(tmp)).preflight() is None
+    finally:
+        db.chmod(0o644)

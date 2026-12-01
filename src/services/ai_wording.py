@@ -19,6 +19,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
+from src import db_coach
+
 log = logging.getLogger(__name__)
 
 _TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "ai" / "prompt_templates"
@@ -157,6 +159,7 @@ def src_hash(surface: Surface, item: Item) -> str:
 def _fresh_body(conn: sqlite3.Connection, surface: Surface, item: Item) -> dict | None:
     """src_hash 가 일치하는 저장 본문(dict) 또는 None."""
     try:
+        db_coach.attach(conn)
         r = conn.execute("SELECT src_hash, body_json FROM ai_outputs WHERE kind=? AND scope_key=?",
                          (surface.kind, item.scope_key)).fetchone()
     except sqlite3.Error:
@@ -253,6 +256,7 @@ def warm(conn: sqlite3.Connection, config: dict | None, surface: Surface, items:
 
 def _warm_locked(conn, config, surface: Surface, todo: list[Item]) -> int:
     from src.ai import provider_claude_queue as pcq
+    db_coach.attach(conn)
     done = 0
     for i in range(0, len(todo), surface.chunk):
         part = todo[i:i + surface.chunk]

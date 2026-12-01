@@ -16,6 +16,8 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from src import db_coach
+
 log = logging.getLogger(__name__)
 
 KIND = "method_recommend"
@@ -170,6 +172,7 @@ def get_cached(conn: sqlite3.Connection, goal_id: int, inp: dict) -> dict | None
 def get_cached_scope(conn: sqlite3.Connection, scope: str, inp: dict) -> dict | None:
     if not _consent_ok(conn):
         return None
+    db_coach.attach(conn)
     r = conn.execute("SELECT src_hash, body_json FROM ai_outputs WHERE kind=? AND scope_key=?",
                      (KIND, scope)).fetchone()
     if not r or r[0] != src_hash(inp):
@@ -204,6 +207,7 @@ def generate_for(conn: sqlite3.Connection, config: dict | None, inp: dict, scope
     body = validate(inp, pcq.try_complete(conn, config, kind="plan_draft", prompt=prompt, deadline_sec=150))
     if body is None:
         return None
+    db_coach.attach(conn)
     conn.execute("INSERT OR REPLACE INTO ai_outputs(kind, scope_key, src_hash, body_json, created_at) VALUES (?,?,?,?,?)",
                  (KIND, scope, src_hash(inp), json.dumps(body, ensure_ascii=False),
                   datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")))

@@ -9,6 +9,7 @@ from flask import Flask
 
 from src.db_setup import create_tables, migrate_db
 from src.services import adaptation_service, coach_threads, input_limits, plan_service, plan_template_service
+from tests.coach_db_helpers import open_attached
 
 H = {"Origin": "http://localhost"}
 
@@ -143,7 +144,7 @@ def test_list_threads_page_has_more(db_conn):
 
 def test_threads_route_paging_and_validation(app):
     client, db_file = app
-    conn = sqlite3.connect(str(db_file))
+    conn = open_attached(db_file)
     _threads(conn, 32)
     conn.close()
     data = client.get("/api/v1/coach/threads").get_json()["data"]

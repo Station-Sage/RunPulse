@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import time
 
+from src import db_coach
 from src.ai_worker import queue_store as qs
 
 QUEUE_WAIT_SEC = 10.0
@@ -18,7 +19,7 @@ def enabled_for(config: dict | None, uid: str | None) -> bool:
 def status(conn, config: dict | None, uid: str | None) -> dict:
     """{enabled, worker_up, available} — worker_up 은 하트비트·일시정지 기준."""
     en = enabled_for(config, uid)
-    up = qs.worker_available(conn)
+    up = qs.worker_available(db_coach.attach(conn))
     return {"enabled": en, "worker_up": up, "available": en and up}
 
 
@@ -34,7 +35,7 @@ def run_job(db_path, *, kind: str, model: str, prompt: str, deadline_sec: float,
 
     queue_wait 안에 아무도 집지 않으면 취소하고 reason=cq_timeout. 요청 스레드에서는 짧은 마감으로만 쓴다.
     """
-    conn = qs.connect(db_path)
+    conn = db_coach.connect(db_path)
     try:
         inp = {"prompt": prompt}
         if allowed_tools:

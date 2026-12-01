@@ -3,22 +3,19 @@ import json
 import threading
 import time
 
+from src import db_coach
 from src.ai import claude_queue as cq
 from src.ai_worker import queue_store as qs
-from src.db_schema_v48 import ensure_v48
+from tests.coach_db_helpers import new_running_db
 
 
 def _db(tmp_path):
-    p = str(tmp_path / "q.db")
-    c = qs.connect(p)
-    ensure_v48(c)
-    c.close()
-    return p
+    return str(new_running_db(tmp_path))
 
 
 def _worker(p, action):
     def run():
-        c = qs.connect(p)
+        c = db_coach.connect(p)
         for _ in range(100):
             j = qs.claim(c, "w1")
             if j:

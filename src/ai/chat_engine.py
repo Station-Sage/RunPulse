@@ -15,6 +15,8 @@ import re
 import sqlite3
 from datetime import date
 
+from src import db_coach
+
 from .chat_engine_result import (
     ChatResult, build_chain, engine_for_ok, engine_for_rule, run_chain,
 )
@@ -46,6 +48,7 @@ def _with_activity_context(conn: sqlite3.Connection, thread_id: int | None, ctx_
     """활동 스레드(context_kind='activity')면 대상 활동 한 줄 요약을 컨텍스트 앞에 붙인다."""
     if thread_id is None:
         return ctx_text
+    db_coach.attach(conn)
     row = conn.execute("SELECT context_kind, context_ref FROM chat_threads WHERE id = ?",
                        (thread_id,)).fetchone()
     if not row or row[0] != "activity" or not str(row[1] or "").isdigit():
@@ -260,6 +263,7 @@ def _load_recent_chat(
     v1 동작대로 전체 최근 메시지를 사용한다.
     """
     try:
+        db_coach.attach(conn)
         if thread_id is not None:
             rows = conn.execute(
                 "SELECT role, content FROM chat_messages WHERE thread_id = ? "

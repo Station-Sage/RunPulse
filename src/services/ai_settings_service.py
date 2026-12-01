@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import sqlite3
 
+from src import db_coach
 from src.ai.chat_engine_result import FALLBACK_ORDER, MAX_FALLBACKS
 from src.ai.provider_common import CLAUDE_QUEUE, LLM_PROVIDERS, ProviderError, api_key_for, model_for
 from src.services import coach_consent, coach_engine_health
@@ -32,6 +33,7 @@ def key_state(provider: str, config: dict, health: dict) -> str:
 
 
 def usage_7d(conn: sqlite3.Connection) -> dict:
+    db_coach.attach(conn)
     rows = conn.execute(
         "SELECT engine_json FROM chat_messages WHERE role='assistant' AND engine_json IS NOT NULL"
         " AND created_at >= datetime('now', '-7 days')").fetchall()

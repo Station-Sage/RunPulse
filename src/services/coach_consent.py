@@ -6,12 +6,14 @@ from __future__ import annotations
 
 import sqlite3
 
+from src import db_coach
 from src.ai.provider_common import CLAUDE_QUEUE, LLM_PROVIDERS
 
 CONSENT_PROVIDERS = (*LLM_PROVIDERS, CLAUDE_QUEUE)
 
 
 def get_consent(conn: sqlite3.Connection) -> dict | None:
+    db_coach.attach(conn)
     row = conn.execute(
         "SELECT provider, accepted_at, exclude_notes, tools_enabled, fallback_enabled"
         " FROM coach_consent WHERE id = 1"
@@ -34,6 +36,7 @@ def save_consent(conn: sqlite3.Connection, provider: str, exclude_notes: bool = 
     """동의 저장(upsert). provider가 LLM이 아니면 ValueError. 이미 저장된 동의 행은 바꾸지 않는다(기존 사용자 유지)."""
     if provider not in CONSENT_PROVIDERS:
         raise ValueError(f"지원하지 않는 provider: {provider}")
+    db_coach.attach(conn)
     conn.execute(
         "INSERT INTO coach_consent (id, provider, exclude_notes, tools_enabled, fallback_enabled)"
         " VALUES (1, ?, ?, ?, ?)"

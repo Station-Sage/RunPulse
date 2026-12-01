@@ -1,4 +1,7 @@
-"""컨텍스트 에피소드 삭제 연쇄 (NEW-18·28) — 한 트랜잭션, commit 은 호출자.
+"""컨텍스트 에피소드 삭제 연쇄 (NEW-18·28) — running.db 는 한 트랜잭션, commit 은 호출자.
+
+대화(coach.db, ADR-085)는 파일이 달라 한 번에 묶이지 않는다: running.db 에 쓰기를 해 잠금을 잡은 뒤 대화를 지워 저장한다.
+그 뒤에 실패하면 대화만 지워진 상태이고, 다시 삭제하면 끝난다.
 
 질병: plan_adjustments 의 질병 흔적 익명화 + 질병만이 근거인 proposed 철회 + ai_cache 전체 삭제 +
 선택한 대화 스레드 메시지 삭제(+빈 스레드 정리) + thread_id 없는 메시지 삭제. 여행·고도는 이력을 보존한다.
@@ -10,6 +13,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
+from src import db_coach
 from src.ai import ai_cache
 from src.services.plan_adj_flag import sync_adj_flag
 
@@ -84,15 +88,38 @@ def _anonymize_injury(conn) -> set[int]:
     return touched
 
 
-def _delete_chat(conn, thread_ids) -> int:
+def _delete_chat(conn, thread_ids, suffix: str = "") -> int:
+    """고른 스레드와 thread_id 없는 메시지를 지우고 빈 스레드를 정리한다. suffix 는 running.db 에 남긴 옛 표."""
+    messages, threads = f"chat_messages{suffix}", f"chat_threads{suffix}"
     n = 0
     ids = sorted({int(t) for t in thread_ids})
     if ids:
         ph = ",".join("?" * len(ids))
-        n += conn.execute(f"DELETE FROM chat_messages WHERE thread_id IN ({ph})", ids).rowcount
-    n += conn.execute("DELETE FROM chat_messages WHERE thread_id IS NULL").rowcount
-    conn.execute("DELETE FROM chat_threads WHERE id NOT IN (SELECT DISTINCT thread_id FROM chat_messages"
+        n += conn.execute(f"DELETE FROM {messages} WHERE thread_id IN ({ph})", ids).rowcount
+    n += conn.execute(f"DELETE FROM {messages} WHERE thread_id IS NULL").rowcount
+    conn.execute(f"DELETE FROM {threads} WHERE id NOT IN (SELECT DISTINCT thread_id FROM {messages}"
                  " WHERE thread_id IS NOT NULL)")
+    return n
+
+
+def _delete_chat_everywhere(conn, thread_ids) -> int:
+    """coach.db 의 대화를 지워 바로 저장한다. running.db 에 남긴 옛 표에서도 지운다(호출자의 트랜잭션).
+
+    부르기 전에 running.db 에 쓰기를 해 둔다 — 그 잠금을 잡지 못하는 상황이면 대화도 지우기 전에 실패한다.
+    """
+    if conn.execute("SELECT 1 FROM main.sqlite_master WHERE type='table' AND name=?",
+                    (f"chat_messages{db_coach.LEGACY_SUFFIX}",)).fetchone():
+        _delete_chat(conn, thread_ids, db_coach.LEGACY_SUFFIX)
+    path = db_coach.databases(conn).get("main")
+    if not path:   # 메모리 DB(테스트) — 붙은 coach 에서 함께 지운다
+        return _delete_chat(db_coach.attach(conn), thread_ids)
+    coach = db_coach.connect(path)
+    try:
+        coach.execute("BEGIN IMMEDIATE")
+        n = _delete_chat(coach, thread_ids)
+        coach.execute("COMMIT")
+    finally:
+        coach.close()   # commit 전에 실패하면 닫으면서 되돌린다
     return n
 
 
@@ -109,7 +136,7 @@ def delete_episode(conn: sqlite3.Connection, episode_id: int, *, chat_thread_ids
     if kind == "illness":
         sync_adj_flag(conn, _anonymize_adjustments(conn))
         ai_cache.clear_all_no_commit(conn)
-        out["chat_deleted"] = _delete_chat(conn, chat_thread_ids)
+        out["chat_deleted"] = _delete_chat_everywhere(conn, chat_thread_ids)
     elif kind == "injury":
         sync_adj_flag(conn, _anonymize_injury(conn))
     return out

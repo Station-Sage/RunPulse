@@ -7,6 +7,8 @@ from __future__ import annotations
 import re
 import sqlite3
 
+from src import db_coach
+
 TITLE_MAX_LEN = 30
 THREADS_PAGE = 30          # C-05: 목록 한 번에 30개 + '더 보기'
 THREADS_PAGE_MAX = 100
@@ -44,6 +46,7 @@ def list_threads(conn: sqlite3.Connection, limit: int | None = None, offset: int
 
     limit 이 None 이면 전부(내부·테스트 호출 호환).
     """
+    db_coach.attach(conn)
     conn.row_factory = sqlite3.Row
     sql = """
         SELECT

@@ -7,12 +7,13 @@ import pytest
 from src.ai import llm_budget
 from src.ai import provider_claude_queue as pcq
 from src.services import ai_wording as aw
+from tests.coach_db_helpers import attach_empty_memory
 
 S = aw.register(aw.Surface(name="test_reason", guide="- 오늘 훈련 조정 이유를 설명합니다.", max_chars=80))
 
 
 def _conn(consent: str | None = "claude_queue"):
-    c = sqlite3.connect(":memory:")
+    c = attach_empty_memory(sqlite3.connect(":memory:"))
     c.execute("CREATE TABLE ai_outputs (kind TEXT, scope_key TEXT, src_hash TEXT, body_json TEXT, job_id INTEGER,"
               " created_at TEXT, PRIMARY KEY(kind, scope_key))")
     c.execute("CREATE TABLE coach_consent (id INTEGER PRIMARY KEY, provider TEXT, accepted_at TEXT,"

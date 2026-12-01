@@ -19,6 +19,7 @@ import logging
 import sqlite3
 from datetime import date
 
+from src import db_coach
 from src.services.coach_threads import derive_title, list_threads, list_threads_page  # noqa: F401
 
 log = logging.getLogger(__name__)
@@ -85,6 +86,7 @@ _MESSAGE_COLUMNS = ("id, role, content, ai_model, evidence_json, created_at, sta
 
 def get_thread(conn: sqlite3.Connection, thread_id: int) -> dict | None:
     """스레드 상세 + 전체 메시지 목록. 스레드 없으면 None."""
+    db_coach.attach(conn)
     conn.row_factory = sqlite3.Row
     thread = conn.execute(
         "SELECT id, title, created_at, updated_at, context_kind, context_ref FROM chat_threads WHERE id = ?",
@@ -195,6 +197,7 @@ def create_thread(conn: sqlite3.Connection, initial_message: str | None, config:
 
     client_msg_id가 이미 있으면(새 스레드의 첫 메시지 재전송) 새로 만들지 않고 기존 행을 돌려준다.
     """
+    db_coach.attach(conn)
     text = _resolve_text(initial_message, chip_id)
     if client_msg_id:
         dup = conn.execute("SELECT thread_id FROM chat_messages WHERE client_msg_id = ? AND role = 'user'"
@@ -223,6 +226,7 @@ def add_message(
     chip_id: str | None = None, client_msg_id: str | None = None,
 ) -> dict:
     """기존 스레드에 사용자 메시지 + pending assistant 행을 즉시 추가한다(답변 생성은 generate_reply)."""
+    db_coach.attach(conn)
     dup = _existing_send(conn, thread_id, client_msg_id)
     if dup:
         return dup
@@ -233,6 +237,7 @@ def generate_reply(conn: sqlite3.Connection, thread_id: int, assistant_id: int, 
                    config: dict | None = None, chip_id: str | None = None, on_event=None,
                    cancelled=None) -> dict:
     """pending assistant 행의 답변을 동기적으로 생성·저장한다. status: done | fallback | cancelled | error."""
+    db_coach.attach(conn)
     conn.execute("UPDATE chat_messages SET status = 'working' WHERE id = ? AND status = 'pending'", (assistant_id,))
     conn.commit()
     parent = conn.execute("SELECT p.role FROM chat_messages m JOIN chat_messages p ON p.id = m.parent_message_id"
@@ -254,6 +259,7 @@ def generate_reply(conn: sqlite3.Connection, thread_id: int, assistant_id: int, 
 
 def get_message(conn: sqlite3.Connection, message_id: int) -> dict | None:
     """메시지 한 건의 API 뷰(폴링·스트림 복원용). 없으면 None."""
+    db_coach.attach(conn)
     if conn.execute("SELECT 1 FROM chat_messages WHERE id = ?", (message_id,)).fetchone() is None:
         return None
     return _row_view(conn, message_id)
@@ -266,6 +272,7 @@ def regenerate(conn: sqlite3.Connection, thread_id: int, message_id: int,
     기존 행은 보존하고(실패·중단 답변 포함), get_thread는 성공한 후속 행이 있으면 부모를 숨긴다.
     대상이 없으면 None.
     """
+    db_coach.attach(conn)
     row = conn.execute(
         "SELECT id FROM chat_messages WHERE id = ? AND thread_id = ? AND role = 'assistant'",
         (message_id, thread_id),

@@ -5,6 +5,7 @@ import json
 import sqlite3
 import time
 
+from src import db_coach
 from src.ai_worker import queue_store as qs
 
 PROGRESS_BUSY_SEC = 0.2         # 진행 기록·취소 확인은 잠금을 기다리지 않는다(다음 차례에 다시)
@@ -33,7 +34,7 @@ class Reporter:
 
     def __init__(self, db_path, job_id: int):
         self.job_id = job_id
-        self.conn = qs.connect(db_path, timeout=PROGRESS_BUSY_SEC)
+        self.conn = db_coach.connect(db_path, timeout=PROGRESS_BUSY_SEC)
 
     def cancelled(self) -> bool:
         try:

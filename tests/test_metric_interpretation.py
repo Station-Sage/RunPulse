@@ -8,6 +8,7 @@ import pytest
 
 from src.ai import llm_budget
 from src.ai import provider_claude_queue as pcq
+from src.db_schema_v53 import ensure_v53
 from src.db_setup import create_tables
 from src.services import ai_wording as aw
 from src.services import metric_interpretation as mi
@@ -26,6 +27,7 @@ def upsert_metric(c, scope_type, scope_id, name, v):
 def _conn(consent: str | None = "claude_queue"):
     c = sqlite3.connect(":memory:")
     create_tables(c)
+    ensure_v53(c)
     if consent:
         c.execute("INSERT OR REPLACE INTO coach_consent(id, provider, accepted_at, exclude_notes, tools_enabled,"
                   " fallback_enabled) VALUES (1, ?, 't', 1, 0, 0)", (consent,))

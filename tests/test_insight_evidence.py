@@ -7,6 +7,7 @@ import sqlite3
 import pytest
 
 from src.ai import provider_claude_queue as pcq
+from src.db_schema_v53 import ensure_v53
 from src.db_setup import create_tables
 from src.services import insight_evidence as ev
 from src.services import insight_polish as P
@@ -21,6 +22,7 @@ SIGNALS = [{"signal": "crs", "value": 1, "as_of": DAY, "freshness": "fresh"},
 def _conn(consent: str | None = "claude_queue"):
     c = sqlite3.connect(":memory:")
     create_tables(c)
+    ensure_v53(c)
     if consent:
         c.execute("INSERT OR REPLACE INTO coach_consent(id, provider, accepted_at, exclude_notes, tools_enabled,"
                   " fallback_enabled) VALUES (1, ?, 't', 1, 0, 0)", (consent,))

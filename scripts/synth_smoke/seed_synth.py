@@ -1,6 +1,6 @@
 """합성 데이터 DB 생성 — UI 스모크용(개인 데이터 아님). 사용: python3 scripts/synth_smoke/seed_synth.py <out.db> [--empty]
 
-지정한 경로에만 쓴다(기존 파일은 삭제 후 재생성). data/users/* 어느 계정 DB도 건드리지 않는다.
+지정한 경로와 옆의 coach 파일(`<이름>.coach.db`)에만 쓴다(기존 파일은 삭제 후 재생성). data/users/* 어느 계정 DB도 건드리지 않는다.
 --empty: 스키마만 만들고 데이터는 넣지 않는다(첫 실행 "데이터 없음" 상태 확인용).
 """
 from __future__ import annotations
@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from src import db_coach  # noqa: E402
 from src.db_setup import create_tables, migrate_db  # noqa: E402
 
 
@@ -22,8 +23,9 @@ def seed(out: str | Path, empty: bool = False) -> dict:
     """합성 DB를 out에 만든다. 반환: {"activities": 활동 수}."""
     out = str(out)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    for suffix in ("", "-wal", "-shm"):
-        Path(out + suffix).unlink(missing_ok=True)
+    for path in (out, str(db_coach.path_for(out))):
+        for suffix in ("", "-wal", "-shm"):
+            Path(path + suffix).unlink(missing_ok=True)
     conn = sqlite3.connect(out)
     create_tables(conn)
     migrate_db(conn)
@@ -31,6 +33,7 @@ def seed(out: str | Path, empty: bool = False) -> dict:
         conn.commit()
         conn.close()
         return {"activities": 0}
+    db_coach.attach(conn)   # 대화 표는 옆의 coach 파일(ADR-085)
     random.seed(7)
     today = date.today()
 

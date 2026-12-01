@@ -6,6 +6,7 @@
 #   ./scripts/snapshot.sh --db-path /path/to/custom.db
 #
 # 출력: data/backups/runpulse_initial_YYYYMMDD.db.gz
+#       같은 폴더에 coach.db(대화·AI 작업 기록)가 있으면 runpulse_initial_coach_YYYYMMDD.db.gz 도 만든다.
 
 set -euo pipefail
 
@@ -47,15 +48,20 @@ BACKUP_FILE="$BACKUP_DIR/runpulse_initial_${DATE_STR}.db.gz"
 
 echo "Snapshot: $DB_PATH → $BACKUP_FILE"
 
-# 임시 파일에 VACUUM 후 복사
-TMP_DB=$(mktemp)
-trap 'rm -f "$TMP_DB"' EXIT
+TMP_DIR=$(mktemp -d)
+trap 'rm -rf "$TMP_DIR"' EXIT
 
-echo "  VACUUM..."
-sqlite3 "$DB_PATH" "VACUUM INTO '$TMP_DB';"
+# snapshot <원본 DB> <출력 gz> — 임시 파일에 VACUUM 후 압축
+snapshot() {
+  echo "  VACUUM... $1"
+  sqlite3 "$1" "VACUUM INTO '$TMP_DIR/$(basename "$2" .gz)';"
+  gzip -c "$TMP_DIR/$(basename "$2" .gz)" > "$2"
+  echo "  Done: $2 ($(du -sh "$2" | cut -f1))"
+}
 
-echo "  Compressing..."
-gzip -c "$TMP_DB" > "$BACKUP_FILE"
+snapshot "$DB_PATH" "$BACKUP_FILE"
 
-SIZE=$(du -sh "$BACKUP_FILE" | cut -f1)
-echo "  Done: $BACKUP_FILE ($SIZE)"
+COACH_DB="$(dirname "$DB_PATH")/coach.db"
+if [[ "$(basename "$DB_PATH")" == "running.db" && -f "$COACH_DB" ]]; then
+  snapshot "$COACH_DB" "$BACKUP_DIR/runpulse_initial_coach_${DATE_STR}.db.gz"
+fi

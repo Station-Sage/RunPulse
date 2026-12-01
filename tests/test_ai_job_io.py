@@ -4,10 +4,11 @@ import time
 
 import pytest
 
+from src import db_coach
 from src.ai_worker import cli_runner as cr
 from src.ai_worker import job_io as jio
 from src.ai_worker import queue_store as qs
-from src.db_schema_v48 import ensure_v48
+from tests.coach_db_helpers import new_running_db
 
 
 def test_retry_locked_retries_until_unlocked():
@@ -38,10 +39,8 @@ def test_retry_locked_gives_up_at_limit_and_passes_other_errors():
 
 
 def test_reporter_does_not_raise_or_wait_while_locked(tmp_path):
-    db = tmp_path / "r.db"
-    c = qs.connect(db)
-    c.execute("PRAGMA journal_mode=WAL")
-    ensure_v48(c)
+    db = new_running_db(tmp_path)
+    c = db_coach.connect(db)
     jid = qs.enqueue(c, kind="coach", model="sonnet", input_json="{}")
     qs.claim(c, "w")
     c.execute("UPDATE ai_jobs SET cancel_requested=1 WHERE id=?", (jid,))

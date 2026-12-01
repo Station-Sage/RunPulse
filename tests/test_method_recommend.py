@@ -6,6 +6,7 @@ from datetime import date
 import pytest
 
 from src.services import method_recommend as mr
+from tests.coach_db_helpers import attach_empty_memory
 
 INP = {"goal": {"distance": "10K", "weeks_to_race": 12}, "run_days_per_week": 4,
        "history": {"avg_km_8w": 30}, "current": "balanced",
@@ -53,7 +54,7 @@ def test_hash_stable_and_sensitive():
 
 
 def _db():
-    c = sqlite3.connect(":memory:")
+    c = attach_empty_memory(sqlite3.connect(":memory:"))
     c.execute("CREATE TABLE ai_outputs (kind TEXT NOT NULL, scope_key TEXT NOT NULL, src_hash TEXT NOT NULL,"
               " body_json TEXT NOT NULL, job_id INTEGER, created_at TEXT NOT NULL, PRIMARY KEY (kind, scope_key))")
     return c

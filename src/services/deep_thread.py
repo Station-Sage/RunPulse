@@ -6,6 +6,7 @@ import logging
 import sqlite3
 import threading
 
+from src import db_coach
 from src.services import coach_async, coach_service, deep_analysis
 
 log = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ def _stage_emitter(run: coach_async._Run):
 
 
 def _store(conn: sqlite3.Connection, thread_id: int, mid: int, out: dict, tool_calls: int) -> None:
+    db_coach.attach(conn)
     state = out.get("state")
     if state == "ready":
         sugg = [s for s in (out.get("suggestions") or []) if isinstance(s, str)][:3]
@@ -52,6 +54,7 @@ def _execute(run: coach_async._Run, db_file: str, config: dict | None, thread_id
     conn = sqlite3.connect(db_file, timeout=30)
     conn.row_factory = sqlite3.Row
     try:
+        db_coach.attach(conn)
         conn.execute("UPDATE chat_messages SET status='working' WHERE id=? AND status='pending'", (mid,))
         conn.commit()
         with llm_budget.scope(llm_budget.uid_from_db(db_file), "deep_analysis"):

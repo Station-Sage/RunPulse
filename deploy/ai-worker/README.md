@@ -7,7 +7,7 @@
 |---|---|
 | `Dockerfile` | 두 이미지(engine, proxy). Claude Code 버전은 `CLAUDE_VERSION` |
 | `proxy.py` | `api.anthropic.com:443` 만 통과시키는 CONNECT 프록시 |
-| `runpulse-ai-engine.apparmor` | 접근 규칙 — 앱 폴더에서는 `src` 와 `running.db` 만 |
+| `runpulse-ai-engine.apparmor` | 접근 규칙 — 앱 폴더에서는 `src`(읽기)·`running.db`(읽기)·`coach.db`(쓰기)만 |
 
 ## 설치
 1. 접근 규칙(관리자 권한, 한 번 + 파일을 고칠 때마다)
@@ -39,6 +39,13 @@
 - 토큰 교체: 파일을 바꾼 뒤 `docker compose up -d --no-build --force-recreate ai-engine`
 - Claude Code 올리기: `CLAUDE_VERSION` 변경 → `build ai-engine` → `up -d --no-build ai-engine`
 - 시작하지 않을 때: 로그의 `preflight failed:` 사유. `apparmor` 오류면 설치 1 을 확인한다.
+  `coach_db_not_ready` 면 앱(웹)이 대화 저장소 이전을 아직 못 끝낸 것이다(앱 로그의 `마이그레이션 실패`).
+
+## DB (ADR-085)
+- `running.db` — 코치 엔진·MCP 서버는 읽기만 한다.
+- `coach.db` — 대화·전송 동의·AI 작업 기록. 앱(웹)과 코치 엔진이 쓴다. 백업은 두 파일을 함께 한다.
+- 앱(웹)이 판 53 으로 올릴 때 7개 표를 옮기고 `running.db` 에는 `<표>_pre_coach` 로 남긴다. **옮기는 동안 코치 엔진은 꺼 둔다.**
+- 대화 저장소 분리 전 코드로 되돌리기: 앱(웹)·코치 엔진을 끄고 `scripts/coach_db_rollback.py`, 코드를 되돌린 뒤 옛 접근 규칙을 다시 설치한다.
 
 ## 대화 세션의 MCP
 앱 폴더의 대화형 Claude 세션도 컨테이너에서 MCP 서버를 띄운다. 설정은 홈(local 범위)에 저장돼 앱 컨테이너가 바꿀 수 없다.

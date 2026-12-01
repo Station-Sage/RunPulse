@@ -15,6 +15,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src import db_coach
+
 log = logging.getLogger(__name__)
 
 KIND = "deep"
@@ -66,12 +68,14 @@ def split_output(text: str | None) -> dict | None:
 
 
 def get_cached(conn: sqlite3.Connection, activity_id: int) -> dict | None:
+    db_coach.attach(conn)
     r = conn.execute("SELECT body_json, created_at FROM ai_outputs WHERE kind=? AND scope_key=?",
                      (KIND, scope_key(activity_id))).fetchone()
     return {**json.loads(r[0]), "created_at": r[1]} if r else None
 
 
 def _put(conn: sqlite3.Connection, activity_id: int, h: str, body: dict) -> None:
+    db_coach.attach(conn)
     conn.execute("INSERT OR REPLACE INTO ai_outputs(kind, scope_key, src_hash, body_json, created_at) VALUES (?,?,?,?,?)",
                  (KIND, scope_key(activity_id), h, json.dumps(body, ensure_ascii=False),
                   datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")))
@@ -101,6 +105,7 @@ def generate(conn: sqlite3.Connection, config: dict | None, activity_id: int, ru
     from src.mcp_remote.policy import LOCAL_ONLY_TOOLS, REMOTE_TOOLS
     prompt = build_prompt(conn, activity_id)
     h = src_hash(prompt)
+    db_coach.attach(conn)
     row = conn.execute("SELECT src_hash FROM ai_outputs WHERE kind=? AND scope_key=?",
                        (KIND, scope_key(activity_id))).fetchone()
     if row and row[0] == h:

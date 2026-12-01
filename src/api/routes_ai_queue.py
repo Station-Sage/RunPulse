@@ -1,10 +1,8 @@
 """`/api/v1/ai/queue*` — Claude 큐 상태 조회·핑 (V2-AI-CLAUDE-QUEUE E1). 핑은 쓰기라 Origin 관문 대상."""
 from __future__ import annotations
 
-import sqlite3
-
+from src import db_coach
 from src.ai import claude_queue as cq
-from src.ai_worker import queue_store as qs
 from src.utils.config import load_config
 from src.utils.user_context import db_path, get_current_user_id
 
@@ -17,7 +15,7 @@ def _status(uid):
     dpath = db_path()
     if not dpath.exists():
         return None
-    conn = qs.connect(dpath)
+    conn = db_coach.connect(dpath)
     try:
         return cq.status(conn, load_config(user_id=uid), uid)
     finally:
@@ -38,7 +36,7 @@ def get_ai_queue_status():
     dpath = db_path()
     if not dpath.exists():
         return api_error("NOT_FOUND", "running.db 없음", 503)
-    conn = qs.connect(dpath)
+    conn = db_coach.connect(dpath)
     try:
         st = cq.status(conn, load_config(user_id=uid), uid)
         w = conn.execute("SELECT heartbeat_at, active_jobs, cli_version, paused_until, last_error"

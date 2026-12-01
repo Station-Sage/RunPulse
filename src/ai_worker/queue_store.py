@@ -16,7 +16,7 @@ def now_iso(now: datetime | None = None) -> str:
     return (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
-def _shift(iso: str, seconds: float) -> str:
+def shift(iso: str, seconds: float) -> str:
     dt = datetime.strptime(iso, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
     return now_iso(dt + timedelta(seconds=seconds))
 
@@ -37,7 +37,7 @@ def enqueue(conn: sqlite3.Connection, *, kind: str, model: str, input_json: str,
         "INSERT INTO ai_jobs(kind, thread_key, priority, model, system_ctx, ctx_hash, input_json, tools,"
         " output_schema, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         (kind, thread_key, priority, model, system_ctx, ctx_hash, input_json, tools, output_schema,
-         ts, _shift(ts, ttl_sec)),
+         ts, shift(ts, ttl_sec)),
     )
     return int(cur.lastrowid)
 
@@ -101,7 +101,7 @@ def recover_stale(conn: sqlite3.Connection, worker_id: str | None = None, now: s
     """
     ts = now or now_iso()
     cond = "worker_id=?" if worker_id else "COALESCE(heartbeat_at, claimed_at) < ?"
-    arg = worker_id if worker_id else _shift(ts, -stale_sec)
+    arg = worker_id if worker_id else shift(ts, -stale_sec)
     requeued = conn.execute(
         f"UPDATE ai_jobs SET state='queued', worker_id=NULL, claimed_at=NULL, heartbeat_at=NULL"
         f" WHERE state='running' AND kind!='coach' AND attempts<? AND {cond}", (MAX_ATTEMPTS, arg)).rowcount
@@ -123,7 +123,7 @@ def expire_queued(conn: sqlite3.Connection, now: str | None = None) -> int:
 
 def purge_bodies(conn: sqlite3.Connection, now: str | None = None, days: int = BODY_RETENTION_DAYS) -> int:
     """종료 job 의 본문(입력·맥락·결과)을 보존기간 뒤 비운다. 행과 토큰·지연 통계는 남긴다."""
-    cutoff = _shift(now or now_iso(), -days * 86400)
+    cutoff = shift(now or now_iso(), -days * 86400)
     return conn.execute(
         "UPDATE ai_jobs SET input_json='{}', system_ctx=NULL, result_text=NULL, partial_text=NULL"
         " WHERE state IN ('done','failed','cancelled','expired') AND finished_at<?"
@@ -156,7 +156,7 @@ def worker_available(conn: sqlite3.Connection, now: str | None = None,
     ts = now or now_iso()
     row = conn.execute(
         "SELECT 1 FROM ai_worker_state WHERE heartbeat_at>=? AND (paused_until IS NULL OR paused_until<=?)"
-        " LIMIT 1", (_shift(ts, -fresh_sec), ts)).fetchone()
+        " LIMIT 1", (shift(ts, -fresh_sec), ts)).fetchone()
     return row is not None
 
 

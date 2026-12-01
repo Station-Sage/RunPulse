@@ -8,6 +8,9 @@ import re
 import sqlite3
 from dataclasses import dataclass
 
+from src.db_coach import LEGACY_SUFFIX
+from src.db_coach_schema import TABLES as COACH_TABLES
+
 SECRET_COLUMN_RE = re.compile(r"token|secret|password|api_key|cookie", re.I)
 SECRET_VALUE_PREFIX = "enc:"
 
@@ -15,6 +18,7 @@ ALWAYS_EXCLUDED = frozenset({
     "mcp_tokens", "calendar_feeds", "mcp_audit", "sync_gates", "ai_cache", "caldav_pushes", "sync_jobs",
     "weather_cache", "plan_adjustments_new", "plan_replans_new",
     "ai_jobs", "ai_sessions", "ai_worker_state", "ai_outputs",
+    *(f"{t}{LEGACY_SUFFIX}" for t in COACH_TABLES),   # coach.db 로 옮기고 running.db 에 남긴 옛 표(ADR-085)
 })
 
 
@@ -85,7 +89,10 @@ def all_group_tables() -> set[str]:
 
 
 def table_exists(conn: sqlite3.Connection, name: str) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
+    """running.db 나 붙어 있는 DB(coach.db)에 테이블이 있는가."""
+    schemas = [r[1] for r in conn.execute("PRAGMA database_list").fetchall()]
+    return any(conn.execute(f"SELECT 1 FROM {s}.sqlite_master WHERE type='table' AND name=?",  # noqa: S608
+                            (name,)).fetchone() for s in schemas)
 
 
 def safe_columns(conn: sqlite3.Connection, table: str) -> list[str]:

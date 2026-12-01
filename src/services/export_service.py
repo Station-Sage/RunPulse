@@ -13,6 +13,7 @@ import logging
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from src import db_coach
 from src.db_setup import get_db_path
 from src.services import export_groups
 from src.utils import sync_jobs
@@ -190,6 +191,10 @@ def _run(job_id: str, user_id: str, frm, to, groups, include_dismissed) -> None:
         path = out_dir / f"{job_id}.zip"
         conn = sqlite3.connect(f"file:{get_db_path(user_id)}?mode=ro", uri=True, timeout=60)
         try:
+            try:
+                db_coach.attach(conn, read_only=True)   # 대화·동의 표(coach.db)
+            except db_coach.CoachDbNotReady as e:   # 그 묶음을 골랐으면 아래에서 "테이블이 없어요" 로 실패한다
+                log.warning("[export] coach.db 를 붙이지 못함: %s", e)
             info = export_archive.build_archive(  # D-18: 테이블마다 진행률(완료/전체)을 원장에 남긴다
                 conn, path, groups, frm, to, include_dismissed,
                 progress=lambda done, total: sync_jobs.update_job(job_id, completed_days=done, total_days=total))

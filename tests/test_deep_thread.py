@@ -6,6 +6,7 @@ from flask import Flask
 
 from src.db_setup import create_tables, migrate_db
 from src.services import coach_async, deep_analysis, deep_thread
+from tests.coach_db_helpers import open_attached
 
 READY = {"state": "ready", "text": "분석 본문 " * 20, "suggestions": ["왜 그래?", "다음엔?", "c", "d"]}
 
@@ -23,7 +24,7 @@ def db_file(tmp_path, monkeypatch):
 
 
 def _row(f, mid):
-    c = sqlite3.connect(str(f))
+    c = open_attached(f)
     c.row_factory = sqlite3.Row
     try:
         return dict(c.execute("SELECT * FROM chat_messages WHERE id=?", (mid,)).fetchone())
@@ -38,7 +39,7 @@ def test_start_ready_fills_first_message(db_file, monkeypatch):
     row = _row(db_file, created["assistant_message"]["id"])
     assert row["status"] == "done" and row["content"].startswith("분석 본문") and row["ai_model"] == "claude_queue"
     assert row["followups_json"] == '["왜 그래?", "다음엔?", "c"]'
-    c = sqlite3.connect(str(db_file))
+    c = open_attached(db_file)
     assert c.execute("SELECT context_kind, context_ref FROM chat_threads").fetchone() == ("activity", "act:7")
 
 

@@ -7,6 +7,7 @@ from src.ai.chat_context_insight import add_insight_context, format_insight_line
 from src.db_schema_v47 import ensure_v47
 from src.services import insight_polish as P
 from src.services import insight_service as S
+from tests.coach_db_helpers import attach_empty_memory
 
 SRC = "최근 훈련 부하가 급격히 늘었어요 (ACWR 1.62). 오늘은 강도를 낮춰 보세요."
 
@@ -19,7 +20,7 @@ def _consent(c, provider="claude_queue"):
 
 @pytest.fixture
 def conn():
-    c = sqlite3.connect(":memory:")
+    c = attach_empty_memory(sqlite3.connect(":memory:"))
     ensure_v47(c)
     _consent(c)
     c.execute("INSERT INTO insight_events(kind,severity,as_of,dedupe_key,text) VALUES ('load_spike','watch','2026-11-18','load_spike:global',?)", (SRC,))

@@ -8,13 +8,14 @@ import pytest
 
 from src.ai.provider_common import ProviderError
 from src.services import ai_settings_service as svc
+from tests.coach_db_helpers import attach_empty_memory, new_running_db
 
 CFG = {"ai": {"provider": "gemini", "gemini_api_key": "AIzaSECRET1234"}}
 
 
 @pytest.fixture
 def conn():
-    c = sqlite3.connect(":memory:")
+    c = attach_empty_memory(sqlite3.connect(":memory:"))
     c.execute("CREATE TABLE chat_messages (id INTEGER PRIMARY KEY, role TEXT, engine_json TEXT, created_at TEXT)")
     c.execute("CREATE TABLE coach_consent (id INTEGER PRIMARY KEY, provider TEXT, accepted_at TEXT DEFAULT CURRENT_TIMESTAMP,"
               " exclude_notes INTEGER, tools_enabled INTEGER, fallback_enabled INTEGER)")
@@ -73,15 +74,13 @@ def test_connection_test(monkeypatch):
     assert r["ok"] is False and r["http_status"] == 401
 
 
-def test_routes(monkeypatch, tmp_path, conn):
+def test_routes(monkeypatch, tmp_path):
     from flask import Flask
 
     import src.api.routes_data_ai as r
     from src.api import api_bp
 
-    f = sqlite3.connect(tmp_path / "x.db")
-    f.executescript("\n".join(conn.iterdump()))
-    f.close()
+    new_running_db(tmp_path, "x.db")
     cfg = {"ai": {"provider": "rule"}}
     monkeypatch.setattr(r, "db_path", lambda: tmp_path / "x.db")
     monkeypatch.setattr(r, "get_current_user_id", lambda: "u")

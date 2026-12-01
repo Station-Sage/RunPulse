@@ -8,23 +8,19 @@ from pathlib import Path
 
 import pytest
 
+from src import db_coach
 from src.ai_worker import main as wm
 from src.ai_worker import queue_store as qs
 from src.ai_worker import cli_runner as cr
 from src.ai_worker import session_pool as sp
-from src.db_schema_v48 import ensure_v48
+from tests.coach_db_helpers import new_running_db
 
 FAKE = str(Path(__file__).parent / "fixtures" / "fake_claude.py")
 
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    db = tmp_path / "running.db"
-    c = sqlite3.connect(db)
-    c.execute("PRAGMA journal_mode=WAL")
-    ensure_v48(c)
-    c.commit()
-    c.close()
+    db = new_running_db(tmp_path)
     resume_flags: list[str] = []
 
     def fake_argv(**kw):
@@ -35,7 +31,7 @@ def env(tmp_path, monkeypatch):
         return argv + (resume_flags if resume else [])
 
     monkeypatch.setattr(cr, "build_argv", fake_argv)
-    conn = qs.connect(db)
+    conn = db_coach.connect(db)
     (tmp_path / "work").mkdir()
     w = wm.Worker("u@x", db, state_dir=tmp_path / "st", work_dir=tmp_path / "work", pythonpath="/p")
     w.resume_flags = resume_flags
@@ -85,7 +81,7 @@ def test_restart_resumes_active_session(env):
 
 
 def test_db_lock_during_turn_keeps_answer_and_order(env):
-    """답 도중 다른 쓰기가 DB 를 잠가도: 한 번만 실행해 제 답을 저장하고, 다음 질문도 제 답을 받는다."""
+    """답 도중 다른 쓰기가 coach.db 를 잠가도: 한 번만 실행해 제 답을 저장하고, 다음 질문도 제 답을 받는다."""
     w, conn = env
     w.db_timeout = 0.1
     _turn(w, conn, "hello")
@@ -96,7 +92,7 @@ def test_db_lock_during_turn_keeps_answer_and_order(env):
     t = threading.Thread(target=w.run_job, args=(job,))
     t.start()
     time.sleep(0.5)
-    lock = sqlite3.connect(w.db_path, isolation_level=None)
+    lock = sqlite3.connect(db_coach.path_for(w.db_path), isolation_level=None)
     lock.execute("BEGIN IMMEDIATE")
     time.sleep(3.0)   # 답(약 2초)이 끝난 뒤까지 잠금
     assert t.is_alive()   # 저장을 다시 시도하는 중
@@ -106,6 +102,21 @@ def test_db_lock_during_turn_keeps_answer_and_order(env):
     r = conn.execute("SELECT state, result_text, attempts FROM ai_jobs WHERE id=?", (jid,)).fetchone()
     assert (r["state"], r["result_text"], r["attempts"]) == ("done", "turn2:STREAM Q1", 1)
     assert _turn(w, conn, "Q2")["result_text"] == "turn3:Q2"
+
+
+def test_running_db_lock_does_not_delay_the_answer(env):
+    """동기화·재계산이 running.db 를 잠근 동안에도 작업을 가져가 답을 저장한다(ADR-085)."""
+    w, conn = env
+    w.db_timeout = 0.1
+    lock = sqlite3.connect(w.db_path, isolation_level=None)
+    lock.execute("BEGIN IMMEDIATE")
+    try:
+        t0 = time.monotonic()
+        r = _turn(w, conn, "hello")
+        assert r["state"] == "done" and time.monotonic() - t0 < 10
+    finally:
+        lock.execute("ROLLBACK")
+        lock.close()
 
 
 def test_turn_without_result_marks_session_broken(env, monkeypatch):

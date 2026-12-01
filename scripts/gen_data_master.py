@@ -193,7 +193,7 @@ def generate():
     lines.append("")
     layer3_4 = ["activity_streams", "activity_laps", "activity_best_efforts",
                 "gear", "weather_cache", "sync_jobs",
-                "chat_messages", "goals", "planned_workouts",
+                "goals", "planned_workouts",
                 "user_training_prefs", "session_outcomes"]
     for tname in layer3_4:
         cols = ddl_tables.get(tname, [])

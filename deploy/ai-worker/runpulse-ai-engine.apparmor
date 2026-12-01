@@ -4,7 +4,7 @@
 #   sudo apparmor_parser -r /etc/apparmor.d/runpulse-ai-engine
 # 설치본은 root 소유라 앱 코드가 바꿀 수 없다. 이 파일을 고치면 다시 설치해야 반영된다.
 #
-# 핵심(허용 목록): 앱 폴더(/app)에서는 코드(src)와 사용자 폴더의 running.db(-wal·-shm·-journal)만 연다.
+# 핵심(허용 목록): 앱 폴더(/app)에서는 코드(src)를 읽고, 사용자 폴더의 running.db 는 읽기만, coach.db 는 쓰기까지(ADR-085).
 # 같은 폴더의 설정·토큰·백업과 나중에 생기는 파일은 이름이 보여도 읽기·쓰기·만들기가 모두 거부된다.
 # 어느 사용자 폴더가 보이는지는 compose 의 마운트가 정한다.
 #include <tunables/global>
@@ -35,8 +35,13 @@ profile runpulse-ai-engine flags=(attach_disconnected,mediate_deleted) {
   /app/data/ r,
   /app/data/users/ r,
   /app/data/users/*/ r,
-  /app/data/users/*/running.db rwk,
-  /app/data/users/*/running.db-{wal,shm,journal} rwk,
+  # running.db 는 읽기만(k 는 읽기 잠금). WAL 읽기에는 -wal·-shm 을 만들고 쓸 수 있어야 한다.
+  /app/data/users/*/running.db rk,
+  /app/data/users/*/running.db-{wal,shm} rwk,
+  /app/data/users/*/running.db-journal r,
+  # 코치 대화·AI 작업 기록 — 코치 엔진이 쓰는 유일한 DB.
+  /app/data/users/*/coach.db rwk,
+  /app/data/users/*/coach.db-{wal,shm,journal} rwk,
 
   # /proc — Docker 기본 규칙과 같은 쓰기 제한.
   @{PROC}/{,**} rw,

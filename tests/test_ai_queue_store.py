@@ -1,19 +1,18 @@
-"""ai_worker.queue_store + db_schema_v48 — claim 경합·정체 회수·만료·일시정지·CHECK 제약."""
+"""ai_worker.queue_store + coach.db 의 AI 작업 표 — claim 경합·정체 회수·만료·일시정지·CHECK 제약."""
 import sqlite3
 import threading
 
 import pytest
 
+from src import db_coach, db_coach_schema
 from src.ai_worker import queue_store as q
-from src.db_schema_v48 import ensure_v48
+from tests.coach_db_helpers import new_running_db
 
 
 @pytest.fixture
 def db(tmp_path):
-    p = tmp_path / "r.db"
-    c = q.connect(p)
-    c.execute("PRAGMA journal_mode=WAL")
-    ensure_v48(c)
+    p = new_running_db(tmp_path)
+    c = db_coach.connect(p)
     yield p, c
     c.close()
 
@@ -22,9 +21,9 @@ def _job(c, **kw):
     return q.enqueue(c, kind=kw.pop("kind", "ping"), model="haiku", input_json="{}", **kw)
 
 
-def test_v48_idempotent_and_checks(db):
+def test_schema_idempotent_and_checks(db):
     _, c = db
-    ensure_v48(c)
+    db_coach_schema.create(c)
     names = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"ai_jobs", "ai_sessions", "ai_worker_state", "ai_outputs"} <= names
     with pytest.raises(sqlite3.IntegrityError):
@@ -52,13 +51,13 @@ def test_claim_sets_running_and_attempts(db):
 
 def test_claim_race_no_double_claim(db):
     p, _ = db
-    c0 = q.connect(p)
+    c0 = db_coach.connect(p)
     for _ in range(20):
         _job(c0)
     got, lock = [], threading.Lock()
 
     def run(name):
-        c = q.connect(p)
+        c = db_coach.connect(p)
         while (j := q.claim(c, name)):
             with lock:
                 got.append(j["id"])
@@ -76,7 +75,7 @@ def test_claim_skips_expired_and_cancelled(db):
     _job(c, now=old, ttl_sec=1)
     x = _job(c)
     c.execute("UPDATE ai_jobs SET cancel_requested=1 WHERE id=?", (x,))
-    later = q._shift(old, 5)
+    later = q.shift(old, 5)
     assert q.claim(c, "w", now=later) is None
     assert q.expire_queued(c, now=later) == 2
     assert {r[0] for r in c.execute("SELECT state FROM ai_jobs")} == {"expired", "cancelled"}
@@ -99,10 +98,10 @@ def test_recover_stale_requeue_then_fail(db):
     i = _job(c)
     t0 = q.now_iso()
     q.claim(c, "w", now=t0)
-    assert q.recover_stale(c, now=q._shift(t0, 30)) == {"requeued": 0, "failed": 0}
-    assert q.recover_stale(c, now=q._shift(t0, 90)) == {"requeued": 1, "failed": 0}
+    assert q.recover_stale(c, now=q.shift(t0, 30)) == {"requeued": 0, "failed": 0}
+    assert q.recover_stale(c, now=q.shift(t0, 90)) == {"requeued": 1, "failed": 0}
     q.claim(c, "w", now=t0)
-    assert q.recover_stale(c, now=q._shift(t0, 90)) == {"requeued": 0, "failed": 1}
+    assert q.recover_stale(c, now=q.shift(t0, 90)) == {"requeued": 0, "failed": 1}
     r = c.execute("SELECT state,error_reason FROM ai_jobs WHERE id=?", (i,)).fetchone()
     assert tuple(r) == ("failed", "stale")
 
@@ -112,7 +111,7 @@ def test_stale_coach_job_is_not_sent_again(db):
     i = _job(c, kind="coach")
     t0 = q.now_iso()
     q.claim(c, "w", now=t0)
-    assert q.recover_stale(c, now=q._shift(t0, 90)) == {"requeued": 0, "failed": 1}
+    assert q.recover_stale(c, now=q.shift(t0, 90)) == {"requeued": 0, "failed": 1}
     assert tuple(c.execute("SELECT state,error_reason,attempts FROM ai_jobs WHERE id=?", (i,)).fetchone()) == (
         "failed", "stale", 1)
 
@@ -132,8 +131,8 @@ def test_heartbeat_keeps_alive(db):
     i = _job(c)
     t0 = q.now_iso()
     q.claim(c, "w", now=t0)
-    q.heartbeat(c, [i], now=q._shift(t0, 80))
-    assert q.recover_stale(c, now=q._shift(t0, 90)) == {"requeued": 0, "failed": 0}
+    q.heartbeat(c, [i], now=q.shift(t0, 80))
+    assert q.recover_stale(c, now=q.shift(t0, 90)) == {"requeued": 0, "failed": 0}
 
 
 def test_progress_and_cancel_flag(db):
@@ -153,11 +152,11 @@ def test_pause_and_worker_available(db):
     t0 = q.now_iso()
     assert not q.worker_available(c, now=t0)
     q.upsert_worker_state(c, "w", pid=1, cli_version="2.1", active_jobs=0, started_at=t0, now=t0)
-    assert q.worker_available(c, now=q._shift(t0, 10))
-    assert not q.worker_available(c, now=q._shift(t0, 30))
-    q.set_paused(c, "w", q._shift(t0, 900), "quota")
+    assert q.worker_available(c, now=q.shift(t0, 10))
+    assert not q.worker_available(c, now=q.shift(t0, 30))
+    q.set_paused(c, "w", q.shift(t0, 900), "quota")
     assert q.is_paused(c, "w", now=t0) and not q.worker_available(c, now=t0)
-    assert not q.is_paused(c, "w", now=q._shift(t0, 901))
+    assert not q.is_paused(c, "w", now=q.shift(t0, 901))
 
 
 def test_purge_bodies(db):
@@ -166,6 +165,6 @@ def test_purge_bodies(db):
     t0 = q.now_iso()
     q.claim(c, "w", now=t0)
     q.finish(c, i, "done", result_text="secret", now=t0)
-    assert q.purge_bodies(c, now=q._shift(t0, 3 * 86400)) == 0
-    assert q.purge_bodies(c, now=q._shift(t0, 8 * 86400)) == 1
+    assert q.purge_bodies(c, now=q.shift(t0, 3 * 86400)) == 0
+    assert q.purge_bodies(c, now=q.shift(t0, 8 * 86400)) == 1
     assert c.execute("SELECT result_text FROM ai_jobs").fetchone()[0] is None

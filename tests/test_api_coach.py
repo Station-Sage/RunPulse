@@ -263,8 +263,9 @@ def test_get_thread_returns_context():
     from src.services import coach_service
     import sqlite3
     conn = sqlite3.connect(":memory:")
-    from src.db_setup import create_tables
+    from src.db_setup import create_tables, migrate_db
     create_tables(conn)
+    migrate_db(conn)
     tid = conn.execute("INSERT INTO chat_threads (title, context_kind, context_ref) VALUES ('t','activity','7')").lastrowid
     conn.execute("INSERT INTO chat_threads (title) VALUES ('plain')")
     conn.commit()
