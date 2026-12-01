@@ -861,6 +861,17 @@ def _get_existing_tables(conn: sqlite3.Connection) -> set[str]:
     return {row[0] for row in rows}
 
 
+def ensure_schema_current(conn: sqlite3.Connection) -> bool:
+    """요청마다 부르는 확인 — 스키마가 최신이면 읽기만 한다(다른 쓰기가 DB 를 잠그고 있어도 기다리지 않는다).
+
+    테이블·뷰 보정(create_tables)은 기동 때(create_app, 코드가 바뀌면 다시 기동)와 버전이 낮을 때만 한다(ADR-084).
+    Returns: 마이그레이션을 했으면 True.
+    """
+    if _get_user_version(conn) >= SCHEMA_VERSION:
+        return False
+    return migrate_db(conn)
+
+
 def migrate_db(conn: sqlite3.Connection) -> bool:
     """v0.2(≤4) → v0.3(≤10) → v0.3.1(=11) → v0.3.2(=12) → v0.3.3(=13) → v0.3.4(=14) 마이그레이션.
 

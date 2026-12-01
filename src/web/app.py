@@ -161,7 +161,7 @@ def create_app() -> Flask:
 
     @app.before_request
     def _ensure_user_db_migrated():
-        """요청마다 현재 사용자 DB를 최신 스키마로 마이그레이션 (이미 최신이면 즉시 반환)."""
+        """요청마다 현재 사용자 DB의 스키마 버전을 확인하고 낮을 때만 마이그레이션한다(최신이면 쓰지 않는다)."""
         if request.path.startswith("/feeds/cal/"):
             return
         if getattr(g, "auth_state", "active") != "active":
@@ -185,10 +185,10 @@ def create_app() -> Flask:
                 log.warning("신규 사용자 DB 생성 실패: %s", exc)
             return
         try:
-            from src.db_setup import migrate_db
+            from src.db_setup import ensure_schema_current
             with sqlite3.connect(str(db)) as conn:
                 conn.execute("PRAGMA journal_mode=WAL")
-                migrate_db(conn)
+                ensure_schema_current(conn)
         except Exception as exc:
             log.warning("요청별 마이그레이션 실패: %s", exc)
 

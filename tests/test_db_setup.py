@@ -3,7 +3,7 @@
 import sqlite3
 import pytest
 
-from src.db_setup import create_tables, get_db_path, migrate_db, SCHEMA_VERSION
+from src.db_setup import create_tables, ensure_schema_current, get_db_path, migrate_db, SCHEMA_VERSION
 
 def test_get_db_path():
     """DB 경로가 running.db로 끝나는지 확인."""
@@ -232,3 +232,25 @@ def test_canonical_view_survives_concurrent_create_tables(tmp_path):
         stop.set()
         t.join()
     assert not errors, errors
+
+
+def test_ensure_schema_current_reads_only_when_current(tmp_path):
+    """최신 스키마면 다른 쓰기가 잠금을 쥐어도 기다리거나 쓰지 않고, 낮으면 마이그레이션한다(ADR-084)."""
+    path = tmp_path / "running.db"
+    owner = sqlite3.connect(path)
+    owner.execute("PRAGMA journal_mode=WAL")
+    create_tables(owner)
+    migrate_db(owner)
+    owner.commit()
+    holder = sqlite3.connect(path, isolation_level=None)
+    holder.execute("BEGIN IMMEDIATE")
+    req = sqlite3.connect(path, timeout=0.2)
+    assert ensure_schema_current(req) is False and req.total_changes == 0
+    holder.execute("COMMIT")
+    owner.execute(f"PRAGMA user_version = {SCHEMA_VERSION - 1}")
+    owner.commit()
+    assert ensure_schema_current(req) is True
+    req.commit()
+    assert owner.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    for c in (req, holder, owner):
+        c.close()

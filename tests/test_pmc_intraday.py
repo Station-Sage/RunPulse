@@ -1,5 +1,6 @@
 """PMC 오늘 부분일 처리 + 오늘 메트릭 지연 갱신 테스트."""
 import sqlite3
+import time
 from datetime import date, datetime, timedelta
 
 from src.db_setup import create_tables
@@ -88,3 +89,23 @@ def test_refresh_today_if_stale():
                  " WHERE scope_type='daily' AND scope_id=?", (today.isoformat(),))
     conn.commit()
     assert refresh_today_if_stale(conn) is True  # 오래됨 → 재계산
+
+
+def test_refresh_today_does_not_wait_for_another_writer(tmp_path):
+    """다른 쓰기(동기화)가 잠금을 쥐면 계산하지 않고 바로 돌아간다(ADR-084)."""
+    path = tmp_path / "running.db"
+    seed = sqlite3.connect(path)
+    seed.execute("PRAGMA journal_mode=WAL")
+    create_tables(seed)
+    today = date.today()
+    _seed_history(seed, today)
+    seed.commit()
+    seed.execute("BEGIN IMMEDIATE")
+    conn = sqlite3.connect(path, timeout=0.2)
+    t0 = time.monotonic()
+    assert refresh_today_if_stale(conn) is False
+    assert time.monotonic() - t0 < 2 and not conn.in_transaction
+    seed.execute("COMMIT")
+    assert refresh_today_if_stale(conn) is True
+    conn.close()
+    seed.close()

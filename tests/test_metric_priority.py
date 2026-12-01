@@ -98,3 +98,18 @@ class TestResolvePrimary:
             "WHERE scope_type='activity' AND scope_id='a4' AND is_primary=1"
         ).fetchone()[0]
         assert primaries == 3
+
+    def test_unchanged_primaries_are_not_rewritten(self, db):
+        """대표값이 맞으면 전체 확인이 아무것도 쓰지 않고, 대표 행이 지워지면 다음 순위가 올라온다(ADR-084)."""
+        for prov in ("garmin", "strava"):
+            db.execute(
+                "INSERT INTO metric_store (scope_type, scope_id, metric_name, provider, numeric_value) "
+                "VALUES ('activity', 'a5', 'hr_avg', ?, 1)", (prov,))
+        resolve_all_primaries(db)
+        db.commit()
+        before = db.total_changes
+        assert resolve_all_primaries(db) == 1
+        assert db.total_changes == before and not db.in_transaction
+        db.execute("DELETE FROM metric_store WHERE provider = 'garmin'")
+        resolve_all_primaries(db)
+        assert db.execute("SELECT provider FROM metric_store WHERE is_primary = 1").fetchall() == [("strava",)]

@@ -895,7 +895,7 @@
 - class **TIDSCalculator**: compute
 - functions: distribution, pattern
 
-### `today_refresh.py` (40줄) — 달력 오늘의 일별 메트릭을 "현 시각 기준"으로 유지하는 지연 갱신.
+### `today_refresh.py` (51줄) — 달력 오늘의 일별 메트릭을 "현 시각 기준"으로 유지하는 지연 갱신.
 
 - functions: refresh_today_if_stale
 
@@ -1764,7 +1764,7 @@
 - class **MetricLabel**: 없음
 - functions: label_for
 
-### `metric_priority.py` (139줄) — RunPulse 메트릭 우선순위 해소 (Provider Priority Resolution) v0.3
+### `metric_priority.py` (149줄) — RunPulse 메트릭 우선순위 해소 (Provider Priority Resolution) v0.3
 
 - functions: get_provider_priority, resolve_primary, resolve_for_scope, resolve_all_primaries
 
@@ -2227,17 +2227,21 @@
 
 - functions: real_hello, vec, hello, sni, record, feed, test_sni_from_real_client_hello, test_hello_split_across_records_is_reassembled, test_bad_client_hello_is_denied, test_bad_tls_records_are_denied, test_connect_line_must_match_exactly, test_only_public_addresses, test_resolve_rejects_private_result, run_tunnel, test_tunnel_forwards_matching_sni, test_tunnel_drops_other_sni_before_upstream, test_other_target_gets_403
 
+### `test_ai_job_io.py` (58줄) — ai_worker.job_io — 결과 저장 재시도, 진행 기록·취소 확인은 잠금에도 오류를 올리지 않는다.
+
+- functions: test_retry_locked_retries_until_unlocked, test_retry_locked_gives_up_at_limit_and_passes_other_errors, test_reporter_does_not_raise_or_wait_while_locked
+
 ### `test_ai_queue_api.py` (87줄) — claude_queue 클라이언트·상태/핑 API.
 
 - functions: dbp, test_enabled_for, test_status_worker_down, test_run_job_timeout_when_nobody_claims, test_run_job_done, test_ping_api_disabled_and_origin, test_status_api_reports_worker_and_jobs
 
-### `test_ai_queue_store.py` (161줄) — ai_worker.queue_store + db_schema_v48 — claim 경합·정체 회수·만료·일시정지·CHECK 제약.
+### `test_ai_queue_store.py` (171줄) — ai_worker.queue_store + db_schema_v48 — claim 경합·정체 회수·만료·일시정지·CHECK 제약.
 
-- functions: db, test_v48_idempotent_and_checks, test_claim_order_priority_then_id, test_claim_sets_running_and_attempts, test_claim_race_no_double_claim, test_claim_skips_expired_and_cancelled, test_finish_only_from_running, test_recover_stale_requeue_then_fail, test_recover_on_startup_by_worker_id, test_heartbeat_keeps_alive, test_progress_and_cancel_flag, test_pause_and_worker_available, test_purge_bodies
+- functions: db, test_v48_idempotent_and_checks, test_claim_order_priority_then_id, test_claim_sets_running_and_attempts, test_claim_race_no_double_claim, test_claim_skips_expired_and_cancelled, test_finish_only_from_running, test_recover_stale_requeue_then_fail, test_stale_coach_job_is_not_sent_again, test_recover_on_startup_by_worker_id, test_heartbeat_keeps_alive, test_progress_and_cancel_flag, test_pause_and_worker_available, test_purge_bodies
 
-### `test_ai_session_pool.py` (141줄) — session_pool — 상주 세션 다중 턴·재개·퇴역·취소·툴 상한 (가짜 CLI).
+### `test_ai_session_pool.py` (185줄) — session_pool — 상주 세션 다중 턴·재개·퇴역·취소·툴 상한 (가짜 CLI).
 
-- functions: argv_for, mk, turn, row, test_multi_turn_same_process, test_retire_reasons, test_seed_prompt_limits, test_retire_starts_new_session, test_resume_failure_marks_broken_and_reseeds, test_tool_cap_interrupts, test_cancel_interrupts_and_keeps_process, test_deadline_kills_process, test_pool_lru_and_idle_reap, test_missing_session_starts_new_one, test_other_execution_error_keeps_the_session
+- functions: argv_for, mk, turn, row, test_multi_turn_same_process, test_retire_reasons, test_seed_prompt_limits, test_retire_starts_new_session, test_resume_failure_marks_broken_and_reseeds, test_tool_cap_interrupts, test_cancel_interrupts_and_discards_process, test_cancel_without_result_starts_new_session, test_callback_error_discards_process_and_next_answer_is_its_own, test_leftover_output_replaces_process, test_deadline_kills_process, test_pool_lru_and_idle_reap, test_missing_session_starts_new_one, test_other_execution_error_keeps_the_session
 
 ### `test_ai_settings.py` (116줄) — ai_settings_service + /data/settings/ai 라우트 — 키 값 비노출, PATCH 검증, 사용량, 연결 테스트.
 
@@ -2290,9 +2294,9 @@
 
 - functions: conn, test_present_or_warm_schedules_once_and_not_on_hit, test_present_or_warm_memory_db_never_schedules, test_today_adjust_rule_then_ai, test_today_reason_ai_cached_and_stale_on_fact_change, test_today_hold_reason_item, test_today_health_reason_redacted_for_ai, test_today_no_reason_no_wording, test_impact_lines_parity_with_old_frontend, test_impact_attach_rule_ai_and_hash, test_impact_attach_none, test_story_rule_then_ai_then_stale, test_story_no_records_and_future_have_no_item, test_story_current_periods, test_collectors_run_on_db, test_warm_after_sync_runs_all_surfaces, test_story_warm_end_to_end_and_invalid_falls_back
 
-### `test_ai_worker_coach_session.py` (93줄) — ai_worker 코치 스레드 — 상주 세션 풀 연동, ai_sessions 갱신, 퇴역·복구 (가짜 CLI).
+### `test_ai_worker_coach_session.py` (135줄) — ai_worker 코치 스레드 — 상주 세션 풀 연동, ai_sessions 갱신, 퇴역·복구 (가짜 CLI).
 
-- functions: env, test_multi_turn_updates_session, test_forced_retire_new_session, test_restart_resumes_active_session, test_lost_transcript_replaces_the_session_row
+- functions: env, test_multi_turn_updates_session, test_forced_retire_new_session, test_restart_resumes_active_session, test_db_lock_during_turn_keeps_answer_and_order, test_turn_without_result_marks_session_broken, test_lost_transcript_replaces_the_session_row
 
 ### `test_ai_worker_housekeeping.py` (24줄) — 워커 jsonl 정리.
 
@@ -2821,10 +2825,10 @@
 
 - functions: test_additive_and_idempotent, test_fresh_db_has_table
 
-### `test_db_setup.py` (234줄) — db_setup 테스트.
+### `test_db_setup.py` (256줄) — db_setup 테스트.
 
 - class **TestPhase1Schema**: setup_db, test_schema_version_is_20, test_pipeline_tables_count, test_app_tables_exist, test_canonical_view_exists, test_activity_summaries_38_columns
-- functions: test_get_db_path, test_create_tables, test_planned_workouts_new_columns, test_migrate_db_idempotent, test_activities_unique_index, test_activities_insert, test_migrate_v18_adds_evidence_json, test_canonical_view_untouched_when_definition_unchanged, test_canonical_view_recreated_when_definition_differs, test_canonical_view_survives_concurrent_create_tables
+- functions: test_get_db_path, test_create_tables, test_planned_workouts_new_columns, test_migrate_db_idempotent, test_activities_unique_index, test_activities_insert, test_migrate_v18_adds_evidence_json, test_canonical_view_untouched_when_definition_unchanged, test_canonical_view_recreated_when_definition_differs, test_canonical_view_survives_concurrent_create_tables, test_ensure_schema_current_reads_only_when_current
 
 ### `test_dedup.py` (189줄) — Dedup 단위 테스트.
 
@@ -3198,10 +3202,10 @@
 
 - class **TestMetricNaming**: test_no_calculator_uses_activity_summary_column_name, test_no_duplicate_produces_across_calculators, test_all_produces_are_non_empty, test_all_names_are_unique
 
-### `test_metric_priority.py` (100줄) — metric_priority.py 단위 테스트 — Phase 1 조건 7
+### `test_metric_priority.py` (115줄) — metric_priority.py 단위 테스트 — Phase 1 조건 7
 
 - class **TestProviderPriority**: test_user_highest, test_garmin_before_strava, test_runpulse_ml_before_garmin, test_unknown_provider_low_priority
-- class **TestResolvePrimary**: test_single_provider, test_multi_provider_garmin_wins, test_user_override_wins, test_resolve_for_scope
+- class **TestResolvePrimary**: test_single_provider, test_multi_provider_garmin_wins, test_user_override_wins, test_resolve_for_scope, test_unchanged_primaries_are_not_rewritten
 - functions: db
 
 ### `test_metric_registry.py` (74줄) — metric_registry.py 단위 테스트 — Phase 1 조건 5, 6
@@ -3525,9 +3529,9 @@
 
 - class **TestPMC**: test_produces_four_metrics, test_ctl_increases_with_training, test_tsb_negative_after_hard_training, test_no_data, test_ramp_rate_has_parent_metric_name_ctl
 
-### `test_pmc_intraday.py` (90줄) — PMC 오늘 부분일 처리 + 오늘 메트릭 지연 갱신 테스트.
+### `test_pmc_intraday.py` (111줄) — PMC 오늘 부분일 처리 + 오늘 메트릭 지연 갱신 테스트.
 
-- functions: test_elapsed_day_fraction, test_today_rest_decay_is_prorated, test_today_actual_load_counts_fully, test_refresh_today_if_stale
+- functions: test_elapsed_day_fraction, test_today_rest_decay_is_prorated, test_today_actual_load_counts_fully, test_refresh_today_if_stale, test_refresh_today_does_not_wait_for_another_writer
 
 ### `test_pmc_trimp_v2.py` (62줄) — tests/test_pmc_trimp_v2.py — 부하 모델 재기준화(DECISIONS [P7-UX-REVIEW-0928] D1·D2) 회귀 테스트.
 
@@ -4278,7 +4282,7 @@
 - functions: run
 
 ---
-총 943개 파일
+총 944개 파일
 
 ## docstring 누락
 

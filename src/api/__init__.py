@@ -105,6 +105,7 @@ _HTTP_ERROR_CODES = {
 register_envelope_handlers(api_bp)
 
 _LIVE_TODAY_PREFIXES = ("/api/v1/today", "/api/v1/library/metrics")
+_TODAY_REFRESH_BUSY_SEC = 0.2   # 조회는 다른 쓰기를 기다리지 않는다
 
 
 @api_bp.before_request
@@ -122,7 +123,7 @@ def _refresh_today_metrics():
     dpath = db_path()
     if not dpath.exists():
         return None
-    conn = sqlite3.connect(str(dpath), timeout=30)
+    conn = sqlite3.connect(str(dpath), timeout=_TODAY_REFRESH_BUSY_SEC)
     try:
         refresh_today_if_stale(conn)
     finally:

@@ -59,6 +59,8 @@ def resolve_primary(
 ) -> int | None:
     """특정 (scope_type, scope_id, metric_name)에 대해 is_primary 재결정.
 
+    대표값이 이미 맞으면 쓰지 않는다 — 전체를 다시 확인해도 쓰기 잠금이 생기지 않는다(ADR-084).
+
     Returns: primary로 선택된 metric_store.id 또는 None.
     """
     rows = conn.execute(
@@ -70,14 +72,6 @@ def resolve_primary(
     if not rows:
         return None
 
-    # 모든 행 is_primary=0 리셋
-    ids = [r[0] for r in rows]
-    placeholders = ",".join("?" * len(ids))
-    conn.execute(
-        f"UPDATE metric_store SET is_primary = 0 WHERE id IN ({placeholders})",
-        ids,
-    )
-
     # 우선순위가 가장 높은(숫자가 낮은) 행 선택
     best_id: int | None = None
     best_rank: int = _DEFAULT_PRIORITY + 1
@@ -87,6 +81,22 @@ def resolve_primary(
         if rank < best_rank:
             best_rank = rank
             best_id = row_id
+
+    current = [r[0] for r in conn.execute(
+        "SELECT id FROM metric_store "
+        "WHERE scope_type = ? AND scope_id = ? AND metric_name = ? AND is_primary = 1",
+        (scope_type, scope_id, metric_name),
+    ).fetchall()]
+    if current == ([] if best_id is None else [best_id]):
+        return best_id
+
+    # 모든 행 is_primary=0 리셋
+    ids = [r[0] for r in rows]
+    placeholders = ",".join("?" * len(ids))
+    conn.execute(
+        f"UPDATE metric_store SET is_primary = 0 WHERE id IN ({placeholders})",
+        ids,
+    )
 
     if best_id is not None:
         conn.execute(
