@@ -127,6 +127,24 @@ def test_an_unopenable_database_is_counted_once_per_file_and_does_not_stop_the_r
     assert got["busy"]["ai_running"] == 1 and got["db_versions"]["max"] == SCHEMA_VERSION
 
 
+def test_ai_job_counts_are_read_from_the_file_db_coach_names(isolated_users_root, monkeypatch):
+    """coach.db 를 문자열로 박지 않고 `db_coach.path_for` 가 알려 준 파일에서 센다(ADR-085 소스 점검과 같은 취지)."""
+    folder = make_user(isolated_users_root, "gina", version=SCHEMA_VERSION, coach=["queued", "running"])
+    other = folder / "elsewhere.db"
+    db(other, ("CREATE TABLE ai_jobs (id INTEGER PRIMARY KEY, state TEXT)",),
+       *[("INSERT INTO ai_jobs (state) VALUES (?)", ("queued",)) for _ in range(3)])
+    asked = []
+
+    def fake_path_for(running_path):
+        asked.append(running_path)
+        return other
+
+    monkeypatch.setattr(status.db_coach, "path_for", fake_path_for)
+    got = status.collect()
+    assert asked == [folder / "running.db"]
+    assert (got["busy"]["ai_queued"], got["busy"]["ai_running"]) == (3, 0)  # coach.db 의 1·1 이 아니다
+
+
 def test_reading_changes_nothing_on_disk(isolated_users_root):
     folder = make_user(isolated_users_root, "frank", version=SCHEMA_VERSION, sync=[("garmin", "running")],
                        coach=["queued"])

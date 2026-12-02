@@ -3370,9 +3370,9 @@
 
 - functions: test_empty_report_when_no_db, test_sample_report, test_main_json
 
-### `test_ops_status.py` (172줄) — 앱 상태 요약(src/ops/status.py) — git 커밋 읽기, 사용자 DB 집계, 읽기 전용, 사용자 식별 값 없음 (ADR-086).
+### `test_ops_status.py` (190줄) — 앱 상태 요약(src/ops/status.py) — git 커밋 읽기, 사용자 DB 집계, 읽기 전용, 사용자 식별 값 없음 (ADR-086).
 
-- functions: git_dir, test_head_follows_a_branch_ref_to_its_commit, test_head_falls_back_to_packed_refs_and_ignores_peeled_lines, test_a_detached_head_has_a_commit_and_no_branch, test_a_worktree_git_file_is_followed_to_the_common_refs, test_unreadable_git_state_is_empty_not_an_error, db, make_user, test_counts_what_is_running_across_users_and_the_version_range, test_an_idle_app_with_no_users_reports_zeros_and_no_versions, test_missing_files_and_missing_tables_count_as_nothing_not_as_errors, test_an_unopenable_database_is_counted_once_per_file_and_does_not_stop_the_rest, test_reading_changes_nothing_on_disk, test_the_response_never_contains_user_names_or_emails, test_threads_that_are_syncing_or_recomputing_are_counted_by_name, test_commit_is_what_the_process_loaded_and_head_is_the_folders_current_commit
+- functions: git_dir, test_head_follows_a_branch_ref_to_its_commit, test_head_falls_back_to_packed_refs_and_ignores_peeled_lines, test_a_detached_head_has_a_commit_and_no_branch, test_a_worktree_git_file_is_followed_to_the_common_refs, test_unreadable_git_state_is_empty_not_an_error, db, make_user, test_counts_what_is_running_across_users_and_the_version_range, test_an_idle_app_with_no_users_reports_zeros_and_no_versions, test_missing_files_and_missing_tables_count_as_nothing_not_as_errors, test_an_unopenable_database_is_counted_once_per_file_and_does_not_stop_the_rest, test_ai_job_counts_are_read_from_the_file_db_coach_names, test_reading_changes_nothing_on_disk, test_the_response_never_contains_user_names_or_emails, test_threads_that_are_syncing_or_recomputing_are_counted_by_name, test_commit_is_what_the_process_loaded_and_head_is_the_folders_current_commit
 
 ### `test_ops_status_route.py` (165줄) — GET /ops/status — 로컬 전용 관문, 인증 미들웨어 예외(legacy·registry), 실제 앱 조립 (ADR-086).
 

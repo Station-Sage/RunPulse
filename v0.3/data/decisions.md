@@ -680,3 +680,4 @@
   - **응답은 집계만, 사용자 식별 값 없음**: `commit`(프로세스가 코드를 읽을 때의 폴더 HEAD)·`head`(지금 폴더 HEAD)·`branch`, `schema_version`(코드)과 `db_versions`(사용자 `running.db` 의 `user_version` 최소·최대·사용자 수·못 연 파일 수), `busy`(사용자 `sync_jobs.db` 의 동기화·재계산 pending/running, `coach.db` 의 AI 작업 queued/running 합), `threads`(프로세스의 `bgsync-*`·`recompute-*` 스레드), `started_at`·`uptime_sec`.
   - DB 는 `mode=ro` 로 0.5초만 기다려 읽고 못 열면 `unreadable` 로 센다(호스트가 판단). 파일이 없거나 표가 없으면 0. 아무것도 쓰지 않는다. 앱 컨테이너에는 git 이 없어 `.git`(worktree 의 `.git` 파일 포함)과 `packed-refs` 를 직접 읽고 못 읽으면 빈 값이다.
 - 한계: `commit` 과 `head` 가 다르면 폴더는 새 커밋인데 프로세스가 아직 옛 코드(재로드 전)라는 뜻이다. 지금 이 주소를 부르는 것은 없다(R6-6 적용기가 쓴다). 이 주소를 쓰는 요청은 `docker` 포트 매핑(`80:18080`)을 거쳐 사설 주소로 보인다.
+- 보완(2026-12-03, R6-1 후속): `coach.db` 경로는 파일 이름을 박지 않고 `db_coach.path_for(running.db)` 로 얻는다(이름 규칙은 `db_coach` 한 곳). 전체 pytest 의 `test_every_module_with_coach_sql_attaches`(ADR-085 소스 점검)가 문자열로 박은 `coach.db` 를 잡았다. 응답 형식·동작은 그대로이고 점검 허용 목록은 늘리지 않는다.

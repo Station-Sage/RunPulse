@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
+from src import db_coach
 from src.db_setup import SCHEMA_VERSION
 from src.utils.user_context import list_user_ids, project_root, users_root
 
@@ -94,24 +95,26 @@ def collect(loaded: dict | None = None) -> dict:
     """상태 응답. loaded 는 프로세스가 시작 때 읽은 `read_head()`(없으면 지금 값으로 대신한다)."""
     head = read_head()
     versions: list[int] = []
-    failed: set[tuple[str, str]] = set()  # 못 연 (사용자, 파일) — 조회가 아니라 파일 수로 센다
+    failed: set[Path] = set()  # 못 연 파일 — 조회가 아니라 파일 수로 센다
     busy = {"sync": 0, "recompute": 0, "ai_queued": 0, "ai_running": 0}
     users = list_user_ids(log_skipped=False)
     for uid in users:
         folder = users_root() / uid
+        running, sync_jobs = folder / "running.db", folder / "sync_jobs.db"
+        coach = db_coach.path_for(running)  # coach.db 이름 규칙은 db_coach 한 곳(ADR-085)
         queries = (
-            ("running.db", "PRAGMA user_version", None),
-            ("sync_jobs.db", "SELECT COUNT(*) FROM sync_jobs WHERE status IN ('pending','running') "
-                             "AND service != 'recompute'", "sync"),
-            ("sync_jobs.db", "SELECT COUNT(*) FROM sync_jobs WHERE status IN ('pending','running') "
-                             "AND service = 'recompute'", "recompute"),
-            ("coach.db", "SELECT COUNT(*) FROM ai_jobs WHERE state = 'queued'", "ai_queued"),
-            ("coach.db", "SELECT COUNT(*) FROM ai_jobs WHERE state = 'running'", "ai_running"),
+            (running, "PRAGMA user_version", None),
+            (sync_jobs, "SELECT COUNT(*) FROM sync_jobs WHERE status IN ('pending','running') "
+                        "AND service != 'recompute'", "sync"),
+            (sync_jobs, "SELECT COUNT(*) FROM sync_jobs WHERE status IN ('pending','running') "
+                        "AND service = 'recompute'", "recompute"),
+            (coach, "SELECT COUNT(*) FROM ai_jobs WHERE state = 'queued'", "ai_queued"),
+            (coach, "SELECT COUNT(*) FROM ai_jobs WHERE state = 'running'", "ai_running"),
         )
-        for name, sql, key in queries:
-            state, value = _query(folder / name, sql)
+        for path, sql, key in queries:
+            state, value = _query(path, sql)
             if state == "error":
-                failed.add((uid, name))
+                failed.add(path)
             elif state == "ok" and key:
                 busy[key] += value
             elif state == "ok":
