@@ -169,7 +169,7 @@ def create_app() -> Flask:
     @app.before_request
     def _ensure_user_db_migrated():
         """요청마다 현재 사용자 DB의 스키마 버전을 확인하고 낮을 때만 마이그레이션한다(최신이면 쓰지 않는다)."""
-        if request.path.startswith("/feeds/cal/"):
+        if request.path.startswith("/feeds/cal/") or request.path == "/ops/status":
             return
         if getattr(g, "auth_state", "active") != "active":
             return  # registry 모드의 anonymous/pending — 사용자 DB 에 접근하지 않는다(F4)
@@ -238,6 +238,9 @@ def create_app() -> Flask:
     app.register_blueprint(training_export_bp)     # v0.3 훈련 내보내기/전송
     app.register_blueprint(mcp_remote_bp)          # 원격 MCP (/mcp, Bearer 토큰)
     app.register_blueprint(calendar_feed_bp)       # 캘린더 구독 공개 피드 (/feeds/cal/<token>.ics)
+    from .ops_status import capture_loaded, ops_status_bp
+    capture_loaded()                               # 이 프로세스가 읽은 코드의 커밋(상태 주소의 commit)
+    app.register_blueprint(ops_status_bp)          # GET /ops/status 로컬 전용 (배포 적용기, ADR-086)
     from src.auth.routes import auth_bp
     app.register_blueprint(auth_bp)           # AUTH-2026-11 /auth/start·/auth/logout
     app.register_blueprint(api_bp)            # Phase 7 /api/v1/ JSON API

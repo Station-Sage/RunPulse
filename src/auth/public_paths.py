@@ -5,8 +5,9 @@ import re
 
 # 접두 일치: v2 정적 셸·에셋(데이터 없음), 토큰 인증 캘린더 피드.
 _PUBLIC_PREFIXES = ("/v2/", "/feeds/cal/")
-# 정확 일치(메서드 무관): 세션 상태 조회(캐시 금지), 랜딩 리다이렉트, 원격 MCP(Bearer 토큰이 유일 신원).
-_PUBLIC_EXACT = {"/", "/v2", "/mcp", "/mcp/", "/api/v1/auth/session"}
+# 정확 일치(메서드 무관): 세션 상태 조회(캐시 금지), 랜딩 리다이렉트, 원격 MCP(Bearer 토큰이 유일 신원),
+# 배포 적용기의 로컬 전용 상태 주소(자체 관문이 Cloudflare·바깥 주소를 404 로 막는다, ADR-086).
+_PUBLIC_EXACT = {"/", "/v2", "/mcp", "/mcp/", "/api/v1/auth/session", "/ops/status"}
 # 메서드까지 일치: 로그아웃(쿠키만 지움), Garmin 로컬 동기화(body 의 sync_key 로 2차 인증).
 _PUBLIC_METHOD = {("POST", "/auth/logout"), ("POST", "/api/garmin/local-sync")}
 # pending 계정도 허용(활성화 전 단계).

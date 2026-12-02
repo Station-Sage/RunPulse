@@ -1451,11 +1451,11 @@
 > 의존: src/services/, src/utils/metric_registry.py
 > 주의: 기존 뷰는 v0.2 스키마 기준 — 새 스키마와 혼용 금지
 
-### `app.py` (247줄) — RunPulse integration workbench web app.
+### `app.py` (250줄) — RunPulse integration workbench web app.
 
 - functions: create_app
 
-### `auth_cf.py` (157줄) — Cloudflare Zero Trust 헤더 기반 사용자 식별 미들웨어.
+### `auth_cf.py` (160줄) — Cloudflare Zero Trust 헤더 기반 사용자 식별 미들웨어.
 
 - functions: init_cf_auth, get_current_user_email
 
@@ -1467,6 +1467,10 @@
 
 - class **RedactingLogger**: access
 - functions: redact
+
+### `ops_status.py` (53줄) — `GET /ops/status` — 배포 적용기(호스트)가 읽는 **로컬 전용** 상태 주소(ADR-086).
+
+- functions: capture_loaded, is_local_request, ops_status
 
 ### `request_guard.py` (177줄) — 요청 경계 보호 — Origin 관문·봉투 경로 규칙·403 응답 (SRV 2.1, ADR-048). 앱 셸(`src/web/`) 전용.
 
@@ -3366,6 +3370,14 @@
 
 - functions: test_empty_report_when_no_db, test_sample_report, test_main_json
 
+### `test_ops_status.py` (172줄) — 앱 상태 요약(src/ops/status.py) — git 커밋 읽기, 사용자 DB 집계, 읽기 전용, 사용자 식별 값 없음 (ADR-086).
+
+- functions: git_dir, test_head_follows_a_branch_ref_to_its_commit, test_head_falls_back_to_packed_refs_and_ignores_peeled_lines, test_a_detached_head_has_a_commit_and_no_branch, test_a_worktree_git_file_is_followed_to_the_common_refs, test_unreadable_git_state_is_empty_not_an_error, db, make_user, test_counts_what_is_running_across_users_and_the_version_range, test_an_idle_app_with_no_users_reports_zeros_and_no_versions, test_missing_files_and_missing_tables_count_as_nothing_not_as_errors, test_an_unopenable_database_is_counted_once_per_file_and_does_not_stop_the_rest, test_reading_changes_nothing_on_disk, test_the_response_never_contains_user_names_or_emails, test_threads_that_are_syncing_or_recomputing_are_counted_by_name, test_commit_is_what_the_process_loaded_and_head_is_the_folders_current_commit
+
+### `test_ops_status_route.py` (165줄) — GET /ops/status — 로컬 전용 관문, 인증 미들웨어 예외(legacy·registry), 실제 앱 조립 (ADR-086).
+
+- functions: bare_app, client, test_a_local_call_gets_the_status_as_uncached_json, test_loopback_and_private_addresses_are_allowed, test_other_addresses_get_a_404, test_a_cloudflare_or_proxy_header_makes_it_not_local_even_from_a_private_address, test_the_refusal_looks_like_any_unknown_path, test_only_get_is_served_and_the_guard_function_needs_a_request, test_the_public_path_list_has_exactly_this_path_and_no_prefix_match, legacy_prod, test_legacy_mode_serves_the_status_without_identity_but_everything_else_still_needs_it, registry_prod, test_registry_mode_serves_the_status_anonymously_and_keeps_401_elsewhere, real_app, test_the_real_app_registers_it_as_a_get_only_route, test_the_real_app_in_production_answers_locally_creates_no_user_data_and_keeps_auth, test_the_real_app_reports_the_commit_the_process_loaded
+
 ### `test_ops_store.py` (78줄) — OpsStore(T1) — 멱등 DDL, UPSERT, 14/90일 보존 경계, 사용자 삭제.
 
 - functions: store, test_ddl_idempotent, test_ops_db_path_env, test_touch_activity_returns_previous, test_state_upsert_roundtrip, test_add_run_and_runs_since, test_usage_accumulates_user_and_global, test_purge_boundaries, test_delete_user_removes_all_rows
@@ -4341,7 +4353,7 @@
 - functions: run
 
 ---
-총 958개 파일
+총 961개 파일
 
 ## docstring 누락
 

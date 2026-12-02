@@ -670,3 +670,13 @@
 - 한계: 체크인·계획 저장처럼 코치 밖의 `running.db` 쓰기는 잠금 중에 여전히 기다리거나 실패한다. 서버에서 명령으로 돌린 재계산은 표시에 잡히지 않는다. 앱(웹)이 다시 뜨면 다른 AI(HTTP) 호출 중이던 답은 실패가 된다.
 - ADR-083 의 접근 규칙(`running.db` 쓰기)과 ADR-084 의 120초 코치 시한은 이 결정으로 바뀐다.
 
+
+## ADR-086: 배포 적용기가 읽는 로컬 전용 상태 주소 `/ops/status` (2026-12-02, SEPARATION-R6-1)
+
+- 배경: 콘솔의 배포 적용기(R6-6)는 적용 조건("동기화·재계산·AI 작업 없음")과 시작 확인("새 커밋·DB 판")을 앱에 물어야 한다. 호스트가 `data/` 의 sqlite 를 직접 열면 안 되고, 앱은 CF Access 인증 뒤에 있으며 호스트가 부를 수 있는 기존 길(CF 서비스 토큰)은 `config.json` 의 비밀이 필요하다.
+- 결정(사용자 "모두 권고대로", 2026-12-02):
+  - **주소 `GET /ops/status`**(`/api/v1/` 밖 — 오류 봉투·Origin 관문과 얽히지 않는다). **로컬 전용 관문**: `Cf-*`·`X-Forwarded-*`·`X-Real-Ip`·`Forwarded`·`True-Client-IP` 헤더가 하나라도 있거나 요청 주소가 루프백·RFC1918·IPv6 루프백/ULA 가 아니면 알 수 없는 경로처럼 **404**. 파이썬 `is_private` 는 문서용·링크 로컬 대역까지 포함해 쓰지 않고 대역을 명시한다. 새 비밀·compose 변경 없음. Cloudflare 가 프록시한 요청에는 `Cf-Ray` 가 항상 붙고 클라이언트가 지울 수 없다는 점이 전제다(배포 뒤 공개 주소로 404 인지 사용자가 확인).
+  - 인증 미들웨어는 이 경로를 건너뛴다: `public_paths._PUBLIC_EXACT`(registry), `auth_cf`(legacy), `app._ensure_user_db_migrated`. 건너뛰는 대신 위 관문이 막고, 다른 경로의 인증은 그대로다. Cloudflare 를 거친 로그인 사용자도 이 주소는 404.
+  - **응답은 집계만, 사용자 식별 값 없음**: `commit`(프로세스가 코드를 읽을 때의 폴더 HEAD)·`head`(지금 폴더 HEAD)·`branch`, `schema_version`(코드)과 `db_versions`(사용자 `running.db` 의 `user_version` 최소·최대·사용자 수·못 연 파일 수), `busy`(사용자 `sync_jobs.db` 의 동기화·재계산 pending/running, `coach.db` 의 AI 작업 queued/running 합), `threads`(프로세스의 `bgsync-*`·`recompute-*` 스레드), `started_at`·`uptime_sec`.
+  - DB 는 `mode=ro` 로 0.5초만 기다려 읽고 못 열면 `unreadable` 로 센다(호스트가 판단). 파일이 없거나 표가 없으면 0. 아무것도 쓰지 않는다. 앱 컨테이너에는 git 이 없어 `.git`(worktree 의 `.git` 파일 포함)과 `packed-refs` 를 직접 읽고 못 읽으면 빈 값이다.
+- 한계: `commit` 과 `head` 가 다르면 폴더는 새 커밋인데 프로세스가 아직 옛 코드(재로드 전)라는 뜻이다. 지금 이 주소를 부르는 것은 없다(R6-6 적용기가 쓴다). 이 주소를 쓰는 요청은 `docker` 포트 매핑(`80:18080`)을 거쳐 사설 주소로 보인다.

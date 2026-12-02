@@ -87,6 +87,9 @@ def init_cf_auth(app: Flask, config: dict | None = None) -> None:
         # 원격 MCP: Bearer 토큰이 유일한 신원. 세션·쿠키·CF 서비스 토큰 우회를 타지 않는다(정확 일치만).
         if request.path in ("/mcp", "/mcp/"):
             return None
+        # 배포 적용기의 로컬 전용 상태 주소: 신원이 없다. 자체 관문(src/web/ops_status.py)이 Cloudflare·바깥 주소를 404 로 막는다.
+        if request.path == "/ops/status":
+            return None
         # 이미 세션에 user_id가 있으면 매 요청마다 헤더 재파싱 불필요 — 단, 저장값이 규칙 위반이면
         # (규칙 도입 전 세션 우회 방지, V1-20) 세션 키를 지우고 403. 다음 요청은 CF 헤더로 다시 식별된다.
         if _SESSION_KEY in session:
