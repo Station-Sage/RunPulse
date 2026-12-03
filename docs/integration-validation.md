@@ -30,9 +30,9 @@
 - `src/sync/intervals.py`
 - `src/sync/runalyze.py`
 - `src/utils/dedup.py`
-- `src/analysis/report.py`
-- `src/analysis/race_readiness.py`
-- `src/analyze.py` 출력 sanity 확인
+- `src/analysis/report.py` (퇴역: 2026-11-12 S4-99 에서 제거됨)
+- `src/analysis/race_readiness.py` (퇴역: 2026-11-12 S4-99 에서 제거됨)
+- `src/analyze.py` 출력 sanity 확인 (퇴역: 2026-11-12 S4-99 에서 제거됨)
 
 ### 제외
 - 웹 UI 연동 플로우
